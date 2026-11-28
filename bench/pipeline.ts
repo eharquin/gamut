@@ -12,9 +12,11 @@ import { dragTargets } from '../src/application/viewportManipulation'
 import {
   fromCanonicalDocument,
   parseCanonicalDocument,
+  type CanonicalDocument,
   serializeCanonicalDocument,
   toCanonicalDocument,
 } from '../src/document/canonicalDocument'
+import { comparableSource } from '../src/document/documentLibrary'
 import type { ExpressionDocument } from '../src/document/expressionDocument'
 import { drawnAppearances } from '../src/document/expressionFolders'
 import type { AnyInterpretation } from '../src/geometry/interpretation'
@@ -155,13 +157,33 @@ export function withSource(document: ExpressionDocument, name: string, source: s
   return { ...document, items }
 }
 
+/** The revision a library graph was opened at, as useLibrarySession keeps it. */
+export function savedRevision(graph: LoadedGraph): CanonicalDocument {
+  return toCanonicalDocument(graph.document, 'system')
+}
+
 /**
- * One frame of a gesture outside React: the edited document evaluated, its
- * scene derived, and the document saved, since useAutosave writes it
- * synchronously after every change, drag moves and slider frames included.
+ * Whether a graph bound to the library has unsaved changes, as
+ * useLibrarySession computes it once per change: the canonical document of
+ * the open graph, and both it and the saved revision serialized to compare.
+ * A graph that is not in the library skips this.
  */
-export function frame(graph: LoadedGraph, document: ExpressionDocument): SceneWork {
+export function unsavedChanges(document: ExpressionDocument, saved: CanonicalDocument): boolean {
+  return comparableSource(toCanonicalDocument(document, 'system')) !== comparableSource(saved)
+}
+
+export type FrameWork = SceneWork & Readonly<{ unsavedChanges: boolean }>
+
+/**
+ * One frame of a gesture outside React, for a graph bound to the library, as
+ * the browser protocol opens them: the edited document evaluated, its scene
+ * derived, its unsaved changes checked, and the document saved, since
+ * useAutosave writes it synchronously after every change, drag moves and
+ * slider frames included.
+ */
+export function frame(graph: LoadedGraph, document: ExpressionDocument, saved: CanonicalDocument): FrameWork {
   const work = deriveScene(graph, evaluate(graph, document), document)
+  const unsaved = unsavedChanges(document, saved)
   serialize(graph, document)
-  return work
+  return { ...work, unsavedChanges: unsaved }
 }

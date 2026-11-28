@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { bench, describe } from 'vitest'
 import { declaredName } from '../src/language/declaredName'
 import { BENCH_GRAPHS } from './graphDefinitions'
-import { deriveScene, evaluate, frame, loadGraph, parseRows, serialize, withSource } from './pipeline'
+import { deriveScene, evaluate, frame, loadGraph, parseRows, savedRevision, serialize, unsavedChanges, withSource } from './pipeline'
 
 const GRAPHS = fileURLToPath(new URL('./graphs/', import.meta.url))
 
@@ -43,16 +43,18 @@ function stages(label: string, source: string, gesture: Readonly<{ kind: string;
   const graph = loadGraph(source)
   const evaluated = evaluate(graph)
   const frames = gesture?.frames.map((rowSource) => withSource(graph.document, gesture.row, rowSource)) ?? []
+  const saved = savedRevision(graph)
   describe(label, () => {
     bench('load (parse, migrate, restore)', () => { loadGraph(source) }, OPTIONS)
     bench('parse rows', () => { parseRows(graph.document) }, OPTIONS)
     bench('evaluate document', () => { evaluate(graph) }, OPTIONS)
     bench('derive scene', () => { deriveScene(graph, evaluated) }, OPTIONS)
     bench('autosave (canonical JSON)', () => { serialize(graph) }, OPTIONS)
+    bench('unsaved-changes check (library graph)', () => { unsavedChanges(graph.document, saved) }, OPTIONS)
     if (gesture && frames.length > 0) {
       let index = 0
-      bench(`${gesture.kind} frame on ${gesture.row} (evaluate, scene, autosave)`, () => {
-        frame(graph, frames[index % frames.length])
+      bench(`${gesture.kind} frame on ${gesture.row} (evaluate, scene, unsaved check, autosave)`, () => {
+        frame(graph, frames[index % frames.length], saved)
         index += 1
       }, OPTIONS)
     }
