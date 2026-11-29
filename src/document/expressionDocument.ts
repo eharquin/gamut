@@ -108,18 +108,31 @@ export type ExpressionItem = Readonly<{
   folder?: FolderPath
 }>
 
+/**
+ * The sections of a folder's appearance that it may overwrite on its rows
+ * (#376), in canonical order: its colour and opacity on every row, and the
+ * settings of one kind of object on the rows of that kind. A folder that
+ * overwrites every section overwrites the whole appearance of every row.
+ */
+export const FOLDER_OVERWRITE_SECTIONS = ['color', 'point', 'ideal-point', 'vector', 'line', 'bivector'] as const
+export type FolderOverwriteSection = (typeof FOLDER_OVERWRITE_SECTIONS)[number]
+
 /** A declared expression folder and its stored collapsed state (DOC-013). */
 export type ExpressionFolder = Readonly<{
   path: FolderPath
   collapsed: boolean
   /**
    * The appearance of the folder. Its `visible` hides every row of the folder
-   * when false; the rest applies to the rows only while `overwriteAppearance`
-   * is on. Absent until the folder's menu is first used.
+   * when false; the rest applies to the rows only in the sections listed in
+   * `overwrite`. Absent until the folder's menu is first used.
    */
   appearance?: ExpressionAppearance
-  /** The folder's appearance replaces that of every row it holds, without changing theirs. */
-  overwriteAppearance?: boolean
+  /**
+   * The sections of the folder's appearance that replace those of the rows it
+   * holds, without changing theirs, in canonical order; absent or empty when
+   * it overwrites nothing.
+   */
+  overwrite?: readonly FolderOverwriteSection[]
   /**
    * Where a folder without items shows: just before the row, or the folder,
    * that holds this item at its level. A folder with items shows at its first

@@ -9,6 +9,15 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- A folder overwrites the appearance of its rows section by section (#376):
+  each section of its menu, **Color**, **Points**, **Vectors** and the
+  others, has a switch at the end of its title. **Color** alone gives every
+  row the folder's colour and opacity, each keeping its own stroke and size;
+  a kind section applies to the rows of that kind only. **Overwrite
+  appearance** turns every section on or off, and shows mixed while only
+  some are on. A row's menu disables the sections a folder overwrites and
+  names it. Canonical format version 14 stores the sections; version 13
+  folders, which overwrote everything or nothing, migrate unchanged.
 - A folder that overwrites its rows' appearance keeps its swatch in view
   without hovering its row, as a hidden folder keeps its eye; hovering the
   row of such a folder, or of a hidden one, shows all its actions again.

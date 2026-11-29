@@ -88,6 +88,8 @@ type ExpressionRowProps = Readonly<{
   appearance: ExpressionAppearance | undefined
   /** The folder whose appearance overwrites that of the row, which then has no menu of its own. */
   appearanceSetBy?: string
+  /** The folders that overwrite the row's colour and the settings of its kind, by name, whose sections its menu disables (#376). */
+  appearanceLocks?: Readonly<{ color?: string; style?: string }>
   appearanceSources: ItemAppearanceSources
   engine: AlgebraEngine
   interpretation: AnyInterpretation
@@ -123,6 +125,7 @@ export function ExpressionRow({
   scalarControlEvaluation,
   appearance,
   appearanceSetBy,
+  appearanceLocks,
   appearanceSources,
   engine,
   interpretation,
@@ -839,6 +842,7 @@ export function ExpressionRow({
             evaluation.primitive.shape.kind === 'parallelogram'}
           colorOnly={!drawable}
           control={scalarControlAvailable ? effectiveControl : undefined}
+          locked={appearanceLocks}
           reducedMotion={reducedMotion}
           anchorRef={appearanceAnchorRef}
           onStyleChange={(style) => executeCommand({

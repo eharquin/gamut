@@ -1,17 +1,19 @@
 import { defaultStyleForKind, STUDIO_COLORS } from '../components/appearancePalette'
 import { CURRENT_LANGUAGE_VERSION, migrateLabelToVersion2, migrateSourceToVersion2 } from '../language/migrateLanguage'
 import { declaredName } from '../language/declaredName'
-import type {
-  ExpressionControl,
-  ExpressionDocument,
-  ExpressionItem,
-  ExpressionAppearance,
-  ItemNormalization,
-  LabelAnchor,
-  LinePrimitiveStyle,
-  PointPrimitiveStyle,
-  PointStyle,
-  StrokeStyle,
+import {
+  FOLDER_OVERWRITE_SECTIONS,
+  type ExpressionControl,
+  type ExpressionDocument,
+  type ExpressionItem,
+  type ExpressionAppearance,
+  type FolderOverwriteSection,
+  type ItemNormalization,
+  type LabelAnchor,
+  type LinePrimitiveStyle,
+  type PointPrimitiveStyle,
+  type PointStyle,
+  type StrokeStyle,
 } from './expressionDocument'
 import {
   folderKey,
@@ -26,7 +28,7 @@ export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
 export const MAX_SOURCE_LENGTH = 65_536
 export const MAX_MIGRATION_STEPS = 32
 export type ThemeMode = 'system' | 'light' | 'dark'
-export const CURRENT_FORMAT_VERSION = 13
+export const CURRENT_FORMAT_VERSION = 14
 export type CanonicalPrimitiveStyles = Readonly<{ points: PointPrimitiveStyle; lines: LinePrimitiveStyle }>
 export type CanonicalAppearance = Readonly<{
   visible: boolean
@@ -55,7 +57,7 @@ type Appearance = CanonicalAppearance
 /** `folder` is present only for an item inside a folder (DOC-013, §2.4). */
 type Item = Readonly<{ id: string; kind: 'expression' | 'annotation'; source: string; positionSource: string | null; normalization: ItemNormalization | null; control: ExpressionControl | null; folder?: FolderPath }>
 /** A folder with its collapsed state, and its own appearance, which it may overwrite on its rows (§2.4). */
-export type CanonicalFolder = Readonly<{ path: FolderPath; collapsed: boolean; overwriteAppearance: boolean; appearance: Appearance | null; before: string | null }>
+export type CanonicalFolder = Readonly<{ path: FolderPath; collapsed: boolean; overwrite: readonly FolderOverwriteSection[]; appearance: Appearance | null; before: string | null }>
 export type CanonicalViewport = Readonly<{ kind: 'none' }> | Readonly<{ kind: 'two-dimensional'; centerX: number; centerY: number; zoom: number }>
 
 export type CanonicalDocument = Readonly<{
@@ -483,6 +485,26 @@ export function migrateDocument(value: unknown): unknown {
       }
       continue
     }
+    if (version === 13) {
+      // A version 13 folder overwrote all of its rows' appearance or none of it:
+      // all of it is every section (#376).
+      current = {
+        ...document,
+        formatVersion: 14,
+        folders: Array.isArray(document.folders)
+          ? document.folders.map((folder: unknown, index: number) => {
+            if (folder === null || typeof folder !== 'object' || Array.isArray(folder)) return folder
+            // A version 13 folder has the boolean, and not the field that replaces it.
+            const { overwriteAppearance, ...rest } = folder as Record<string, unknown>
+            const path = 'folders[' + index + ']'
+            if (typeof overwriteAppearance !== 'boolean') fail('DOCUMENT_SCHEMA', path + '.overwriteAppearance must be a boolean in format version 13.')
+            if ('overwrite' in rest) fail('DOCUMENT_UNKNOWN_FIELD', path + '.overwrite is not a field of format version 13.')
+            return { ...rest, overwrite: overwriteAppearance ? [...FOLDER_OVERWRITE_SECTIONS] : [] }
+          })
+          : document.folders,
+      }
+      continue
+    }
     fail('DOCUMENT_FORMAT_VERSION', 'Unsupported format version ' + String(version) + '.')
   }
   fail('DOCUMENT_FORMAT_VERSION', 'Migration exceeded the maximum number of steps.')
@@ -699,19 +721,29 @@ function folderPath(value: unknown, path: string): FolderPath {
  * The folders of a document (§2.4): closed records, each path declared once
  * with its parent, within the folder limits.
  */
+/** The sections a folder overwrites: distinct, known, in canonical order (#376). */
+function overwriteSections(value: unknown, path: string): FolderOverwriteSection[] {
+  if (!Array.isArray(value)) fail('DOCUMENT_SCHEMA', path + ' must be an array.')
+  const sections = value.map((section, index) => oneOf(section, FOLDER_OVERWRITE_SECTIONS, path + '[' + index + ']'))
+  const canonical = FOLDER_OVERWRITE_SECTIONS.filter((section) => sections.includes(section))
+  if (canonical.length !== sections.length || canonical.some((section, index) => section !== sections[index]))
+    fail('DOCUMENT_SCHEMA', path + ' must list distinct sections in the order ' + FOLDER_OVERWRITE_SECTIONS.join(', ') + '.')
+  return canonical
+}
+
 function folderList(value: unknown): CanonicalFolder[] {
   if (!Array.isArray(value)) fail('DOCUMENT_SCHEMA', 'folders must be an array.')
   if (value.length > MAX_EXPRESSION_FOLDERS)
     fail('LIMIT_FOLDER_COUNT', 'A document may contain at most ' + MAX_EXPRESSION_FOLDERS + ' folders.')
   const folders = value.map((entry, index): CanonicalFolder => {
     const path = 'folders[' + index + ']'
-    const folder = record(entry, path, ['path', 'collapsed', 'overwriteAppearance', 'appearance', 'before'])
+    const folder = record(entry, path, ['path', 'collapsed', 'overwrite', 'appearance', 'before'])
     const parsed = folderPath(folder.path, path + '.path')
     if (parsed.length === 0) fail('DOCUMENT_FOLDER_NAME', path + '.path cannot be empty.')
     return {
       path: parsed,
       collapsed: truth(folder.collapsed, path + '.collapsed'),
-      overwriteAppearance: truth(folder.overwriteAppearance, path + '.overwriteAppearance'),
+      overwrite: overwriteSections(folder.overwrite, path + '.overwrite'),
       appearance: folder.appearance === null ? null : appearanceRecord(folder.appearance, path + '.appearance'),
       // An item identity; one that names no item shows the empty folder last.
       before: folder.before === null ? null : text(folder.before, path + '.before', true),
@@ -930,7 +962,7 @@ export function toCanonicalDocument(
     folders: (document.folders ?? []).map((folder) => ({
       path: folder.path,
       collapsed: folder.collapsed,
-      overwriteAppearance: folder.overwriteAppearance ?? false,
+      overwrite: folder.overwrite ?? [],
       appearance: folder.appearance ? canonicalAppearance(folder.appearance) : null,
       before: folder.before ?? null,
     })),
@@ -979,9 +1011,9 @@ export function fromCanonicalDocument(
       view: { ...document.view, display, positionEnabled: document.view.visualizerId !== null || document.view.positionEnabled },
       items,
       appearance: document.appearance,
-      folders: document.folders.map(({ path, collapsed, overwriteAppearance, appearance, before }) => ({
+      folders: document.folders.map(({ path, collapsed, overwrite, appearance, before }) => ({
         path, collapsed,
-        ...(overwriteAppearance ? { overwriteAppearance } : {}),
+        ...(overwrite.length > 0 ? { overwrite } : {}),
         ...(appearance ? { appearance } : {}),
         ...(before !== null ? { before } : {}),
       })),

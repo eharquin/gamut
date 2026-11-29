@@ -256,13 +256,24 @@ They are stored in canonical format version 8.
   have no value, name binding, or dependency, do not change position,
   evaluation, or the canvas draw order, which stays the item order, and never
   change the stored appearance of their items. A folder has an eye, which hides every
-  item it holds while their own eyes are kept, and an appearance of its own
-  with an **Overwrite appearance** switch, off by default: while it is on,
-  the items of the folder are drawn with the folder's colour, opacity, and
-  stroke, point, bivector, and ideal-point settings, those of the nearest
-  overwriting folder winning, and their own settings come back when it is
-  off; labels stay those of each item. The folder's menu shows a section for
-  each kind of object it holds. Removing a folder keeps its
+  item it holds while their own eyes are kept, and an appearance of its own.
+  The folder's menu shows a **Color** section and a section for each kind of
+  object it holds, each with a switch at the end of its title, off by
+  default, that overwrites that section on the items (#376): **Color** draws
+  every item of the folder with the folder's colour and opacity, and a kind
+  section, such as **Vectors**, draws the items of that kind with the
+  folder's settings for it, other kinds keeping theirs. The **Overwrite
+  appearance** switch above them turns every section on or off, and is mixed
+  while only some of those shown are on; with every section on, the items
+  are drawn with all of the folder's appearance but its eye, labels, drag
+  and canvas-slider settings, which stay each item's. The sections of kinds the
+  folder does not hold follow: they are on exactly while every section shown
+  is, so that every section shown on always means every section. For each setting the
+  nearest overwriting folder wins, and the items' own settings come back
+  when a section is turned off; labels stay those of each item. An item's
+  menu shows the sections a folder overwrites disabled, naming that folder,
+  and the item has no menu of its own when both its colour and its kind are
+  overwritten. Removing a folder keeps its
   items at the folder's position in its parent; deleting a folder with its
   rows, after a one-second hold like clearing every expression, from
   **Delete folder** in its menu, removes its subfolders and items in one

@@ -28,7 +28,7 @@ function source(): ExpressionDocument {
     ...expressionDocument(items, { a: { style: 'red-3' }, b: { style: 'blue-3', label: 'B' }, c: { visible: false } }),
     folders: [
       { path: ['F'], collapsed: false, before: 'a' },
-      { path: ['F', 'G'], collapsed: true, appearance: { style: 'green-3' }, overwriteAppearance: true },
+      { path: ['F', 'G'], collapsed: true, appearance: { style: 'green-3' }, overwrite: ['color', 'vector'] },
       { path: ['F', 'Empty'], collapsed: false, before: 'c' },
     ],
   }
@@ -87,7 +87,7 @@ describe('copying a folder', () => {
     // The folder's own place among the rows of its graph is not copied; a subfolder's place is.
     expect(fragment.folders).toEqual([
       { path: ['F'], collapsed: false },
-      { path: ['F', 'G'], collapsed: true, appearance: { style: 'green-3' }, overwriteAppearance: true },
+      { path: ['F', 'G'], collapsed: true, appearance: { style: 'green-3' }, overwrite: ['color', 'vector'] },
       { path: ['F', 'Empty'], collapsed: false, before: 'c' },
     ])
   })
@@ -106,8 +106,8 @@ describe('copying a folder', () => {
     expect(parsed.document.items).toEqual(folderFragmentDocument(source(), ['F'])!.items)
     // Appearances are read back complete, as an imported document's are.
     expect(parsed.document.appearance.b).toMatchObject({ style: 'blue-3', label: 'B' })
-    expect(parsed.document.folders?.map(({ path, collapsed, before, overwriteAppearance }) => ({ path, collapsed, before, overwriteAppearance })))
-      .toEqual(folderFragmentDocument(source(), ['F'])!.folders?.map(({ path, collapsed, before, overwriteAppearance }) => ({ path, collapsed, before, overwriteAppearance })))
+    expect(parsed.document.folders?.map(({ path, collapsed, before, overwrite }) => ({ path, collapsed, before, overwrite })))
+      .toEqual(folderFragmentDocument(source(), ['F'])!.folders?.map(({ path, collapsed, before, overwrite }) => ({ path, collapsed, before, overwrite })))
     expect(parsed.document.folders?.[1].appearance).toMatchObject({ style: 'green-3' })
   })
 
@@ -192,7 +192,7 @@ describe('pasting a folder', () => {
     expect(document.appearance.p0).toMatchObject({ style: 'blue-3', label: 'B' })
     expect(document.appearance.p1).toMatchObject({ visible: false })
     expect(document.folders?.find(({ path }) => path.join('/') === 'F/Empty')?.before).toBe('p1')
-    expect(document.folders?.find(({ path }) => path.join('/') === 'F/G')).toMatchObject({ collapsed: true, overwriteAppearance: true })
+    expect(document.folders?.find(({ path }) => path.join('/') === 'F/G')).toMatchObject({ collapsed: true, overwrite: ['color', 'vector'] })
   })
 
   it('pastes after the focused row, in its folder, and after a focused folder, beside it', () => {
