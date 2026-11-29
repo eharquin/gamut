@@ -7,12 +7,12 @@ environment for writing multivector expressions and turning them into
 interactive geometric constructions. It is developed as part of PhD research
 and is intended for geometric-algebra research, exploration, and learning.
 
-> **Project status:** Release `0.3.0` turns the local graph library into a
-> library panel with folders, shipped examples and archives, and adds folders,
-> notes and richer appearance to the expression panel, embed mode for
-> presentations, and algebra-owned coordinate tuples, on top of the VGA(2) and
-> PGA(2) workflows of `0.2.0`, while preserving existing documents and browser
-> sessions.
+> **Project status:** Release `0.4.0` writes value operations as functions
+> and adds declared functions, list reductions, conditionals, bounded
+> iteration and mapping to the expression language, with multi-line paste and
+> folders that are deleted, copied between graphs and styled section by
+> section, on top of the library, folders and VGA(2) and PGA(2) workflows of
+> `0.3.0`, while preserving existing documents and browser sessions.
 
 [Open the public application](https://eharquin.github.io/gamut/)
 
@@ -30,13 +30,17 @@ Source: [Oxford Learner's Dictionaries — gamut](https://www.oxfordlearnersdict
 - Write named scalar and multivector expressions with dependencies, geometric
   products, outer and inner products, duality, grade operations, rotors, lists,
   ranges, indexing, and broadcasting.
+- Declare functions `f(x, …) = body`, reduce lists with `min`, `max` and
+  `sum`, compare and choose with `if`, and repeat a construction with
+  `iterate(f, x0, n)` and `map(f, L…)`.
 - Visualize and style VGA(2) vectors and bivectors, and PGA(2) points, ideal
   points, and lines, in a navigable viewport.
 - Position and directly manipulate eligible objects with pointer or keyboard
   controls, with undo and redo.
 - Drive constructions with scalar sliders and deterministic playback.
-- Organize expressions in folders and notes, and keep graphs in a local
-  library with folders, shipped examples, and `.zip` archives.
+- Organize expressions in folders and notes, copy a folder into another
+  graph, and keep graphs in a local library with folders, shipped examples,
+  and `.zip` archives.
 - Save the active document locally, import or export canonical JSON, share a
   scene as a link, and embed it in a presentation.
 
@@ -90,6 +94,14 @@ published stable release deploys the public site automatically; a maintainer
 may also deploy a chosen ref by hand, for browser testing before a release.
 
 ## Release status
+
+Release `0.4.0` adds declared functions, list reductions, conditionals,
+iteration and mapping to the expression language, multi-line paste, and
+folder deletion, copy and per-section appearance; the
+[0.4.0 release notes](docs/releases/0.4.0.md) summarize its scope and known
+limitations, and the
+[Language Functions and Editing acceptance record](docs/acceptance/language-functions-and-editing.md)
+tracks its remaining manual validation.
 
 Release `0.3.0` adds the library panel, expression folders and notes, embed
 mode, and algebra-owned coordinate tuples; the
