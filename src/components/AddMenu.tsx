@@ -8,6 +8,8 @@ type AddMenuProps = Readonly<{
   onAddExpression(): void
   onAddComment(): void
   onAddFolder(): void
+  /** Pastes the folder on the clipboard (#366); absent where folders cannot be pasted. */
+  onPasteFolder?(): void
 }>
 
 const PLUS = <path d="M9 3.5v11M3.5 9h11" strokeLinecap="round" />
@@ -31,6 +33,17 @@ function FolderIcon({ size }: Readonly<{ size: number }>) {
   )
 }
 
+/** A clipboard, for pasting a copied folder. */
+function PasteIcon({ size }: Readonly<{ size: number }>) {
+  return (
+    <svg className="add-menu-icon" width={size} height={size} viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M6.5 3H4.5v12.5h9V3h-2" strokeLinejoin="round" />
+      <rect x="6.5" y="1.75" width="5" height="2.5" rx="0.75" />
+      <path d="M7 8.5h4M7 11.5h4" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 /**
  * The add control of the expression toolbar: + adds an expression, and the
  * arrow beside it opens a menu that also adds a comment or a folder, each
@@ -38,7 +51,7 @@ function FolderIcon({ size }: Readonly<{ size: number }>) {
  * WAI-ARIA menu button: arrows move through its items, Escape closes it and
  * gives focus back to the arrow.
  */
-export function AddMenu({ addButtonRef, full, onAddExpression, onAddComment, onAddFolder }: AddMenuProps) {
+export function AddMenu({ addButtonRef, full, onAddExpression, onAddComment, onAddFolder, onPasteFolder }: AddMenuProps) {
   const [open, setOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -135,6 +148,12 @@ export function AddMenu({ addButtonRef, full, onAddExpression, onAddComment, onA
             <span className="add-menu-label">Folder</span>
             <kbd aria-hidden="true">/</kbd>
           </button>
+          {onPasteFolder && (
+            <button type="button" role="menuitem" aria-label="Paste folder" disabled={full} onClick={() => choose(onPasteFolder)}>
+              <PasteIcon size={15} />
+              <span className="add-menu-label">Paste folder</span>
+            </button>
+          )}
         </div>
       )}
     </div>

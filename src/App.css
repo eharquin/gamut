@@ -2233,7 +2233,7 @@ span.object-kind {
   grid-row: 1;
 }
 
-/* The eye and the drag switch, on their own line under the kind. */
+/* The eye, the drag switch and a folder's Copy folder, on their own line under the kind. */
 .appearance-header-toggles {
   grid-column: 1 / -1;
   display: flex;
@@ -2257,7 +2257,8 @@ span.object-kind {
 }
 
 .appearance-visible svg,
-.appearance-delete svg {
+.appearance-delete svg,
+.appearance-copy svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.3;
