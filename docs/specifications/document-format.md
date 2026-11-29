@@ -125,6 +125,9 @@ classDiagram
     class Folder {
       +string[] path
       +boolean collapsed
+      +string[] overwrite
+      +Appearance|null appearance
+      +ItemId|null before
     }
     class AlgebraReference {
       +reverseDns algebraId
@@ -233,7 +236,7 @@ unknown field as an implicit extension.
 | Field | Type | Rule |
 | --- | --- | --- |
 | `id` | string | Non-empty opaque immutable document identity. |
-| `formatVersion` | positive integer | Exactly the current version (`13`) after migration (section 4.1). |
+| `formatVersion` | positive integer | Exactly the current version (`14`) after migration (section 4.1). |
 | `languageVersion` | positive integer | Exactly the current language version (`2`) after migration; selects source syntax and semantics. Version 1 sources are rewritten on load (language section 15); a later version is refused with `DOCUMENT_LANGUAGE_VERSION`. |
 | `algebra` | `AlgebraReference` | Selects one validated algebra configuration. |
 | `interpretation` | `InterpretationReference \| null` | At most one active interpretation. |
@@ -525,6 +528,31 @@ empty folder that showed before a deleted item shows before the first
 remaining item that followed it, and a parent folder the deletion empties
 keeps its place. Like every other command, it is one history step.
 
+A folder's `appearance` is `null` until its menu is first used, or a
+complete `Appearance` record (section 2.2). `appearance.visible` false hides
+every item of the folder. `overwrite` lists the sections of the rest of the
+record that are drawn instead of those of its items
+([#376](https://github.com/eharquin/gamut/issues/376)), distinct and in this
+order:
+
+| Section | Items it applies to | Fields |
+| --- | --- | --- |
+| `color` | every item | `style`, `opacitySource` |
+| `point` | items whose value is a point | `pointStyle`, `pointSizeSource` |
+| `ideal-point` | items whose value is an ideal point | `idealPointDisplay`, `strokeStyle`, `strokeWidthSource`, `pointSizeSource` |
+| `vector` | items whose value is a vector | `strokeStyle`, `strokeWidthSource`, `pointSizeSource` |
+| `line` | items whose value is a line | `strokeStyle`, `strokeWidthSource`, `orientationVisible` |
+| `bivector` | items whose value is a bivector | `bivectorShape`, `borderVisible`, `strokeStyle`, `strokeWidthSource`, `orientationVisible` |
+
+The kind of an item is that of its single value as the interpretation
+describes it; a list, an invalid item and any other kind take no kind
+section. A folder whose `overwrite` lists all six sections draws every item,
+whatever its kind, with the fields of all six sections and `primitiveStyles`,
+as version 13 did; label fields, `visible`, `draggable` and `sliderInCanvas`
+stay those of each item. For each field, the nearest folder that overwrites it for an
+item wins. The stored appearance of the items never changes. An empty
+`overwrite` overwrites nothing.
+
 Validation fails with `DOCUMENT_FOLDER_NAME` for an empty name or path,
 `DOCUMENT_DUPLICATE_FOLDER` for a path listed twice, `DOCUMENT_ORPHAN_FOLDER`
 for a folder whose parent is not listed or an item whose folder is not
@@ -610,6 +638,7 @@ previous one; the implementation records the migrations in
 | 11 | Each `Folder` gains `before`, `null` or an item identity: a folder whose subtree holds no item shows just before the row, or the folder, that holds that item at its level; empty folders before one item keep the order of `folders`. With items, a folder shows at its first item and `before` is ignored; `null`, or an identity that names no item, shows an empty folder after the rows of its parent, as in version 10. A folder emptied by a move or a deletion keeps its place. The migration sets `before: null`. |
 | 12 | `Appearance.labelOnly`, a boolean that draws the label without its object, and `labelAnchor` adds `center`; `labelOnly` is a label setting, so a folder that overwrites the appearance of its rows leaves it to each row. `Appearance.draggable` holds an object in place on the canvas when it is `false`. `Appearance.sliderInCanvas` draws a scalar's slider on the canvas when it is `true`. `ViewState.display.labelsVisible` turns every label of the graph on or off. The eight label positions move onto the circle of radius the label distance, and the default distance becomes 20 pixels. The label angle is in radians and periodic, taking any finite value. The migration sets `labelOnly: false`, `draggable: true` and `sliderInCanvas: false` in every item and folder appearance and `labelsVisible: true`, and rewrites a non-empty `labelAngleSource` `s`, which was in degrees, as `s * pi / 180` for a number and `(s) * pi / 180` otherwise, so the label keeps its angle. |
 | 13 | `primitiveStyles.points.fill`, a boolean that tints the polygon of a list of points, and `primitiveStyles.points.fillOpacitySource`, its share of the list's color in percent (empty: 20); a list's points, border and fill are drawn independently, so its points may be hidden without a border. The migration sets `fill: false` and an empty `fillOpacitySource` in every points block, items and folders alike, so version 12 lists draw as before; version 12 was already served by the deployed site, hence a new version rather than a change to 12. |
+| 14 | `Folder.overwriteAppearance` becomes `Folder.overwrite`, the list of sections the folder overwrites on its items (section 2.4, [#376](https://github.com/eharquin/gamut/issues/376)): its colour and opacity, and the settings of points, ideal points, vectors, lines and bivectors on the items of that kind. The migration writes every section for `true` and none for `false`, so version 13 folders draw as before. |
 
 When the reader opens a document written in an earlier format or language
 version, by importing or dropping a file, from the library, by a scene link,
@@ -725,7 +754,7 @@ imported document.
   "gamutFragment": 1,
   "kind": "folder",
   "root": ["Triangle"],
-  "document": { "formatVersion": 13, "languageVersion": 2, "...": "..." }
+  "document": { "formatVersion": 14, "languageVersion": 2, "...": "..." }
 }
 ```
 

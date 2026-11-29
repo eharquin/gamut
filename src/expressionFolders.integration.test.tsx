@@ -102,7 +102,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     expect(folderButton('Sums')).toHaveAttribute('aria-expanded', 'false')
     expect(visibleSources()).toEqual(['A = 1'])
     expect(undo).toBeDisabled()
-    await waitFor(() => expect(stored().folders).toEqual([{ path: ['Sums'], collapsed: true, overwriteAppearance: false, appearance: null, before: null }]))
+    await waitFor(() => expect(stored().folders).toEqual([{ path: ['Sums'], collapsed: true, overwrite: [], appearance: null, before: null }]))
 
     // Plain arrows skip the hidden rows.
     fireEvent.click(folderButton('Sums'))
@@ -549,7 +549,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     fireEvent.click(within(menu).getByRole('button', { name: 'Purple' }))
     // Off by default: the row keeps its own colour.
     expect(swatch('Expression 2')).toBe(before)
-    fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite appearance' }))
+    fireEvent.click(within(menu).getByRole('checkbox', { name: 'Overwrite appearance' }))
     expect(swatch('Expression 2')).not.toBe(before)
     expect(screen.getByText('Appearance set by the folder Basis')).toBeInTheDocument()
     // Overwriting, the swatch is no longer faint, and stays in view without hover.
@@ -568,6 +568,58 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
     expect(swatch('Expression 2')).toBe(before)
+  })
+
+  it('overwrites one section of the rows at a time, the master switch mixed meanwhile (#376)', () => {
+    open({
+      ...expressionDocument([
+        { id: 'a', source: 'A = vector(1, 0)', folder: ['Basis'] },
+        { id: 'b', source: 'B = 2', folder: ['Basis'] },
+      ], { a: { style: 'green-4', strokeStyle: 'dashed' }, b: { style: 'red-4' } }, { id: 'folders', title: 'Folders' }),
+      folders: [{ path: ['Basis'], collapsed: false }],
+    })
+    const swatch = (name: string) => (screen.getByRole('textbox', { name }).closest('.expression-item') as HTMLElement)
+      .querySelector<HTMLElement>('.appearance-swatch-fill')!.style.backgroundColor
+    const before = swatch('Expression 1')
+    fireEvent.click(screen.getByRole('button', { name: 'Open appearance menu for folder Basis' }))
+    let menu = screen.getByRole('dialog', { name: 'Folder Basis' })
+    const master = () => within(screen.getByRole('dialog', { name: 'Folder Basis' })).getByRole<HTMLInputElement>('checkbox', { name: 'Overwrite appearance' })
+    fireEvent.click(within(menu).getByRole('button', { name: 'Purple' }))
+    // Colour only: every row takes the folder's colour, and the master switch is mixed.
+    fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite Color' }))
+    expect(swatch('Expression 1')).not.toBe(before)
+    expect(swatch('Expression 2')).toBe(swatch('Expression 1'))
+    expect(master().indeterminate).toBe(true)
+    expect(master()).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Open appearance menu for folder Basis' })).not.toHaveClass('is-inactive')
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    // The vector keeps its menu: its colour is the folder's, disabled, its style its own.
+    fireEvent.click(screen.getByRole('button', { name: /^Open .* menu for A$/ }))
+    const rowMenu = screen.getByRole('dialog', { name: 'Vector' })
+    expect(within(rowMenu).getByText('Set by the folder Basis')).toBeInTheDocument()
+    expect(within(rowMenu).getByRole('button', { name: 'Purple' })).toBeDisabled()
+    expect(within(within(rowMenu).getByRole('group', { name: 'Stroke style' })).getByRole('button', { name: 'Dashed' }))
+      .toHaveAttribute('aria-pressed', 'true')
+    expect(within(rowMenu).getByRole('button', { name: 'Dashed' })).toBeEnabled()
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    // Vectors too: the vector's whole appearance is the folder's, so it has no menu of its own.
+    fireEvent.click(screen.getByRole('button', { name: 'Open appearance menu for folder Basis' }))
+    menu = screen.getByRole('dialog', { name: 'Folder Basis' })
+    fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite Vectors' }))
+    expect(screen.getByText('Appearance set by the folder Basis')).toBeInTheDocument()
+    // Every section shown overwrites: the master switch is on; off, it clears them all.
+    expect(master()).toBeChecked()
+    expect(master().indeterminate).toBe(false)
+    fireEvent.click(master())
+    expect(within(menu).getByRole('switch', { name: 'Overwrite Color' })).not.toBeChecked()
+    expect(swatch('Expression 1')).toBe(before)
+    expect(screen.getByRole('button', { name: 'Open appearance menu for folder Basis' })).toHaveClass('is-inactive')
+    // On, it ticks them all.
+    fireEvent.click(master())
+    expect(within(menu).getByRole('switch', { name: 'Overwrite Color' })).toBeChecked()
+    expect(within(menu).getByRole('switch', { name: 'Overwrite Vectors' })).toBeChecked()
   })
 
   it('renders bold, code, and mathematics in a folder name, and edits the name as written', async () => {

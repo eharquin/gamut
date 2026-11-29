@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { executeDocumentCommand, type DocumentCommand } from './documentCommands'
 import { createDocumentHistory, documentHistoryReducer } from './documentHistory'
-import { expressionDocument, type ExpressionDocument, type ExpressionItem } from './expressionDocument'
+import { expressionDocument, FOLDER_OVERWRITE_SECTIONS, type ExpressionDocument, type ExpressionItem } from './expressionDocument'
 import {
   drawnAppearances,
   expressionRows,
+  overwritingFolder,
+  rowOverwrite,
   folderPosition,
   folderStepPlacement,
   itemPosition,
@@ -437,7 +439,7 @@ describe('folder appearance', () => {
     const document = apply(styled(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3', strokeStyle: 'dashed' } })
     // Not overwriting: the rows are drawn as they are stored.
     expect(drawnAppearances(document)).toBe(document.appearance)
-    const overwriting = apply(document, { kind: 'update-folder-appearance', path: ['F'], overwriteAppearance: true })
+    const overwriting = apply(document, { kind: 'update-folder-appearance', path: ['F'], overwrite: FOLDER_OVERWRITE_SECTIONS })
     const drawn = drawnAppearances(overwriting)
     // b and c, in F and F › G, take the folder's settings; a, outside, keeps its own.
     expect(drawn.a).toEqual({ style: 'green-4' })
@@ -447,13 +449,13 @@ describe('folder appearance', () => {
     expect(drawn.c).toMatchObject({ style: 'purple-3', strokeStyle: 'dashed' })
     // The stored rows are unchanged, so turning it off gives them back.
     expect(overwriting.appearance).toEqual(styled().appearance)
-    const off = apply(overwriting, { kind: 'update-folder-appearance', path: ['F'], overwriteAppearance: false })
+    const off = apply(overwriting, { kind: 'update-folder-appearance', path: ['F'], overwrite: [] })
     expect(drawnAppearances(off)).toBe(off.appearance)
   })
 
   it('lets the nearest overwriting folder win', () => {
-    let document = apply(styled(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3' }, overwriteAppearance: true })
-    document = apply(document, { kind: 'update-folder-appearance', path: ['F', 'G'], appearance: { style: 'teal-3' }, overwriteAppearance: true })
+    let document = apply(styled(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3' }, overwrite: FOLDER_OVERWRITE_SECTIONS })
+    document = apply(document, { kind: 'update-folder-appearance', path: ['F', 'G'], appearance: { style: 'teal-3' }, overwrite: FOLDER_OVERWRITE_SECTIONS })
     expect(drawnAppearances(document).b.style).toBe('purple-3')
     expect(drawnAppearances(document).c.style).toBe('teal-3')
   })
@@ -466,30 +468,34 @@ describe('folder appearance', () => {
   })
 
   it('keeps the appearance of a folder through rename, undo, and the canonical format', () => {
-    let document = apply(styled(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3', visible: false }, overwriteAppearance: true })
+    let document = apply(styled(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3', visible: false }, overwrite: FOLDER_OVERWRITE_SECTIONS })
     document = apply(document, { kind: 'rename-folder', path: ['F'], name: 'Shapes' })
-    expect(document.folders?.[0]).toMatchObject({ path: ['Shapes'], overwriteAppearance: true, appearance: { style: 'purple-3', visible: false } })
+    expect(document.folders?.[0]).toMatchObject({ path: ['Shapes'], overwrite: FOLDER_OVERWRITE_SECTIONS, appearance: { style: 'purple-3', visible: false } })
     const bytes = serializeCanonicalDocument(toCanonicalDocument(document, 'light'))
     expect(serializeCanonicalDocument(parseCanonicalDocument(bytes))).toBe(bytes)
     const restored = fromCanonicalDocument(parseCanonicalDocument(bytes)).document
-    expect(restored.folders?.[0]).toMatchObject({ path: ['Shapes'], overwriteAppearance: true, appearance: { style: 'purple-3', visible: false, strokeStyle: 'solid' } })
+    expect(restored.folders?.[0]).toMatchObject({ path: ['Shapes'], overwrite: FOLDER_OVERWRITE_SECTIONS, appearance: { style: 'purple-3', visible: false, strokeStyle: 'solid' } })
     // A folder without its own appearance stays without one.
     expect(restored.folders?.[1]).toEqual({ path: ['Shapes', 'G'], collapsed: false })
     let history = createDocumentHistory(styled())
-    history = documentHistoryReducer(history, { type: 'execute', command: { kind: 'update-folder-appearance', path: ['F'], overwriteAppearance: true } })
+    history = documentHistoryReducer(history, { type: 'execute', command: { kind: 'update-folder-appearance', path: ['F'], overwrite: FOLDER_OVERWRITE_SECTIONS } })
     history = documentHistoryReducer(history, { type: 'undo' })
-    expect(history.present.folders?.[0].overwriteAppearance).toBeUndefined()
+    expect(history.present.folders?.[0].overwrite).toBeUndefined()
   })
 
   it('migrates the appearance of a version 11 folder with Only label, which it never overwrites', () => {
-    const document = apply(styled(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3' }, overwriteAppearance: true })
+    const document = apply(styled(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3' }, overwrite: FOLDER_OVERWRITE_SECTIONS })
     const current = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(document, 'light'))) as Record<string, unknown>
     const strip = (appearance: Record<string, unknown>) => {
       const { labelOnly: _only, ...rest } = appearance
       return rest
     }
-    const folders = (current.folders as Record<string, unknown>[]).map((folder) =>
-      folder.appearance ? { ...folder, appearance: strip(folder.appearance as Record<string, unknown>) } : folder)
+    // Version 11 folders overwrote all of the appearance or none of it.
+    const folders = (current.folders as Record<string, unknown>[]).map(({ overwrite, ...folder }) => ({
+      ...folder,
+      overwriteAppearance: (overwrite as unknown[]).length > 0,
+      ...(folder.appearance ? { appearance: strip(folder.appearance as Record<string, unknown>) } : {}),
+    }))
     const appearance = Object.fromEntries(Object.entries(current.appearance as Record<string, Record<string, unknown>>)
       .map(([id, entry]) => [id, strip(entry)]))
     const migrated = parseCanonicalDocument(JSON.stringify({ ...current, formatVersion: 11, folders, appearance }))
@@ -499,13 +505,99 @@ describe('folder appearance', () => {
     expect(drawnAppearances(labelled).b).toMatchObject({ style: 'purple-3', labelOnly: true })
   })
 
+  describe('section by section (#376)', () => {
+    // b, in F, is a vector; c, in F › G, is a line.
+    const kinds = new Map([['a', 'Scalar'], ['b', 'Vector'], ['c', 'Line']])
+    const folderLook = { style: 'purple-3', opacitySource: '50', strokeStyle: 'dashed', strokeWidthSource: '4', pointSizeSource: '9' } as const
+    const shaped = (): ExpressionDocument => ({
+      ...styled(),
+      appearance: {
+        a: { style: 'green-4' },
+        b: { style: 'red-4', strokeStyle: 'dotted', pointSizeSource: '2' },
+        c: { style: 'orange-4', strokeStyle: 'dotted', strokeWidthSource: '1' },
+      },
+    })
+
+    it('overwrites the colour and opacity of every row, and nothing else, with Color alone', () => {
+      const document = apply(shaped(), { kind: 'update-folder-appearance', path: ['F'], appearance: folderLook, overwrite: ['color'] })
+      const drawn = drawnAppearances(document, kinds)
+      expect(drawn.b).toMatchObject({ style: 'purple-3', opacitySource: '50', strokeStyle: 'dotted', pointSizeSource: '2' })
+      expect(drawn.c).toMatchObject({ style: 'purple-3', opacitySource: '50', strokeStyle: 'dotted', strokeWidthSource: '1' })
+      expect(drawn.a).toEqual({ style: 'green-4' })
+      // Without the kinds of the rows, the colour applies all the same.
+      expect(drawnAppearances(document).b).toMatchObject({ style: 'purple-3', strokeStyle: 'dotted' })
+    })
+
+    it('overwrites the settings of one kind on the rows of that kind only', () => {
+      const document = apply(shaped(), { kind: 'update-folder-appearance', path: ['F'], appearance: folderLook, overwrite: ['vector'] })
+      const drawn = drawnAppearances(document, kinds)
+      // The vector takes the folder's stroke style and size, and keeps its colour.
+      expect(drawn.b).toMatchObject({ style: 'red-4', strokeStyle: 'dashed', pointSizeSource: '9' })
+      // The line keeps its own, though the folder's stroke style is shared.
+      expect(drawn.c).toEqual(shaped().appearance.c)
+      // A row whose kind is unknown is left alone.
+      expect(drawnAppearances(document).b).toEqual(shaped().appearance.b)
+    })
+
+    it('lets the nearest folder win for each setting, and stores the sections in canonical order', () => {
+      let document = apply(shaped(), { kind: 'update-folder-appearance', path: ['F'], appearance: folderLook, overwrite: [...FOLDER_OVERWRITE_SECTIONS] })
+      document = apply(document, { kind: 'update-folder-appearance', path: ['F', 'G'], appearance: { style: 'teal-3' }, overwrite: ['line', 'color', 'color'] })
+      expect(document.folders?.[1].overwrite).toEqual(['color', 'line'])
+      const drawn = drawnAppearances(document, kinds)
+      // The line's colour comes from G; its width from G too, which leaves it at the default; F sets the vector's whole look.
+      expect(drawn.c).toMatchObject({ style: 'teal-3', strokeStyle: undefined, strokeWidthSource: undefined })
+      expect(drawn.b).toMatchObject({ style: 'purple-3', strokeStyle: 'dashed', pointSizeSource: '9' })
+      // Clearing every section removes the field.
+      document = apply(document, { kind: 'update-folder-appearance', path: ['F', 'G'], overwrite: [] })
+      expect(document.folders?.[1]).not.toHaveProperty('overwrite')
+    })
+
+    it('names the folders that set a row, and gives no row menu only when both its colour and its kind are set', () => {
+      let document = apply(shaped(), { kind: 'update-folder-appearance', path: ['F'], overwrite: ['color'] })
+      const [, b, c] = document.items
+      expect(rowOverwrite(document, b, 'Vector')).toMatchObject({ color: { path: ['F'] }, style: null, whole: null })
+      expect(overwritingFolder(document, b, 'Vector')).toBeNull()
+      document = apply(document, { kind: 'update-folder-appearance', path: ['F', 'G'], overwrite: ['line'] })
+      // c: its colour from F, its line settings from G, the nearer.
+      expect(overwritingFolder(document, c, 'Line')?.path).toEqual(['F', 'G'])
+      expect(overwritingFolder(document, b, 'Vector')).toBeNull()
+      document = apply(document, { kind: 'update-folder-appearance', path: ['F'], overwrite: [...FOLDER_OVERWRITE_SECTIONS] })
+      expect(overwritingFolder(document, b, 'Scalar')?.path).toEqual(['F'])
+    })
+
+    it('migrates version 13 folders, which overwrote everything or nothing, and validates the sections', () => {
+      const document = apply(shaped(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3' }, overwrite: [...FOLDER_OVERWRITE_SECTIONS] })
+      const current = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(document, 'light'))) as Record<string, unknown>
+      expect((current.folders as Record<string, unknown>[]).map(({ overwrite }) => overwrite)).toEqual([[...FOLDER_OVERWRITE_SECTIONS], []])
+      const version13 = {
+        ...current,
+        formatVersion: 13,
+        folders: (current.folders as Record<string, unknown>[]).map(({ overwrite, ...folder }) => ({ ...folder, overwriteAppearance: (overwrite as unknown[]).length > 0 })),
+      }
+      const migrated = parseCanonicalDocument(JSON.stringify(version13))
+      expect(migrated.formatVersion).toBe(14)
+      expect(migrated.folders.map(({ overwrite }) => overwrite)).toEqual([[...FOLDER_OVERWRITE_SECTIONS], []])
+      expect(serializeCanonicalDocument(migrated)).toBe(serializeCanonicalDocument(parseCanonicalDocument(JSON.stringify(current))))
+      const withSections = (overwrite: unknown) => () => parseCanonicalDocument(JSON.stringify({
+        ...current, folders: [{ ...(current.folders as Record<string, unknown>[])[0], overwrite }, (current.folders as Record<string, unknown>[])[1]],
+      }))
+      expect(withSections(['color', 'vector'])().folders[0].overwrite).toEqual(['color', 'vector'])
+      expect(withSections(['vector', 'color'])).toThrow(/in the order color, point/)
+      expect(withSections(['color', 'color'])).toThrow(/distinct sections/)
+      expect(withSections(['label'])).toThrow(/overwrite\[0\] is invalid/)
+      expect(withSections(true)).toThrow(/must be an array/)
+      // Version 13 kept the boolean: the field of version 14 is unknown there before migration.
+      expect(() => parseCanonicalDocument(JSON.stringify({ ...current, formatVersion: 13 }))).toThrow()
+    })
+  })
+
   it('migrates version 9 folders as having no appearance of their own', () => {
     const current = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(sample(), 'light'))) as Record<string, unknown>
-    const folders = (current.folders as Record<string, unknown>[]).map(({ overwriteAppearance: _o, appearance: _a, ...folder }) => folder)
+    const folders = (current.folders as Record<string, unknown>[]).map(({ overwrite: _o, appearance: _a, ...folder }) => folder)
     const migrated = parseCanonicalDocument(JSON.stringify({ ...current, formatVersion: 9, folders }))
     expect(migrated.folders).toEqual([
-      { path: ['F'], collapsed: false, overwriteAppearance: false, appearance: null, before: null },
-      { path: ['F', 'G'], collapsed: false, overwriteAppearance: false, appearance: null, before: null },
+      { path: ['F'], collapsed: false, overwrite: [], appearance: null, before: null },
+      { path: ['F', 'G'], collapsed: false, overwrite: [], appearance: null, before: null },
     ])
   })
 })
@@ -552,7 +644,7 @@ describe('canonical folders', () => {
     const restored = fromCanonicalDocument(parsed).document
     expect(restored.folders).toEqual(document.folders)
     expect(restored.items.map(({ id, folder }) => [id, folder])).toEqual([['a', undefined], ['b', ['F']], ['c', ['F', 'G']], ['d', undefined]])
-    expect(bytes).toContain('"folders":[{"appearance":null,"before":null,"collapsed":true,"overwriteAppearance":false,"path":["F"]}')
+    expect(bytes).toContain('"folders":[{"appearance":null,"before":null,"collapsed":true,"overwrite":[],"path":["F"]}')
     expect(bytes).not.toContain('"folder":[]')
   })
 
@@ -578,16 +670,16 @@ describe('canonical folders', () => {
       expect(() => parseCanonicalDocument(JSON.stringify(copy))).toThrow(expect.objectContaining({ code }))
     }
     reject((document) => { (document.items as Record<string, unknown>[])[0].folder = ['Nowhere'] }, 'DOCUMENT_ORPHAN_FOLDER')
-    reject((document) => { document.folders = [{ path: ['F'], collapsed: false, overwriteAppearance: false, appearance: null, before: null }, { path: ['F'], collapsed: true, overwriteAppearance: false, appearance: null, before: null }, { path: ['F', 'G'], collapsed: false, overwriteAppearance: false, appearance: null, before: null }] }, 'DOCUMENT_DUPLICATE_FOLDER')
-    reject((document) => { document.folders = [{ path: ['F', 'G'], collapsed: false, overwriteAppearance: false, appearance: null, before: null }] }, 'DOCUMENT_ORPHAN_FOLDER')
-    reject((document) => { document.folders = [{ path: [''], collapsed: false, overwriteAppearance: false, appearance: null, before: null }] }, 'DOCUMENT_FOLDER_NAME')
-    reject((document) => { document.folders = [{ path: [], collapsed: false, overwriteAppearance: false, appearance: null, before: null }] }, 'DOCUMENT_FOLDER_NAME')
-    reject((document) => { document.folders = [{ path: ['F'], collapsed: false, overwriteAppearance: false, appearance: null, color: 'red' }] }, 'DOCUMENT_UNKNOWN_FIELD')
-    reject((document) => { document.folders = [{ path: ['x'.repeat(129)], collapsed: false, overwriteAppearance: false, appearance: null, before: null }] }, 'LIMIT_FOLDER_NAME_LENGTH')
-    reject((document) => { document.folders = Array.from({ length: 9 }, (_, depth) => ({ path: Array.from({ length: depth + 1 }, () => 'L'), collapsed: false, overwriteAppearance: false, appearance: null, before: null })) }, 'LIMIT_FOLDER_DEPTH')
-    reject((document) => { document.folders = Array.from({ length: 257 }, (_, index) => ({ path: [`F${index}`], collapsed: false, overwriteAppearance: false, appearance: null, before: null })) }, 'LIMIT_FOLDER_COUNT')
+    reject((document) => { document.folders = [{ path: ['F'], collapsed: false, overwrite: [], appearance: null, before: null }, { path: ['F'], collapsed: true, overwrite: [], appearance: null, before: null }, { path: ['F', 'G'], collapsed: false, overwrite: [], appearance: null, before: null }] }, 'DOCUMENT_DUPLICATE_FOLDER')
+    reject((document) => { document.folders = [{ path: ['F', 'G'], collapsed: false, overwrite: [], appearance: null, before: null }] }, 'DOCUMENT_ORPHAN_FOLDER')
+    reject((document) => { document.folders = [{ path: [''], collapsed: false, overwrite: [], appearance: null, before: null }] }, 'DOCUMENT_FOLDER_NAME')
+    reject((document) => { document.folders = [{ path: [], collapsed: false, overwrite: [], appearance: null, before: null }] }, 'DOCUMENT_FOLDER_NAME')
+    reject((document) => { document.folders = [{ path: ['F'], collapsed: false, overwrite: [], appearance: null, color: 'red' }] }, 'DOCUMENT_UNKNOWN_FIELD')
+    reject((document) => { document.folders = [{ path: ['x'.repeat(129)], collapsed: false, overwrite: [], appearance: null, before: null }] }, 'LIMIT_FOLDER_NAME_LENGTH')
+    reject((document) => { document.folders = Array.from({ length: 9 }, (_, depth) => ({ path: Array.from({ length: depth + 1 }, () => 'L'), collapsed: false, overwrite: [], appearance: null, before: null })) }, 'LIMIT_FOLDER_DEPTH')
+    reject((document) => { document.folders = Array.from({ length: 257 }, (_, index) => ({ path: [`F${index}`], collapsed: false, overwrite: [], appearance: null, before: null })) }, 'LIMIT_FOLDER_COUNT')
     // A folder appearance is a complete appearance record.
-    reject((document) => { document.folders = [{ path: ['F'], collapsed: false, overwriteAppearance: true, appearance: { style: 'red-4' } }, { path: ['F', 'G'], collapsed: false, overwriteAppearance: false, appearance: null, before: null }] }, 'DOCUMENT_UNKNOWN_FIELD')
+    reject((document) => { document.folders = [{ path: ['F'], collapsed: false, overwrite: [...FOLDER_OVERWRITE_SECTIONS], appearance: { style: 'red-4' } }, { path: ['F', 'G'], collapsed: false, overwrite: [], appearance: null, before: null }] }, 'DOCUMENT_UNKNOWN_FIELD')
   })
 
   it('counts a name in code points', () => {

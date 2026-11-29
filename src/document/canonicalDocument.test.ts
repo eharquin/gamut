@@ -142,7 +142,7 @@ describe('canonical document format', () => {
       )),
     }
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(13)
+    expect(migrated.formatVersion).toBe(14)
     expect(migrated.appearance.v.borderVisible).toBe(false)
     expect(migrated.appearance.v.orientationVisible).toBe(true)
     expect(migrated.appearance.v.bivectorShape).toBe('from-vectors')
@@ -157,7 +157,7 @@ describe('canonical document format', () => {
       view: { ...current.view, display: legacyDisplay },
     }
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(13)
+    expect(migrated.formatVersion).toBe(14)
     // Preserves the pre-existing document's prior appearance: version 3 had
     // no toggle, so it always behaved as if residue were shown.
     expect(migrated.view.display.showApproximatedResidue).toBe(true)
@@ -174,7 +174,7 @@ describe('canonical document format', () => {
       })),
     }
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(13)
+    expect(migrated.formatVersion).toBe(14)
     expect(migrated.appearance.v.idealPointDisplay).toBe('vector')
     expect(migrated.appearance.v.primitiveStyles.points.connection).toBe('none')
     expect(errorCode(() => parseCanonicalDocument(JSON.stringify({
@@ -193,7 +193,7 @@ describe('canonical document format', () => {
       })),
     }
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(13)
+    expect(migrated.formatVersion).toBe(14)
     expect(migrated.appearance.v.primitiveStyles.points.connection).toBe('none')
     expect(migrated.appearance.v.primitiveStyles.points.visible).toBe(true)
     expect(errorCode(() => parseCanonicalDocument(JSON.stringify({
@@ -232,7 +232,7 @@ describe('canonical document format', () => {
     const legacy = version7(sample())
     expect('valuesVisible' in legacy.view.display).toBe(false)
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(13)
+    expect(migrated.formatVersion).toBe(14)
     // Version 7 had no setting, so it always showed the values.
     expect(migrated.view.display.valuesVisible).toBe(true)
     // Nothing else changes.
@@ -306,7 +306,7 @@ describe('canonical document format', () => {
       { id: 'd', source: 'V = vector(2, 1)' },
     ]), 'light'))) as Record<string, unknown>
     const migrated = parseCanonicalDocument(JSON.stringify({ ...current, formatVersion: 8 }))
-    expect(migrated.formatVersion).toBe(13)
+    expect(migrated.formatVersion).toBe(14)
     expect(migrated.items.map(({ kind, source }) => [kind, source])).toEqual([
       ['annotation', 'Titre **gras**'],
       // Only the first # was the marker; what follows is the text version 8 showed.
@@ -323,7 +323,7 @@ describe('canonical document format', () => {
   })
 
   it('selects the version boundary before complete schema validation', () => {
-    expect(errorCode(() => parseCanonicalDocument('{"formatVersion":14,"future":true}'))).toBe('DOCUMENT_FORMAT_VERSION')
+    expect(errorCode(() => parseCanonicalDocument('{"formatVersion":15,"future":true}'))).toBe('DOCUMENT_FORMAT_VERSION')
   })
 
   it('rejects unknown fields and unregistered styles', () => {
@@ -494,7 +494,7 @@ describe('canonical document format version 7', () => {
     const legacy = legacyListDocument()
     expect(legacy.appearance['hidden-unconnected']).toEqual(expect.objectContaining({ pointListDisplay: 'none', pointMarkersVisible: false }))
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(13)
+    expect(migrated.formatVersion).toBe(14)
     expect(migrated.items[0].normalization).toBe('natural')
     expect(migrated.appearance.plain).toEqual({
       visible: true, labelVisible: true, label: 'p', style: 'blue-4', borderVisible: false,
@@ -520,7 +520,7 @@ describe('canonical document format version 7', () => {
 
   it('migrates byte-stably: a migrated document serializes and reparses unchanged', () => {
     const encoded = serializeCanonicalDocument(parseCanonicalDocument(JSON.stringify(legacyListDocument())))
-    expect(encoded).toContain('"formatVersion":13')
+    expect(encoded).toContain('"formatVersion":14')
     expect(encoded).not.toContain('pointListDisplay')
     expect(encoded).not.toContain('pointMarkersVisible')
     expect(serializeCanonicalDocument(parseCanonicalDocument(encoded))).toBe(encoded)
@@ -535,7 +535,7 @@ describe('canonical document format version 7', () => {
       appearance: Object.fromEntries(Object.entries(current.appearance).map(([id, entry]) => [id, strip(entry as Record<string, unknown>)])),
     }
     const migrated = parseCanonicalDocument(JSON.stringify(version11))
-    expect(migrated.formatVersion).toBe(13)
+    expect(migrated.formatVersion).toBe(14)
     expect(migrated.appearance.v).toEqual(expect.objectContaining({ labelOnly: false, draggable: true, sliderInCanvas: false }))
     expect(migrated.view.display.labelsVisible).toBe(true)
     expect(migrated.appearance.v.labelAngleSource).toBe('')
@@ -555,7 +555,7 @@ describe('canonical document format version 7', () => {
     // Version 13 refuses a points block without them; the migration adds them.
     expect(() => parseCanonicalDocument(JSON.stringify({ ...version12, formatVersion: 13 }))).toThrow(/fill, fillOpacitySource/)
     const migrated = parseCanonicalDocument(JSON.stringify(version12))
-    expect(migrated.formatVersion).toBe(13)
+    expect(migrated.formatVersion).toBe(14)
     expect(migrated.appearance.v.primitiveStyles.points).toEqual(expect.objectContaining({ fill: false, fillOpacitySource: '' }))
   })
 

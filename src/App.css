@@ -2758,8 +2758,10 @@ span.object-kind {
   font-weight: 600;
 }
 
-/* Switches: section titles, switch rows, and switch fields share one look. */
-.appearance-popover input[role='switch'] {
+/* Switches: section titles, switch rows, and switch fields share one look;
+   a folder's master switch too, a native checkbox that can be mixed. */
+.appearance-popover input[role='switch'],
+.appearance-popover input.appearance-master-switch {
   position: relative;
   flex: none;
   width: 30px;
@@ -2772,7 +2774,8 @@ span.object-kind {
   transition: background 140ms ease;
 }
 
-.appearance-popover input[role='switch']::after {
+.appearance-popover input[role='switch']::after,
+.appearance-popover input.appearance-master-switch::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -2785,12 +2788,32 @@ span.object-kind {
   transition: transform 140ms ease;
 }
 
-.appearance-popover input[role='switch']:checked {
+.appearance-popover input[role='switch']:checked,
+.appearance-popover input.appearance-master-switch:checked {
   background: var(--accent);
 }
 
-.appearance-popover input[role='switch']:checked::after {
+.appearance-popover input[role='switch']:checked::after,
+.appearance-popover input.appearance-master-switch:checked::after {
   transform: translateX(12px);
+}
+
+/* Mixed: some sections overwrite, the knob half way. */
+.appearance-popover input.appearance-master-switch:indeterminate {
+  background: color-mix(in srgb, var(--accent) 55%, var(--text-dim));
+}
+
+.appearance-popover input.appearance-master-switch:indeterminate::after {
+  transform: translateX(6px);
+}
+
+/* A section of a row's menu that a folder overwrites. */
+.appearance-locked {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0.5;
 }
 
 .appearance-popover input[role='switch']:disabled {
@@ -2814,7 +2837,9 @@ span.object-kind {
   .appearance-fold svg,
   .appearance-shade,
   .appearance-popover input[role='switch'],
-  .appearance-popover input[role='switch']::after {
+  .appearance-popover input[role='switch']::after,
+  .appearance-popover input.appearance-master-switch,
+  .appearance-popover input.appearance-master-switch::after {
     transition: none;
   }
 }

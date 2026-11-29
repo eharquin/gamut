@@ -35,7 +35,7 @@ import { ExpressionRow, type ExpressionRowActions, type ExpressionRowRefs } from
 import type { SourceEditor } from './components/sourceEditor'
 import { ExpressionTree } from './components/ExpressionTree'
 import { useExpressionFolders } from './hooks/useExpressionFolders'
-import { documentFolders, drawnAppearances, expressionRows, isFolderCollapsed, itemFolder, overwritingFolder, rowAppearance } from './document/expressionFolders'
+import { documentFolders, drawnAppearances, expressionRows, isFolderCollapsed, itemFolder, overwritingFolder, rowAppearance, rowOverwrite } from './document/expressionFolders'
 import { folderKey, folderName, isWithin, samePath, type FolderPath } from './document/folderModel'
 import { folderPlainName } from './presentation/annotationText'
 import { AppearancePopover, FOLDER_STYLE_KINDS } from './components/AppearancePopover'
@@ -802,10 +802,15 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   )
   // Rows are drawn with the appearance their folders overwrite and hidden
   // with their folders; the stored appearance of each row is unchanged (DOC-013).
+  // The kind of each row with one value decides which sections of a folder overwrite it (#376).
+  const rowKinds = useMemo(() => new Map(evaluatedItems.flatMap(({ item, evaluation }) =>
+    evaluation?.status === 'valid' && evaluation.valueType === 'single'
+      ? [[item.id, interpretation.describe(evaluation.entity)] as const]
+      : [])), [evaluatedItems, interpretation])
   const drawnDocument = useMemo(() => {
-    const appearance = drawnAppearances(expressionDoc)
+    const appearance = drawnAppearances(expressionDoc, rowKinds)
     return appearance === expressionDoc.appearance ? expressionDoc : { ...expressionDoc, appearance }
-  }, [expressionDoc])
+  }, [expressionDoc, rowKinds])
   const appearanceSources = useMemo(
     () => evaluateAppearanceSources(drawnDocument, evaluatedItems, engine, interpretation),
     [evaluatedItems, drawnDocument, engine, interpretation],
@@ -1415,8 +1420,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         if (appearance) executeCommand({ kind: 'update-appearance', itemId, appearance })
       for (const folder of documentFolders(showcase)) {
         if (folder.collapsed) dispatchHistory({ type: 'set-folder-collapsed', path: folder.path, collapsed: true })
-        if (folder.appearance || folder.overwriteAppearance)
-          executeCommand({ kind: 'update-folder-appearance', path: folder.path, appearance: folder.appearance, overwriteAppearance: folder.overwriteAppearance })
+        if (folder.appearance || folder.overwrite?.length)
+          executeCommand({ kind: 'update-folder-appearance', path: folder.path, appearance: folder.appearance, overwrite: folder.overwrite })
       }
     }
     nextId.current = (showcase?.items.length ?? 0) + 1
@@ -1524,11 +1529,11 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       {!noViz && (
         <button
           type="button"
-          className={`appearance-swatch folder-swatch${folder?.overwriteAppearance ? '' : ' is-inactive'}`}
+          className={`appearance-swatch folder-swatch${folder?.overwrite?.length ? '' : ' is-inactive'}`}
           aria-label={`Open appearance menu for folder ${name}`}
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
-          title={folder?.overwriteAppearance ? 'Appearance of the folder, overwriting its rows' : 'Appearance of the folder'}
+          title={folder?.overwrite?.length ? 'Appearance of the folder, overwriting its rows' : 'Appearance of the folder'}
           onClick={(event) => {
             folderMenuAnchorRef.current = event.currentTarget
             setFolderMenuPath(menuOpen ? null : path)
@@ -1585,11 +1590,11 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         anchorRef={folderMenuAnchorRef}
         folder={{
           kinds: folderKinds(path),
-          overwrite: folder.overwriteAppearance ?? false,
+          overwrite: new Set(folder.overwrite ?? []),
           // Turning it on fixes the colour shown, so that every row takes it.
-          onOverwriteChange: (overwriteAppearance) => executeCommand({
-            kind: 'update-folder-appearance', path, overwriteAppearance,
-            ...(overwriteAppearance && appearance.style === undefined ? { appearance: { style } } : {}),
+          onOverwriteChange: (overwrite) => executeCommand({
+            kind: 'update-folder-appearance', path, overwrite,
+            ...(overwrite.includes('color') && appearance.style === undefined ? { appearance: { style } } : {}),
           }),
           onCopy: () => folderClipboard.copyFolder(path),
           deleteWithContents: deleteFolderLabel(path) === null ? undefined : {
@@ -1795,10 +1800,14 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 index={index}
                 evaluatedItems={evaluatedItems}
                 scalarControlEvaluation={scalarControlEvaluations.get(entry.item.id)}
-                appearance={rowAppearance(expressionDoc, entry.item)}
+                appearance={rowAppearance(expressionDoc, entry.item, rowKinds.get(entry.item.id))}
                 appearanceSetBy={(() => {
-                  const setBy = overwritingFolder(expressionDoc, entry.item)
+                  const setBy = overwritingFolder(expressionDoc, entry.item, rowKinds.get(entry.item.id))
                   return setBy ? folderName(setBy.path) : undefined
+                })()}
+                appearanceLocks={(() => {
+                  const { color, style } = rowOverwrite(expressionDoc, entry.item, rowKinds.get(entry.item.id))
+                  return { color: color ? folderName(color.path) : undefined, style: style ? folderName(style.path) : undefined }
                 })()}
                 appearanceSources={appearanceSources.get(entry.item.id) ?? DEFAULT_APPEARANCE_SOURCES}
                 engine={engine}

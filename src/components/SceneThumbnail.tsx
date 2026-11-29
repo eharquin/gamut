@@ -42,7 +42,10 @@ function draw(document: CanonicalDocument, registry: AlgebraRegistry): Drawing {
   const interpretation = registry.resolveInterpretation(restored.interpretation)
   if (resolution.status !== 'resolved' || interpretation.status !== 'resolved') return null
   const evaluated = evaluateDocument(restored, { engine: resolution.engine, interpretation: interpretation.interpretation })
-  const drawn = { ...restored, appearance: drawnAppearances(restored) }
+  const kinds = new Map(evaluated.flatMap(({ item, evaluation }) => evaluation?.status === 'valid' && evaluation.valueType === 'single'
+    ? [[item.id, interpretation.interpretation.describe(evaluation.entity)] as const]
+    : []))
+  const drawn = { ...restored, appearance: drawnAppearances(restored, kinds) }
   const sources = evaluateAppearanceSources(drawn, evaluated, resolution.engine, interpretation.interpretation)
   const rendered = collectRenderedPrimitives(evaluated, drawn.appearance, interpretation.interpretation, declaredName, sources, restored.view.display.labelsVisible)
   const { centerX, centerY, zoom } = document.view.viewport

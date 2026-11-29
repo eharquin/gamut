@@ -4,6 +4,7 @@ import {
   type ExpressionControl,
   type ExpressionDocument,
   type ExpressionItem,
+  type FolderOverwriteSection,
   type ItemNormalization,
   mergeAppearance,
 } from './expressionDocument'
@@ -29,7 +30,7 @@ export type DocumentCommand =
    */
   | Readonly<{ kind: 'delete-folder'; path: FolderPath; withContents?: boolean }>
   /** Changes the appearance of a folder, or whether it overwrites that of its rows (DOC-013). */
-  | Readonly<{ kind: 'update-folder-appearance'; path: FolderPath; appearance?: ExpressionAppearance; overwriteAppearance?: boolean }>
+  | Readonly<{ kind: 'update-folder-appearance'; path: FolderPath; appearance?: ExpressionAppearance; overwrite?: readonly FolderOverwriteSection[] }>
   /** Moves a folder, with everything it holds, into `parent` and next to the anchor, or to the end. */
   | Readonly<{ kind: 'move-folder'; path: FolderPath; parent: FolderPath; anchorId?: string; placement?: 'before' | 'after' }>
   /**

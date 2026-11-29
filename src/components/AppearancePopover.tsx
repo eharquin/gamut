@@ -3,7 +3,17 @@ import { createPortal } from 'react-dom'
 import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
 import { paletteEntry, RAMP_ORDER, STUDIO_COLORS, studioColor } from './appearancePalette'
 import { keptPopoverTop, popoverPosition } from './popoverPosition'
-import type { ExpressionAppearance, ExpressionControl, LabelAnchor, PointListDisplay, PointStyle, StrokeStyle } from '../document/expressionDocument'
+import {
+  FOLDER_OVERWRITE_SECTIONS,
+  type ExpressionAppearance,
+  type ExpressionControl,
+  type FolderOverwriteSection,
+  type LabelAnchor,
+  type PointListDisplay,
+  type PointStyle,
+  type StrokeStyle,
+} from '../document/expressionDocument'
+import { kindSection } from '../document/expressionFolders'
 import {
   APPEARANCE_SETTING_RANGES,
   DEFAULT_APPEARANCE_SOURCES,
@@ -60,15 +70,20 @@ type AppearancePopoverProps = Readonly<{
    */
   folder?: Readonly<{
     kinds: readonly string[]
-    /** Whether the folder overwrites the appearance of its rows. */
-    overwrite: boolean
-    onOverwriteChange(overwrite: boolean): void
+    /** The sections of the folder's appearance that overwrite those of its rows (#376). */
+    overwrite: ReadonlySet<FolderOverwriteSection>
+    onOverwriteChange(overwrite: readonly FolderOverwriteSection[]): void
     /** Copies the folder with its rows to the clipboard (#366). */
     onCopy?(): void
     /** Deletes the folder with what it holds, after a hold; absent for an empty folder. */
     deleteWithContents?: Readonly<{ label: string; onConfirm(): void }>
   }>
   control?: ExpressionControl
+  /**
+   * In a row's menu, the folders that overwrite its colour and the settings
+   * of its kind (#376), by name: those sections are disabled.
+   */
+  locked?: Readonly<{ color?: string; style?: string }>
   reducedMotion?: boolean
   anchorRef: RefObject<HTMLButtonElement | null>
   onStyleChange(style: string): void
@@ -123,6 +138,7 @@ export function AppearancePopover({
   colorOnly = false,
   folder,
   control,
+  locked,
   reducedMotion = false,
   anchorRef,
   onStyleChange,
@@ -326,6 +342,25 @@ export function AppearancePopover({
   const markersShown = pointMarkersVisible || !pointListDisplayAvailable
   const filled = pointListDisplayAvailable && pointListFillable && pointListFilled
 
+  // A folder overwrites its rows section by section (#376): a switch at the
+  // end of each section title, and the master switch above them.
+  const shownSections = folder ? [
+    'color' as const,
+    ...folder.kinds.filter((each) => styleFor(each) !== null).map(kindSection).filter((section) => section !== null),
+  ] : []
+  const overwrittenShown = shownSections.filter((section) => folder?.overwrite.has(section)).length
+  const overwriteToggle = (section: FolderOverwriteSection, title: string): SectionToggle | undefined => folder && {
+    label: `Overwrite ${title}`,
+    checked: folder.overwrite.has(section),
+    onChange: (checked) => folder.onOverwriteChange(
+      FOLDER_OVERWRITE_SECTIONS.filter((each) => each === section ? checked : folder.overwrite.has(each))),
+  }
+  // In a row's menu, a section a folder overwrites shows the folder's settings, disabled.
+  const lockedBody = (by: string | undefined, children: ReactNode) => by === undefined ? children : <>
+    <p className="appearance-note">Set by the folder {by}</p>
+    <fieldset className="appearance-locked" disabled>{children}</fieldset>
+  </>
+
   return createPortal(
     <div
       ref={ref}
@@ -401,12 +436,14 @@ export function AppearancePopover({
         <div className="appearance-overwrite">
           <label className="appearance-switch">
             <span>Overwrite appearance</span>
-            <input type="checkbox" role="switch" checked={folder.overwrite}
-              onChange={(event) => folder.onOverwriteChange(event.target.checked)} />
+            {/* Every section, or none; mixed while only some of those shown overwrite. */}
+            <input type="checkbox" className="appearance-master-switch" checked={overwrittenShown === shownSections.length}
+              ref={(element) => { if (element) element.indeterminate = overwrittenShown > 0 && overwrittenShown < shownSections.length }}
+              onChange={(event) => folder.onOverwriteChange(event.target.checked ? FOLDER_OVERWRITE_SECTIONS : [])} />
           </label>
         </div>
       )}
-      {section('Color', <>
+      {section('Color', lockedBody(locked?.color, <>
         <div className="appearance-hues" role="group" aria-label="Hue">
           {RAMP_ORDER.map((ramp) => (
             <button
@@ -443,11 +480,13 @@ export function AppearancePopover({
           error: sources.opacity.error,
           onChange: (opacitySource) => change({ opacitySource }, 'opacity'),
         }]} />}
-      </>)}
-      {styleContent && section('Style', styleContent)}
+      </>), overwriteToggle('color', 'Color'))}
+      {styleContent && section('Style', lockedBody(locked?.style, styleContent))}
       {folder?.kinds.map((each) => {
         const content = styleFor(each)
-        return content && <Fragment key={each}>{section(FOLDER_SECTION_TITLES[each] ?? each, content)}</Fragment>
+        const title = FOLDER_SECTION_TITLES[each] ?? each
+        const kindOverwrite = kindSection(each)
+        return content && <Fragment key={each}>{section(title, content, kindOverwrite ? overwriteToggle(kindOverwrite, title) : undefined)}</Fragment>
       })}
       {list && listPrimitives?.points && onPointMarkersVisibleChange && section('Points', <>
         {/* A list of points only draws its points, its border and its fill independently. */}

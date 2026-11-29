@@ -1,4 +1,12 @@
-import { mergeAppearance, type ExpressionAppearance, type ExpressionDocument, type ExpressionFolder, type ExpressionItem } from './expressionDocument'
+import {
+  FOLDER_OVERWRITE_SECTIONS,
+  mergeAppearance,
+  type ExpressionAppearance,
+  type ExpressionDocument,
+  type ExpressionFolder,
+  type ExpressionItem,
+  type FolderOverwriteSection,
+} from './expressionDocument'
 import {
   buildFolderTree,
   describeFolder,
@@ -263,43 +271,137 @@ export function foldersToReveal(document: ExpressionDocument, path: FolderPath):
 }
 
 /**
- * The appearance settings a folder overwrites on its rows. Visibility is
- * combined instead, and labels stay those of each row: a label names one row.
+ * The appearance settings a folder overwrites on its rows when it overwrites
+ * every section. Visibility is combined instead, and labels stay those of each
+ * row: a label names one row.
  */
 export const OVERWRITTEN_APPEARANCE_FIELDS = [
   'style', 'opacitySource', 'strokeStyle', 'strokeWidthSource', 'pointStyle', 'pointSizeSource',
   'borderVisible', 'orientationVisible', 'bivectorShape', 'idealPointDisplay', 'primitiveStyles',
 ] as const satisfies readonly (keyof ExpressionAppearance)[]
 
-/** Changes the appearance of a folder, and whether it overwrites that of its rows. */
+type OverwrittenField = (typeof OVERWRITTEN_APPEARANCE_FIELDS)[number]
+
+/**
+ * The settings of each section of a folder's menu (#376). A folder keeps one
+ * stroke style and one size for every kind, so sections share fields; a kind
+ * section applies them to the rows of its kind only.
+ */
+export const FOLDER_SECTION_FIELDS: Readonly<Record<FolderOverwriteSection, readonly OverwrittenField[]>> = {
+  color: ['style', 'opacitySource'],
+  point: ['pointStyle', 'pointSizeSource'],
+  'ideal-point': ['idealPointDisplay', 'strokeStyle', 'strokeWidthSource', 'pointSizeSource'],
+  vector: ['strokeStyle', 'strokeWidthSource', 'pointSizeSource'],
+  line: ['strokeStyle', 'strokeWidthSource', 'orientationVisible'],
+  bivector: ['bivectorShape', 'borderVisible', 'strokeStyle', 'strokeWidthSource', 'orientationVisible'],
+}
+
+/** The kind of object, as the interpretation describes it, that each kind section sets. */
+export const FOLDER_SECTION_KINDS: Readonly<Record<Exclude<FolderOverwriteSection, 'color'>, string>> = {
+  point: 'Point', 'ideal-point': 'Ideal point', vector: 'Vector', line: 'Line', bivector: 'Bivector',
+}
+
+/** The section of a folder's menu with the settings of objects of `kind`; null for a kind that has none. */
+export function kindSection(kind: string | undefined): FolderOverwriteSection | null {
+  const found = Object.entries(FOLDER_SECTION_KINDS).find(([, each]) => each === kind)
+  return found ? found[0] as FolderOverwriteSection : null
+}
+
+/** The sections a folder overwrites, in canonical order. */
+export function folderOverwrite(folder: ExpressionFolder): ReadonlySet<FolderOverwriteSection> {
+  return new Set(folder.overwrite ?? [])
+}
+
+/** Whether a folder overwrites every section: the whole appearance of its rows, as before sections existed. */
+export function overwritesEverything(folder: ExpressionFolder): boolean {
+  const sections = folderOverwrite(folder)
+  return FOLDER_OVERWRITE_SECTIONS.every((section) => sections.has(section))
+}
+
+/** `sections` in canonical order, without repeats. */
+export function canonicalOverwrite(sections: Iterable<FolderOverwriteSection>): FolderOverwriteSection[] {
+  const set = new Set(sections)
+  return FOLDER_OVERWRITE_SECTIONS.filter((section) => set.has(section))
+}
+
+/** The settings `folder` overwrites on a row of `kind`; `kind` unknown, only those of every row. */
+function overwrittenFields(folder: ExpressionFolder, kind: string | undefined): readonly OverwrittenField[] {
+  if (overwritesEverything(folder)) return OVERWRITTEN_APPEARANCE_FIELDS
+  const sections = folderOverwrite(folder)
+  const section = kindSection(kind)
+  return [
+    ...(sections.has('color') ? FOLDER_SECTION_FIELDS.color : []),
+    ...(section && sections.has(section) ? FOLDER_SECTION_FIELDS[section] : []),
+  ]
+}
+
+/** Changes the appearance of a folder, and the sections of it that overwrite those of its rows. */
 export function updateFolderAppearance(
   document: ExpressionDocument,
   path: FolderPath,
-  change: Readonly<{ appearance?: ExpressionAppearance; overwriteAppearance?: boolean }>,
+  change: Readonly<{ appearance?: ExpressionAppearance; overwrite?: readonly FolderOverwriteSection[] }>,
 ): FolderEdit {
   if (path.length === 0 || !hasFolder(document, path)) return refused('The folder does not exist.')
   return {
     status: 'applied',
     document: {
       ...document,
-      folders: documentFolders(document).map((folder) => samePath(folder.path, path) ? {
-        ...folder,
-        ...(change.appearance ? { appearance: mergeAppearance(folder.appearance, change.appearance) } : {}),
-        ...(change.overwriteAppearance === undefined ? {} : { overwriteAppearance: change.overwriteAppearance }),
-      } : folder),
+      folders: documentFolders(document).map((folder) => {
+        if (!samePath(folder.path, path)) return folder
+        const { overwrite: _previous, ...rest } = folder
+        const overwrite = change.overwrite === undefined ? folder.overwrite ?? [] : canonicalOverwrite(change.overwrite)
+        return {
+          ...rest,
+          ...(change.appearance ? { appearance: mergeAppearance(folder.appearance, change.appearance) } : {}),
+          ...(overwrite.length > 0 ? { overwrite } : {}),
+        }
+      }),
     },
   }
 }
 
-/** The folder whose appearance overwrites that of a row: the nearest one that does, or null. */
-export function overwritingFolder(document: ExpressionDocument, item: ExpressionItem): ExpressionFolder | null {
+/** The folders that contain a row, from the outermost to the nearest. */
+function enclosingFolders(document: ExpressionDocument, item: ExpressionItem): ExpressionFolder[] {
   const folder = itemFolder(item)
-  let found: ExpressionFolder | null = null
-  for (const candidate of documentFolders(document)) {
-    if (!candidate.overwriteAppearance || !isWithin(folder, candidate.path)) continue
-    if (!found || candidate.path.length > found.path.length) found = candidate
+  return documentFolders(document)
+    .filter((candidate) => isWithin(folder, candidate.path))
+    .sort((a, b) => a.path.length - b.path.length)
+}
+
+/**
+ * Which folders overwrite a row of `kind`, each the nearest that does, or null:
+ * its colour, the settings of its kind, and its whole appearance.
+ */
+export type RowOverwrite = Readonly<{
+  color: ExpressionFolder | null
+  style: ExpressionFolder | null
+  whole: ExpressionFolder | null
+}>
+
+export function rowOverwrite(document: ExpressionDocument, item: ExpressionItem, kind: string | undefined): RowOverwrite {
+  const section = kindSection(kind)
+  let color: ExpressionFolder | null = null
+  let style: ExpressionFolder | null = null
+  let whole: ExpressionFolder | null = null
+  for (const folder of enclosingFolders(document, item)) {
+    const sections = folderOverwrite(folder)
+    if (overwritesEverything(folder)) whole = folder
+    if (sections.has('color')) color = folder
+    if (overwritesEverything(folder) || (section !== null && sections.has(section))) style = folder
   }
-  return found
+  return { color, style, whole }
+}
+
+/**
+ * The folder a row's whole appearance is set by, so that its own menu has
+ * nothing left to change: one that overwrites everything, or folders that set
+ * both its colour and the settings of its kind. The nearest of them, or null.
+ */
+export function overwritingFolder(document: ExpressionDocument, item: ExpressionItem, kind: string | undefined): ExpressionFolder | null {
+  const { color, style, whole } = rowOverwrite(document, item, kind)
+  const setters = whole ? [whole, color, style] : color && style ? [color, style] : []
+  return setters.reduce<ExpressionFolder | null>((nearest, folder) =>
+    folder && (!nearest || folder.path.length > nearest.path.length) ? folder : nearest, null)
 }
 
 /** Whether a folder above a row is hidden, which hides the row. */
@@ -308,32 +410,40 @@ export function hiddenByFolder(document: ExpressionDocument, item: ExpressionIte
   return documentFolders(document).some((candidate) => candidate.appearance?.visible === false && isWithin(folder, candidate.path))
 }
 
-/** The appearance of a row with the settings its folder overwrites; its own when none does. */
-export function rowAppearance(document: ExpressionDocument, item: ExpressionItem): ExpressionAppearance | undefined {
+/**
+ * The appearance of a row of `kind` with the settings its folders overwrite,
+ * the nearest folder winning for each; its own when none does.
+ */
+export function rowAppearance(document: ExpressionDocument, item: ExpressionItem, kind: string | undefined): ExpressionAppearance | undefined {
   const own = document.appearance[item.id]
-  const folder = overwritingFolder(document, item)
-  if (!folder) return own
   const overwritten: Record<string, unknown> = {}
-  for (const field of OVERWRITTEN_APPEARANCE_FIELDS) {
-    const value = folder.appearance?.[field]
-    // A setting the folder leaves at its default resets the row to that default.
-    overwritten[field] = value
+  let any = false
+  for (const folder of enclosingFolders(document, item)) {
+    for (const field of overwrittenFields(folder, kind)) {
+      // A setting the folder leaves at its default resets the row to that default.
+      overwritten[field] = folder.appearance?.[field]
+      any = true
+    }
   }
-  return { ...own, ...overwritten } as ExpressionAppearance
+  return any ? { ...own, ...overwritten } as ExpressionAppearance : own
 }
 
 /**
  * The appearance every row is drawn with (DOC-013): the settings of the
- * nearest folder that overwrites them, and hidden when a folder above it is
- * hidden. The stored appearance of each row is unchanged. Returns the stored
- * record itself when no folder changes anything.
+ * nearest folder that overwrites each, by the kind of each row in `kinds`,
+ * and hidden when a folder above it is hidden. The stored appearance of each
+ * row is unchanged. Returns the stored record itself when no folder changes
+ * anything.
  */
-export function drawnAppearances(document: ExpressionDocument): ExpressionDocument['appearance'] {
+export function drawnAppearances(
+  document: ExpressionDocument,
+  kinds: ReadonlyMap<string, string> = new Map(),
+): ExpressionDocument['appearance'] {
   const folders = documentFolders(document)
-  if (!folders.some((folder) => folder.overwriteAppearance || folder.appearance?.visible === false)) return document.appearance
+  if (!folders.some((folder) => (folder.overwrite?.length ?? 0) > 0 || folder.appearance?.visible === false)) return document.appearance
   const result: Record<string, ExpressionAppearance> = { ...document.appearance }
   for (const item of document.items) {
-    const appearance = rowAppearance(document, item)
+    const appearance = rowAppearance(document, item, kinds.get(item.id))
     const hidden = hiddenByFolder(document, item)
     if (appearance === document.appearance[item.id] && !hidden) continue
     result[item.id] = hidden ? { ...appearance, visible: false } : appearance ?? {}
