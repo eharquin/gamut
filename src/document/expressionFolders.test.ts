@@ -586,8 +586,10 @@ describe('folder appearance', () => {
       expect(withSections(['color', 'color'])).toThrow(/distinct sections/)
       expect(withSections(['label'])).toThrow(/overwrite\[0\] is invalid/)
       expect(withSections(true)).toThrow(/must be an array/)
-      // Version 13 kept the boolean: the field of version 14 is unknown there before migration.
-      expect(() => parseCanonicalDocument(JSON.stringify({ ...current, formatVersion: 13 }))).toThrow()
+      // Version 13 kept the boolean: the field of version 14 is unknown there, alone or beside it.
+      expect(() => parseCanonicalDocument(JSON.stringify({ ...current, formatVersion: 13 }))).toThrow(/overwriteAppearance must be a boolean in format version 13/)
+      const both = (version13.folders as Record<string, unknown>[]).map((folder) => ({ ...folder, overwrite: ['bogus'] }))
+      expect(() => parseCanonicalDocument(JSON.stringify({ ...version13, folders: both }))).toThrow(/overwrite is not a field of format version 13/)
     })
   })
 

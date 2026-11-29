@@ -265,7 +265,10 @@ They are stored in canonical format version 8.
   folder's settings for it, other kinds keeping theirs. The **Overwrite
   appearance** switch above them turns every section on or off, and is mixed
   while only some of those shown are on; with every section on, the items
-  are drawn with all of the folder's appearance. For each setting the
+  are drawn with all of the folder's appearance but its eye, labels, drag
+  and canvas-slider settings, which stay each item's. The sections of kinds the
+  folder does not hold follow: they are on exactly while every section shown
+  is, so that every section shown on always means every section. For each setting the
   nearest overwriting folder wins, and the items' own settings come back
   when a section is turned off; labels stay those of each item. An item's
   menu shows the sections a folder overwrites disabled, naming that folder,

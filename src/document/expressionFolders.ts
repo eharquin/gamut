@@ -398,7 +398,11 @@ export function rowOverwrite(document: ExpressionDocument, item: ExpressionItem,
  * both its colour and the settings of its kind. The nearest of them, or null.
  */
 export function overwritingFolder(document: ExpressionDocument, item: ExpressionItem, kind: string | undefined): ExpressionFolder | null {
-  const { color, style, whole } = rowOverwrite(document, item, kind)
+  return wholeAppearanceSetter(rowOverwrite(document, item, kind))
+}
+
+/** The folder `overwritingFolder` names, from the overwrite of a row already worked out. */
+export function wholeAppearanceSetter({ color, style, whole }: RowOverwrite): ExpressionFolder | null {
   const setters = whole ? [whole, color, style] : color && style ? [color, style] : []
   return setters.reduce<ExpressionFolder | null>((nearest, folder) =>
     folder && (!nearest || folder.path.length > nearest.path.length) ? folder : nearest, null)

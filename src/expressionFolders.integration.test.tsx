@@ -604,11 +604,18 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     expect(within(rowMenu).getByRole('button', { name: 'Dashed' })).toBeEnabled()
     fireEvent.keyDown(document, { key: 'Escape' })
 
-    // Vectors too: the vector's whole appearance is the folder's, so it has no menu of its own.
+    // The scalar keeps its menu too, its colour set by the folder.
+    fireEvent.click(screen.getByRole('button', { name: /^Open .* menu for B$/ }))
+    const scalarMenu = screen.getAllByRole('dialog').at(-1)!
+    expect(within(scalarMenu).getByRole('group', { name: 'Set by the folder Basis' })).toBeDisabled()
+    expect(within(scalarMenu).getByRole('button', { name: 'Purple' })).toBeDisabled()
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    // Vectors too: every section shown is on, which is every section, so neither row has a menu of its own.
     fireEvent.click(screen.getByRole('button', { name: 'Open appearance menu for folder Basis' }))
     menu = screen.getByRole('dialog', { name: 'Folder Basis' })
     fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite Vectors' }))
-    expect(screen.getByText('Appearance set by the folder Basis')).toBeInTheDocument()
+    expect(screen.getAllByText('Appearance set by the folder Basis')).toHaveLength(2)
     // Every section shown overwrites: the master switch is on; off, it clears them all.
     expect(master()).toBeChecked()
     expect(master().indeterminate).toBe(false)
@@ -620,6 +627,39 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     fireEvent.click(master())
     expect(within(menu).getByRole('switch', { name: 'Overwrite Color' })).toBeChecked()
     expect(within(menu).getByRole('switch', { name: 'Overwrite Vectors' })).toBeChecked()
+  })
+
+  it('keeps the master switch and the stored sections in step, sections the menu does not show included (#376)', async () => {
+    open({
+      ...expressionDocument([
+        { id: 'a', source: 'A = vector(1, 0)', folder: ['Basis'] },
+        { id: 'l', source: 'L = [vector(1, 1), vector(2, 0)]', folder: ['Basis'] },
+      ], {}, { id: 'folders', title: 'Folders' }),
+      folders: [{ path: ['Basis'], collapsed: false }],
+    })
+    const sections = () => stored().folders[0].overwrite
+    fireEvent.click(screen.getByRole('button', { name: 'Open appearance menu for folder Basis' }))
+    const menu = screen.getByRole('dialog', { name: 'Folder Basis' })
+    const master = () => within(menu).getByRole<HTMLInputElement>('checkbox', { name: 'Overwrite appearance' })
+    // Turning on every section shown, one by one, is the master switch: every section, the list's styles included.
+    fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite Color' }))
+    await waitFor(() => expect(sections()).toEqual(['color']))
+    fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite Vectors' }))
+    expect(master()).toBeChecked()
+    await waitFor(() => expect(sections()).toEqual(['color', 'point', 'ideal-point', 'vector', 'line', 'bivector']))
+    expect(screen.getAllByText('Appearance set by the folder Basis')).toHaveLength(2)
+    // One section off clears the sections not shown, and the master is mixed.
+    fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite Vectors' }))
+    await waitFor(() => expect(sections()).toEqual(['color']))
+    expect(master().indeterminate).toBe(true)
+    // Clicked while mixed, the master turns every section on.
+    fireEvent.click(master())
+    await waitFor(() => expect(sections()).toEqual(['color', 'point', 'ideal-point', 'vector', 'line', 'bivector']))
+    // The last section shown turned off leaves the folder overwriting nothing.
+    fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite Vectors' }))
+    fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite Color' }))
+    await waitFor(() => expect(sections()).toEqual([]))
+    expect(screen.getByRole('button', { name: 'Open appearance menu for folder Basis' })).toHaveClass('is-inactive')
   })
 
   it('renders bold, code, and mathematics in a folder name, and edits the name as written', async () => {

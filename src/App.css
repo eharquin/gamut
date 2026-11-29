@@ -2813,7 +2813,25 @@ span.object-kind {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.appearance-locked > legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+/* Faded once, and still: their own disabled styles and hover effects do not add up. */
+.appearance-locked > :not(legend) {
   opacity: 0.5;
+}
+
+.appearance-popover .appearance-locked :is(button, input):disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.appearance-popover .appearance-locked :hover {
+  transform: none;
 }
 
 .appearance-popover input[role='switch']:disabled {

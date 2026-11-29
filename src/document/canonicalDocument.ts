@@ -492,11 +492,13 @@ export function migrateDocument(value: unknown): unknown {
         ...document,
         formatVersion: 14,
         folders: Array.isArray(document.folders)
-          ? document.folders.map((folder: unknown) => {
+          ? document.folders.map((folder: unknown, index: number) => {
             if (folder === null || typeof folder !== 'object' || Array.isArray(folder)) return folder
-            // A version 13 folder has the boolean only; anything else fails validation as it stands.
-            const { overwriteAppearance, overwrite: _unknown, ...rest } = folder as Record<string, unknown>
-            if (typeof overwriteAppearance !== 'boolean') return { ...rest, overwriteAppearance }
+            // A version 13 folder has the boolean, and not the field that replaces it.
+            const { overwriteAppearance, ...rest } = folder as Record<string, unknown>
+            const path = 'folders[' + index + ']'
+            if (typeof overwriteAppearance !== 'boolean') fail('DOCUMENT_SCHEMA', path + '.overwriteAppearance must be a boolean in format version 13.')
+            if ('overwrite' in rest) fail('DOCUMENT_UNKNOWN_FIELD', path + '.overwrite is not a field of format version 13.')
             return { ...rest, overwrite: overwriteAppearance ? [...FOLDER_OVERWRITE_SECTIONS] : [] }
           })
           : document.folders,

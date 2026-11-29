@@ -352,14 +352,24 @@ export function AppearancePopover({
   const overwriteToggle = (section: FolderOverwriteSection, title: string): SectionToggle | undefined => folder && {
     label: `Overwrite ${title}`,
     checked: folder.overwrite.has(section),
-    onChange: (checked) => folder.onOverwriteChange(
-      FOLDER_OVERWRITE_SECTIONS.filter((each) => each === section ? checked : folder.overwrite.has(each))),
+    onChange: (checked) => {
+      // The sections the menu does not show follow the master switch: on
+      // only while every section shown is, so that it being on always means
+      // every section, the folder's whole appearance included.
+      const shown = new Set<FolderOverwriteSection>(shownSections)
+      const on = (each: FolderOverwriteSection) => each === section ? checked : folder.overwrite.has(each)
+      const all = shownSections.every(on)
+      folder.onOverwriteChange(FOLDER_OVERWRITE_SECTIONS.filter((each) => shown.has(each) ? on(each) : all))
+    },
   }
   // In a row's menu, a section a folder overwrites shows the folder's settings, disabled.
-  const lockedBody = (by: string | undefined, children: ReactNode) => by === undefined ? children : <>
-    <p className="appearance-note">Set by the folder {by}</p>
-    <fieldset className="appearance-locked" disabled>{children}</fieldset>
-  </>
+  const lockedBody = (by: string | undefined, children: ReactNode) => by === undefined ? children : (
+    // The legend names the group of disabled controls, so that it is read with them.
+    <fieldset className="appearance-locked" disabled>
+      <legend className="appearance-note">Set by the folder {by}</legend>
+      {children}
+    </fieldset>
+  )
 
   return createPortal(
     <div

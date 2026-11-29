@@ -494,7 +494,9 @@ From format version 8, a document may group its items in expression folders
 - the collapsed state of folders is stored separately in the document, not on
   the items, in the required field `Document.folders`: an array of closed
   `Folder` objects with exactly `path`, the non-empty list of folder names
-  from the root, and `collapsed`, a boolean. `folders` lists every folder,
+  from the root, `collapsed`, a boolean, `overwrite` and `appearance`
+  (below), and `before`, `null` or an item identity (version 11 in section
+  4.1). `folders` lists every folder,
   empty ones included; its order only orders the folders that hold no item;
 - a folder name is stored plain text with no markup semantics and may contain
   `/`; it is never empty, and two folders with the same parent never share a
@@ -502,7 +504,7 @@ From format version 8, a document may group its items in expression folders
   `folders`, the parent of every listed folder is listed, and every
   `Item.folder` names a listed folder;
 - the order of `items` stays the item order used for the canvas draw order and for every other order-dependent rule of
-  this document; a folder never changes evaluation, appearance, position, or
+  this document; a folder never changes evaluation, the stored appearance of items, position, or
   dependency nodes (section 5). Since forward references resolve
   ([language](language.md)), moving an item never invalidates a reference
   and never rewrites source;
@@ -545,18 +547,23 @@ order:
 | `bivector` | items whose value is a bivector | `bivectorShape`, `borderVisible`, `strokeStyle`, `strokeWidthSource`, `orientationVisible` |
 
 The kind of an item is that of its single value as the interpretation
-describes it; a list, an invalid item and any other kind take no kind
-section. A folder whose `overwrite` lists all six sections draws every item,
+describes it: `Point`, `Ideal point`, `Vector`, `Line` and `Bivector` take
+the sections `point`, `ideal-point`, `vector`, `line` and `bivector`; a
+list, an invalid item and any other kind, such as `Line at infinity` or a
+scalar, take no kind section. A folder whose `appearance` is `null` draws
+each field it overwrites at its default. A folder whose `overwrite` lists all six sections draws every item,
 whatever its kind, with the fields of all six sections and `primitiveStyles`,
 as version 13 did; label fields, `visible`, `draggable` and `sliderInCanvas`
-stay those of each item. For each field, the nearest folder that overwrites it for an
-item wins. The stored appearance of the items never changes. An empty
+stay those of each item. For each field, the nearest folder that
+overwrites it for an item wins. The stored appearance of the items never changes. An empty
 `overwrite` overwrites nothing.
 
 Validation fails with `DOCUMENT_FOLDER_NAME` for an empty name or path,
 `DOCUMENT_DUPLICATE_FOLDER` for a path listed twice, `DOCUMENT_ORPHAN_FOLDER`
 for a folder whose parent is not listed or an item whose folder is not
-listed, and the `LIMIT_FOLDER_*` diagnostics of the folder limits. A document
+listed, `DOCUMENT_SCHEMA` for an `overwrite` with an unknown or repeated
+section or out of order, and the `LIMIT_FOLDER_*` diagnostics of the folder
+limits. A document
 without folders has `"folders": []` and all its items at the top level in
 their stored order. A version 8 document written before folders joined that
 version, without `folders`, migrates as having none.
@@ -764,7 +771,7 @@ the path of the copied folder, a single folder name; and `document`. The
 document is a canonical document of this format (§2), validated and migrated
 by the rules of §4 as an imported document is. It holds the copied folder at
 the top level, named `root`, with its subfolders, their collapsed state,
-appearance and overwrite switch, and every item they hold with its source,
+appearance and overwritten sections, and every item they hold with its source,
 position, normalization, control, and appearance, in item order. It holds no
 other folder and no item outside the folder. An empty subfolder keeps the
 item it shows before when that item is copied too; the copied folder's own

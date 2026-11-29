@@ -35,7 +35,7 @@ import { ExpressionRow, type ExpressionRowActions, type ExpressionRowRefs } from
 import type { SourceEditor } from './components/sourceEditor'
 import { ExpressionTree } from './components/ExpressionTree'
 import { useExpressionFolders } from './hooks/useExpressionFolders'
-import { documentFolders, drawnAppearances, expressionRows, isFolderCollapsed, itemFolder, overwritingFolder, rowAppearance, rowOverwrite } from './document/expressionFolders'
+import { documentFolders, drawnAppearances, expressionRows, isFolderCollapsed, itemFolder, rowAppearance, rowOverwrite, wholeAppearanceSetter } from './document/expressionFolders'
 import { folderKey, folderName, isWithin, samePath, type FolderPath } from './document/folderModel'
 import { folderPlainName } from './presentation/annotationText'
 import { AppearancePopover, FOLDER_STYLE_KINDS } from './components/AppearancePopover'
@@ -1794,6 +1794,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               const entry = evaluatedItems[index]
               if (!entry) return null
               const target = folders.dropTarget
+              // Which folders overwrite the row's appearance, worked out once (#376).
+              const overwrite = rowOverwrite(expressionDoc, entry.item, rowKinds.get(entry.item.id))
+              const setBy = wholeAppearanceSetter(overwrite)
               return <ExpressionRow
                 key={entry.item.id}
                 entry={entry}
@@ -1801,14 +1804,11 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 evaluatedItems={evaluatedItems}
                 scalarControlEvaluation={scalarControlEvaluations.get(entry.item.id)}
                 appearance={rowAppearance(expressionDoc, entry.item, rowKinds.get(entry.item.id))}
-                appearanceSetBy={(() => {
-                  const setBy = overwritingFolder(expressionDoc, entry.item, rowKinds.get(entry.item.id))
-                  return setBy ? folderName(setBy.path) : undefined
-                })()}
-                appearanceLocks={(() => {
-                  const { color, style } = rowOverwrite(expressionDoc, entry.item, rowKinds.get(entry.item.id))
-                  return { color: color ? folderName(color.path) : undefined, style: style ? folderName(style.path) : undefined }
-                })()}
+                appearanceSetBy={setBy ? folderName(setBy.path) : undefined}
+                appearanceLocks={{
+                  color: overwrite.color ? folderName(overwrite.color.path) : undefined,
+                  style: overwrite.style ? folderName(overwrite.style.path) : undefined,
+                }}
                 appearanceSources={appearanceSources.get(entry.item.id) ?? DEFAULT_APPEARANCE_SOURCES}
                 engine={engine}
                 interpretation={interpretation}
