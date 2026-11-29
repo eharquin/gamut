@@ -7,6 +7,13 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.4.0 - 2026-11-30
+
+Release notes: [docs/releases/0.4.0.md](docs/releases/0.4.0.md); tag
+[`v0.4.0`](https://github.com/eharquin/gamut/releases/tag/v0.4.0); acceptance
+record: [Language Functions and Editing](docs/acceptance/language-functions-and-editing.md)
+(manual validation pending, #378).
+
 ### Changed
 
 - A folder overwrites the appearance of its rows section by section (#376):
@@ -21,11 +28,6 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A folder that overwrites its rows' appearance keeps its swatch in view
   without hovering its row, as a hidden folder keeps its eye; hovering the
   row of such a folder, or of a hidden one, shows all its actions again.
-- Deleting a folder with its subfolders and rows (#364) moves from the trash
-  of its row to a red **Delete folder** button in its appearance menu, still
-  held for one second; the row keeps its eye, swatch and remove button. A
-  graph without a visualizer, whose folders have no menu, keeps the trash on
-  the row.
 - A folder's **Overwrite appearance** switch no longer shows a note under
   it while on.
 - Each algebra's interpretation owns its classification tolerance and
@@ -58,10 +60,12 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   undo step; the status message counts the rows that reference names the
   graph lacks, and warns when the folder comes from another algebra. Pasted
   into an expression, the copy gives its sources, one row per line.
-- A folder can be deleted together with its subfolders and rows: hold its
-  **Delete folder and its rows** button for one second, with the pointer or
-  with Enter or Space, as for clearing every expression (#364). The deletion
-  is one undo step. **Remove folder** still keeps the rows.
+- A folder can be deleted together with its subfolders and rows: hold the
+  red **Delete folder** button of its appearance menu for one second, with
+  the pointer or with Enter or Space, as for clearing every expression
+  (#364). The deletion is one undo step. **Remove folder**, on the row, still
+  keeps the rows. A graph without a visualizer, whose folders have no menu,
+  has the hold on the folder's row.
 - Pasting several lines into an expression row makes one row per non-blank
   line, after the row pasted into and in its folder, as one undo step (#336).
   A line that starts with `"` becomes a note; a line that starts with `/`
