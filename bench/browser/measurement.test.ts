@@ -1,0 +1,63 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { PERFORMANCE_SAMPLE_COUNT } from '../../src/presentation/performanceProbe'
+import {
+  coefficientRange,
+  gestureContinues,
+  MAXIMUM_GESTURE_SECONDS,
+  MONITOR_SAMPLES,
+  parseOptions,
+  summarize,
+} from './measurement.mjs'
+
+const recorded = (overrides: Record<string, unknown> = {}) => ({
+  frames: [0, 100, 200],
+  longFrames: [{ start: 0, duration: 90, scripts: [] }, { start: 100, duration: 70, scripts: [] }],
+  writes: Array.from({ length: MONITOR_SAMPLES }, (_, index) => ({ at: index, duration: 1, bytes: 10 })),
+  monitor: { Evaluate: '40.0 ms', Render: '60.0 ms' },
+  svgNodes: 5,
+  heap: 20,
+  heapMax: 80,
+  allocated: 70,
+  ...overrides,
+})
+
+describe('the browser protocol (#367)', () => {
+  it('waits for as many changes as the performance monitor averages', () => {
+    expect(MONITOR_SAMPLES).toBe(PERFORMANCE_SAMPLE_COUNT)
+    // Past its minimum time, a gesture goes on until it has made enough changes…
+    expect(gestureContinues({ elapsedMs: 5_000, changes: MONITOR_SAMPLES - 1, minimumSeconds: 3 })).toBe(true)
+    expect(gestureContinues({ elapsedMs: 5_000, changes: MONITOR_SAMPLES, minimumSeconds: 3 })).toBe(false)
+    // …always lasts its minimum time, and never runs past its maximum.
+    expect(gestureContinues({ elapsedMs: 1_000, changes: 100, minimumSeconds: 3 })).toBe(true)
+    expect(gestureContinues({ elapsedMs: MAXIMUM_GESTURE_SECONDS * 1000, changes: 0, minimumSeconds: 3 })).toBe(false)
+  })
+
+  it('reports the monitor only when the gesture filled its window', () => {
+    expect(summarize(recorded(), 3_000)).toMatchObject({ changes: 30, monitorEvaluate: '40.0 ms', monitorRender: '60.0 ms' })
+    const short = summarize(recorded({ writes: [{ at: 0, duration: 1, bytes: 10 }] }), 3_000)
+    expect(short).toMatchObject({ changes: 1, monitorEvaluate: null, monitorRender: null })
+  })
+
+  it('gives rates per second of the gesture itself', () => {
+    // A keystroke gesture of 7 s allocating 70 MB allocates 10 MB/s.
+    expect(summarize(recorded(), 7_000)).toMatchObject({ seconds: 7, allocatedMegabytesPerSecond: 10, longFrameMean: 80 })
+  })
+
+  it('finds the coefficient a keystroke gesture retypes', () => {
+    const source = 'v123 = 1.57 * e1 + 0.5 * e2'
+    const [start, end] = coefficientRange(source) ?? []
+    expect(source.slice(start, end)).toBe('1.57')
+    expect(coefficientRange('v = -0.415 * e1')).toEqual([4, 10])
+    expect(coefficientRange('v = e1')).toBeNull()
+  })
+
+  it('refuses an option without a value and an unknown option', () => {
+    const defaults = { seconds: '3', graphs: null, url: 'x' }
+    expect(parseOptions(['--seconds', '5', '--graphs', 'a,b'], defaults)).toMatchObject({ seconds: 5, graphs: ['a', 'b'] })
+    expect(() => parseOptions(['--graphs'], defaults)).toThrow('Option --graphs needs a value')
+    expect(() => parseOptions(['--graphs', '--seconds', '5'], defaults)).toThrow('Option --graphs needs a value')
+    expect(() => parseOptions(['--frames', '5'], defaults)).toThrow('Unknown option --frames')
+    expect(() => parseOptions(['--seconds', 'soon'], defaults)).toThrow('--seconds must be a positive number')
+  })
+})

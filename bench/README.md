@@ -1,0 +1,48 @@
+# Performance benchmarks
+
+The tools of the performance baseline (#367). The method, the figures and the
+recommendations are in
+[docs/architecture/performance-baseline.md](../docs/architecture/performance-baseline.md).
+Run them locally: CI does not run them, since its runners are too noisy to
+compare.
+
+## Test graphs
+
+`graphs/` holds synthetic graphs, written by `npm run bench:graphs` from
+`graphDefinitions.ts`, where each one is documented; `graphs/manifest.json`
+records their sizes and gestures. Do not edit them by hand: change the
+definitions, regenerate, and review the diff. `graphs.test.ts`, which runs
+with the unit tests, checks that they are up to date and that every row
+evaluates.
+
+Graphs from users are never committed. To measure one, keep it outside the
+repository and pass its directory to the tools below.
+
+## Headless
+
+```sh
+npm run bench
+GAMUT_BENCH_GRAPHS=/path/to/graphs GAMUT_BENCH_SET="n=30" npm run bench
+```
+
+`pipeline.ts` replays outside React what `App.tsx` computes for a document,
+stage by stage; `pipeline.bench.ts` measures each stage and one frame of
+each graph's gesture.
+
+## Browser
+
+```sh
+npm run build
+npx vite preview --port 4173 --strictPort &
+node bench/browser/measure.mjs --url http://localhost:4173/gamut/
+```
+
+Each gesture lasts at least `--seconds` (3 by default) and until it has made
+30 changes, the window the performance monitor averages over.
+
+Options: `--browser <chromium>` (default `/opt/helium/helium`, or
+`CHROME_PATH`), `--graphs <name,name>`, `--seconds <n>`, `--json <file>`,
+`--dir <directory>` with `--gesture <graph=drag:row,graph=slider:row>` and
+`--set "n=30"` for other graphs, and `--profile <directory>` for CPU profiles,
+after `npx vite build --minify false`. Each run uses a new browser profile and
+deletes it.

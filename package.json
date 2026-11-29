@@ -15,7 +15,9 @@
     "build": "vite build",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run build",
     "preview": "vite preview",
-    "examples:regenerate": "node scripts/regenerate-examples.mjs"
+    "examples:regenerate": "node scripts/regenerate-examples.mjs",
+    "bench": "vitest bench --run",
+    "bench:graphs": "node bench/generate-graphs.mjs"
   },
   "dependencies": {
     "ganja.js": "^1.0.204",
