@@ -104,6 +104,7 @@ import { useManipulation } from './hooks/useManipulation'
 import { useLibrarySession } from './hooks/useLibrarySession'
 import { useHistoryFocus } from './hooks/useHistoryFocus'
 import { useAutosave } from './hooks/useAutosave'
+import { useFolderClipboard } from './hooks/useFolderClipboard'
 import { restoreActiveDocument } from './application/restoreActiveDocument'
 import { declaredName } from './language/declaredName'
 import { dragTargets, type ManipulationContext } from './application/viewportManipulation'
@@ -838,6 +839,28 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     () => Object.fromEntries(resolvedAppearances.map(([id, resolved]) => [id, resolved.orientationVisible])),
     [resolvedAppearances],
   )
+  const notifyStatus = useCallback((message: string, durationMs: number) => setCopyNotice({ message, durationMs }), [])
+  const folderClipboard = useFolderClipboard({
+    document: expressionDoc,
+    toCanonical: (fragment) => toCanonicalDocument(fragment, theme, resolvedStyles, resolvedOrientation),
+    executeCommand,
+    newItemIds: (count) => {
+      const taken = new Set(expressionDoc.items.map((item) => item.id))
+      return Array.from({ length: count }, () => {
+        let id = `item-${nextId.current++}`
+        while (taken.has(id)) id = `item-${nextId.current++}`
+        taken.add(id)
+        return id
+      })
+    },
+    // A playing slider keeps a transaction open: the paste is its own step.
+    beforeEdit: () => { if (playback.anyPlaying) playback.stopAll() },
+    notify: notifyStatus,
+    algebraLabel: (algebraId) => algebraRegistry.definitions().find((candidate) => candidate.algebraId === algebraId)?.badge ?? algebraId,
+    evaluatedItems,
+    rowElements: expressionRowRefs,
+    folderRowElements: folders.folderRowRefs,
+  })
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -1477,7 +1500,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     }
     return FOLDER_STYLE_KINDS.filter((kind) => kinds.has(kind))
   }
-  /** The eye and the appearance swatch of a folder, before its remove button. */
+  /** The eye and the appearance swatch of a folder, before its remove button; Copy folder when it has no appearance menu. */
   const renderFolderActions = (path: FolderPath, name: string) => {
     const folder = documentFolders(expressionDoc).find((candidate) => samePath(candidate.path, path))
     const visible = folder?.appearance?.visible ?? true
@@ -1514,6 +1537,19 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
           <span className="appearance-swatch-fill" style={{ backgroundColor: studioColor(style) }} aria-hidden="true" />
         </button>
       )}
+      {/* Without a visualizer there is no appearance menu, which holds Copy folder. */}
+      {noViz && <button
+        type="button"
+        className="folder-action folder-copy"
+        aria-label={`Copy folder ${name}`}
+        title="Copy the folder and its rows, to paste into any graph"
+        onClick={() => folderClipboard.copyFolder(path)}
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+          <path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" />
+        </svg>
+      </button>}
     </>
   }
   /** The name of the hold that deletes folder `path` with what it holds, as on its row; null for an empty folder. */
@@ -1555,6 +1591,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
             kind: 'update-folder-appearance', path, overwriteAppearance,
             ...(overwriteAppearance && appearance.style === undefined ? { appearance: { style } } : {}),
           }),
+          onCopy: () => folderClipboard.copyFolder(path),
           deleteWithContents: deleteFolderLabel(path) === null ? undefined : {
             label: deleteFolderLabel(path)!,
             onConfirm: () => folders.deleteFolderWithContents(path),
@@ -1670,6 +1707,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
           aria-label="Expressions"
           style={noViz ? undefined : { width: panelWidth, '--panel-width': `${panelWidth}px` } as CSSProperties}
           inert={panelHidden}
+          onPaste={folderClipboard.onPanelPaste}
         >
           <div className="expression-toolbar">
             <AddMenu
@@ -1678,6 +1716,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onAddExpression={() => insertExpression()}
               onAddComment={() => insertExpression(undefined, 'after', { source: '', kind: 'annotation' })}
               onAddFolder={folders.createFolder}
+              onPasteFolder={folderClipboard.pasteFromClipboard}
             />
             <div className="expression-history-controls" role="group" aria-label="Expression history">
               <button

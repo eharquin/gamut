@@ -712,3 +712,65 @@ of its operands. A single item computed by an operation keeps its own position
 source: without one it renders at the origin and inherits nothing, while a
 plain reference or an index keeps the selected identity and its position.
 These rules do not alter algebra-engine operations.
+
+## 6. Folder fragments
+
+A folder copied from one graph and pasted into another
+([#366](https://github.com/eharquin/gamut/issues/366)) travels through the
+clipboard as a *folder fragment*. A fragment is untrusted input, read like an
+imported document.
+
+```json
+{
+  "gamutFragment": 1,
+  "kind": "folder",
+  "root": ["Triangle"],
+  "document": { "formatVersion": 13, "languageVersion": 2, "...": "..." }
+}
+```
+
+The envelope is closed: it has exactly the members `gamutFragment`, the
+fragment version, currently `1`; `kind`, currently only `"folder"`; `root`,
+the path of the copied folder, a single folder name; and `document`. The
+document is a canonical document of this format (§2), validated and migrated
+by the rules of §4 as an imported document is. It holds the copied folder at
+the top level, named `root`, with its subfolders, their collapsed state,
+appearance and overwrite switch, and every item they hold with its source,
+position, normalization, control, and appearance, in item order. It holds no
+other folder and no item outside the folder. An empty subfolder keeps the
+item it shows before when that item is copied too; the copied folder's own
+place in its graph is not kept. The rest of the document (identity, metadata,
+algebra, interpretation, and view) is that of the graph it was copied from;
+only its algebra and interpretation are read, to warn when they differ from
+the target's.
+
+Reading fails with `FRAGMENT_JSON` for text that is not JSON,
+`FRAGMENT_VERSION` for a later fragment version, `FRAGMENT_SHAPE` for any
+other envelope, root, or document that breaks these rules,
+`FRAGMENT_ENCODING` for clipboard data that is not base64 of UTF-8 text, and
+the diagnostics of §4 for the document; the fragment text, envelope included,
+shares the 4 MiB decoded document limit plus 1 KiB for the envelope.
+Duplicate members are refused at every depth.
+
+**Clipboard.** Copying writes two formats. `text/plain` holds the sources of
+the folder's rows, one per line, a note after `"`, blank rows left out, which
+the multi-line paste into an expression row reads back as rows (language
+§3). `text/html` shows the same text in a `pre` element whose
+`data-gamut-fragment` attribute holds the fragment as base64 of its UTF-8
+bytes. Only that attribute is read on paste, never the HTML around it. These
+are the formats every browser keeps on the clipboard, between tabs and
+between browsers; a custom clipboard format would be read only by the
+browser that wrote it.
+
+**Pasting.** A paste in the expression panel outside a source editor or a
+name field, or **Paste folder** in the add menu, grafts the folder after the
+row or folder that holds the focus, or at the end of the top level. Since the
+interface keeps every folder at the top level, a paste from inside a folder
+goes after that top-level folder. The folder takes the first of `Name`,
+`Name 2`, `Name 3`… that no folder beside it has; its items take fresh
+identities, with their appearances and the positions of empty subfolders
+following them; sources are pasted verbatim. Duplicate names and references
+to names the graph does not define get their ordinary diagnostics, and the
+status message counts them; a fragment of another algebra or interpretation
+is pasted with a warning. A paste that would exceed the item, folder, or
+depth limits is refused without change. The paste is one history step.

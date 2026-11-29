@@ -186,7 +186,7 @@ function control(value: unknown, path: string): ExpressionControl | null {
 
 // JSON.parse does not expose duplicate members. Scan the bounded input first,
 // then let JSON.parse enforce the remaining JSON grammar.
-function rejectDuplicateKeys(source: string): void {
+export function rejectDuplicateKeys(source: string): void {
   const stack: Array<{ keys: Set<string>; expectsKey: boolean }> = []
   let inString = false
   let escaped = false

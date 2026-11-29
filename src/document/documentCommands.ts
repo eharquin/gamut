@@ -10,6 +10,8 @@ import {
 import { directScalarEdit, formatScalarSource } from '../language/directScalarEdit'
 import { applyFolderMove, applyItemMove, createFolder, deleteFolder, deleteFolderWithContents, itemFolder, renameFolder, updateFolderAppearance, deleteItem } from './expressionFolders'
 import type { FolderPath } from './folderModel'
+import { pasteFolderFragment } from './folderFragment'
+import type { ItemPlacement } from './expressionFolders'
 
 export type DocumentCommand =
   | Readonly<{ kind: 'insert-item'; item: ExpressionItem; anchorId?: string; placement?: 'before' | 'after' }>
@@ -30,6 +32,11 @@ export type DocumentCommand =
   | Readonly<{ kind: 'update-folder-appearance'; path: FolderPath; appearance?: ExpressionAppearance; overwriteAppearance?: boolean }>
   /** Moves a folder, with everything it holds, into `parent` and next to the anchor, or to the end. */
   | Readonly<{ kind: 'move-folder'; path: FolderPath; parent: FolderPath; anchorId?: string; placement?: 'before' | 'after' }>
+  /**
+   * Pastes the folder of a fragment (#366) at `placement`, or at the end of
+   * the top level, its items taking `itemIds` in order.
+   */
+  | Readonly<{ kind: 'paste-folder'; fragment: ExpressionDocument; placement: ItemPlacement | null; itemIds: readonly string[] }>
   | Readonly<{ kind: 'delete-item'; itemId: string }>
   | Readonly<{ kind: 'clear-items' }>
   | Readonly<{ kind: 'update-source'; itemId: string; source: string }>
@@ -123,6 +130,11 @@ export function executeDocumentCommand(
   if (command.kind === 'update-folder-appearance') {
     const edit = updateFolderAppearance(document, command.path, command)
     return edit.status === 'applied' ? edit : invalid(document, edit.reason)
+  }
+
+  if (command.kind === 'paste-folder') {
+    const edit = pasteFolderFragment(document, command.fragment, command.placement, command.itemIds)
+    return edit.status === 'applied' ? { status: 'applied', document: edit.document } : invalid(document, edit.reason)
   }
 
   if (command.kind === 'move-folder') {

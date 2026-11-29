@@ -63,6 +63,8 @@ type AppearancePopoverProps = Readonly<{
     /** Whether the folder overwrites the appearance of its rows. */
     overwrite: boolean
     onOverwriteChange(overwrite: boolean): void
+    /** Copies the folder with its rows to the clipboard (#366). */
+    onCopy?(): void
     /** Deletes the folder with what it holds, after a hold; absent for an empty folder. */
     deleteWithContents?: Readonly<{ label: string; onConfirm(): void }>
   }>
@@ -372,6 +374,20 @@ export function AppearancePopover({
                   {!draggable && <path d="M2.5 13.5 13.5 2.5" />}
                 </svg>
                 <span aria-hidden="true">Draggable</span>
+              </button>
+            )}
+            {folder?.onCopy && (
+              <button
+                type="button"
+                className="appearance-copy"
+                title="Copy the folder and its rows, to paste into any graph"
+                onClick={folder.onCopy}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                  <path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" />
+                </svg>
+                <span>Copy folder</span>
               </button>
             )}
             {folder?.deleteWithContents && <HoldToDeleteButton {...folder.deleteWithContents} />}

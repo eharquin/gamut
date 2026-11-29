@@ -35,7 +35,10 @@ counts UTF-8 bytes before JSON parsing. JSON export remains available when a
 valid document exceeds the sharing limit.
 
 An interactive command that would take a document past its 1,000 items, such
-as pasting a block of lines (#336), is refused without change.
+as pasting a block of lines (#336), is refused without change. Pasting a
+copied folder (#366) is refused the same way when it would exceed the items,
+folders, or nesting depth of a document; its fragment shares the decoded
+document limit, with 1 KiB more for its envelope (document format §6).
 
 Every item source, position source, control-bound source, and appearance source
 is a separate source property for the source-length limit. The decoded document limit also bounds

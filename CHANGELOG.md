@@ -41,6 +41,14 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Copy folder**, in a folder's appearance menu, copies the folder with its subfolders,
+  rows and appearances, to paste into any graph, in another tab or browser
+  too (#366): press Ctrl+V or ⌘V in the expression panel, outside a source
+  editor, or choose **Paste folder** in the add menu. The folder goes after
+  the focused row or folder, renamed `Name 2` if its name is taken, as one
+  undo step; the status message counts the rows that reference names the
+  graph lacks, and warns when the folder comes from another algebra. Pasted
+  into an expression, the copy gives its sources, one row per line.
 - A folder can be deleted together with its subfolders and rows: hold its
   **Delete folder and its rows** button for one second, with the pointer or
   with Enter or Space, as for clearing every expression (#364). The deletion
