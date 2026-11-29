@@ -26,7 +26,7 @@ publication.
 | LFE-009 — Numerical policies | PGA(2) weight tolerance, far points and lines, normalized meets (`pga2Interpretation.test.ts`, 11 tests); residue omission by classification (`formatNumber.test.ts`, 11 tests); [#362](https://github.com/eharquin/gamut/pull/362) | None beyond the release checklist | Automated evidence ready |
 | LFE-010 — Interface boundary and responsiveness | Extractions merged: scene layout and drawing ([#352](https://github.com/eharquin/gamut/pull/352)), direct-manipulation edits ([#353](https://github.com/eharquin/gamut/pull/353)), viewport navigation ([#354](https://github.com/eharquin/gamut/pull/354)), object selection and manipulation ([#355](https://github.com/eharquin/gamut/pull/355)), library session ([#357](https://github.com/eharquin/gamut/pull/357)), history focus, restore and autosave ([#358](https://github.com/eharquin/gamut/pull/358)); `App.tsx` 3,474 lines at `v0.3.0`, 2,144 at the release branch; no state update per unchanged drag move (`useAutosave.test.ts`, `useObjectSelection.updates.test.ts`, [#369](https://github.com/eharquin/gamut/pull/369)); performance baseline on versioned graphs ([#373](https://github.com/eharquin/gamut/pull/373)) | Long drag on a heavy graph on the deployed application | Automated evidence ready; manual validation pending |
 | LFE-011 — Compatibility | Migrations from format 1 to 14 and language 1 to 2, byte-stable (`canonicalDocument.test.ts`, `expressionFolders.test.ts`); shipped examples and benchmark graphs in the current format (`examples.test.ts`, `bench/graphs.test.ts`); downgrade limitation in the [release notes](../releases/0.4.0.md) | Open 0.1.0, 0.2.0 and 0.3.0 documents, a 0.3.0 scene link and a 0.3.0 library on the deployed application | Automated evidence ready; manual validation pending |
-| LFE-012 — Accessibility and release | `npm run verify` on the release branch | Manual checklist below on the supported browsers; release checklist below | Manual validation pending |
+| LFE-012 — Accessibility and release | `npm run verify` passed on the release commit `c8bb794` (typecheck, lint, 100 test files, 1813 tests, build); release workflow [46323433178](https://github.com/eharquin/gamut/actions/runs/46323433178) verified and deployed `v0.4.0` | Manual checklist below on the supported browsers; release checklist below | Automated evidence ready; manual validation pending |
 
 ## Specification ownership
 
@@ -108,17 +108,17 @@ To be completed on every browser in the table above, on the release build.
 
 - [ ] Every issue of the [0.4.0 milestone](https://github.com/eharquin/gamut/milestone/5)
   is closed but this one, and the 0.3.0 record is complete (#272).
-- [ ] `npm run verify` passes on the release commit.
-- [ ] The package version, `CHANGELOG.md`, `CITATION.cff`, and
+- [x] `npm run verify` passes on the release commit (`c8bb794`).
+- [x] The package version, `CHANGELOG.md`, `CITATION.cff`, and
   [release notes](../releases/0.4.0.md) are updated together; the release
-  notes state the downgrade limitation.
+  notes state the downgrade limitation ([#379](https://github.com/eharquin/gamut/pull/379)).
 - [ ] This record and the milestone status are changed to **Accepted** only
   after all required evidence is present.
 - [ ] After publication: the release workflow run, deployed URL, revision,
   tester, and date are recorded below, and the documented workflow is
   repeated on the deployed application.
 
-- Workflow:
+- Workflow: [46323433178](https://github.com/eharquin/gamut/actions/runs/46323433178) (verify and deploy, both successful)
 - Deployed URL: <https://eharquin.github.io/gamut/>
-- Revision:
+- Revision: `v0.4.0` (`c8bb794`)
 - Tester and date:
