@@ -9,6 +9,16 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- A folder that overwrites its rows' appearance keeps its swatch in view
+  without hovering its row, as a hidden folder keeps its eye; hovering the
+  row of such a folder, or of a hidden one, shows all its actions again.
+- Deleting a folder with its subfolders and rows (#364) moves from the trash
+  of its row to a red **Delete folder** button in its appearance menu, still
+  held for one second; the row keeps its eye, swatch and remove button. A
+  graph without a visualizer, whose folders have no menu, keeps the trash on
+  the row.
+- A folder's **Overwrite appearance** switch no longer shows a note under
+  it while on.
 - Each algebra's interpretation owns its classification tolerance and
   decides which coefficients the display omits when residue is hidden (#68);
   PGA(2) has its own constants (PGA conventions, section on classification).
