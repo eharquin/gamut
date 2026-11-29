@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
 import { paletteEntry, RAMP_ORDER, STUDIO_COLORS, studioColor } from './appearancePalette'
 import { keptPopoverTop, popoverPosition } from './popoverPosition'
 import type { ExpressionAppearance, ExpressionControl, LabelAnchor, PointListDisplay, PointStyle, StrokeStyle } from '../document/expressionDocument'
@@ -62,6 +63,8 @@ type AppearancePopoverProps = Readonly<{
     /** Whether the folder overwrites the appearance of its rows. */
     overwrite: boolean
     onOverwriteChange(overwrite: boolean): void
+    /** Deletes the folder with what it holds, after a hold; absent for an empty folder. */
+    deleteWithContents?: Readonly<{ label: string; onConfirm(): void }>
   }>
   control?: ExpressionControl
   reducedMotion?: boolean
@@ -371,6 +374,7 @@ export function AppearancePopover({
                 <span aria-hidden="true">Draggable</span>
               </button>
             )}
+            {folder?.deleteWithContents && <HoldToDeleteButton {...folder.deleteWithContents} />}
           </div>
         )}
         {/* Last in the tab order, drawn at the top right. */}
@@ -382,14 +386,8 @@ export function AppearancePopover({
           <label className="appearance-switch">
             <span>Overwrite appearance</span>
             <input type="checkbox" role="switch" checked={folder.overwrite}
-              aria-describedby={folder.overwrite ? 'appearance-overwrite-note' : undefined}
               onChange={(event) => folder.onOverwriteChange(event.target.checked)} />
           </label>
-          {folder.overwrite && (
-            <p id="appearance-overwrite-note" className="appearance-note">
-              Every row of the folder is drawn with these settings; its own come back when this is off.
-            </p>
-          )}
         </div>
       )}
       {section('Color', <>
@@ -906,4 +904,26 @@ const PLAYBACK_ICONS = {
     <path d="M5 7 H22" fill="none" /><path d="M18 3.5 L22 7 L18 10.5" fill="none" />
     <path d="M23 13 H6" fill="none" /><path d="M10 9.5 L6 13 L10 16.5" fill="none" />
   </>,
+}
+
+/**
+ * Deletes a folder with its contents from its menu, after the same sustained
+ * hold as the trash of its row (#364), the fill sweeping across the button.
+ */
+function HoldToDeleteButton({ label, onConfirm }: Readonly<{ label: string; onConfirm(): void }>) {
+  const hold = useHoldToConfirm(onConfirm)
+  return (
+    <button
+      type="button"
+      className={`appearance-delete hold-action${hold.holding ? ' is-holding' : ''}`}
+      aria-label={label}
+      title="Hold to delete the folder and what it holds"
+      {...hold.props}
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5" />
+      </svg>
+      <span aria-hidden="true">Delete folder</span>
+    </button>
+  )
 }

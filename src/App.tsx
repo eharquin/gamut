@@ -37,6 +37,7 @@ import { ExpressionTree } from './components/ExpressionTree'
 import { useExpressionFolders } from './hooks/useExpressionFolders'
 import { documentFolders, drawnAppearances, expressionRows, isFolderCollapsed, itemFolder, overwritingFolder, rowAppearance } from './document/expressionFolders'
 import { folderKey, folderName, isWithin, samePath, type FolderPath } from './document/folderModel'
+import { folderPlainName } from './presentation/annotationText'
 import { AppearancePopover, FOLDER_STYLE_KINDS } from './components/AppearancePopover'
 import { ZoomLevelField } from './components/ZoomLevelField'
 import type { DisplaySettings } from './components/SettingsMenu'
@@ -1515,6 +1516,14 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       )}
     </>
   }
+  /** The name of the hold that deletes folder `path` with what it holds, as on its row; null for an empty folder. */
+  const deleteFolderLabel = (path: FolderPath): string | null => {
+    const rows = expressionDoc.items.filter((item) => isWithin(itemFolder(item), path)).length
+    const subfolders = documentFolders(expressionDoc).some((candidate) => candidate.path.length > path.length && isWithin(candidate.path, path))
+    if (rows === 0 && !subfolders) return null
+    const name = folderPlainName(folderName(path))
+    return `Hold to delete folder ${name} and its ${rows > 0 ? `${rows} ${rows === 1 ? 'row' : 'rows'}` : 'subfolders'}`
+  }
   const folderMenu = (() => {
     if (folderMenuPath === null || noViz) return null
     const folder = documentFolders(expressionDoc).find((candidate) => samePath(candidate.path, folderMenuPath))
@@ -1546,6 +1555,10 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
             kind: 'update-folder-appearance', path, overwriteAppearance,
             ...(overwriteAppearance && appearance.style === undefined ? { appearance: { style } } : {}),
           }),
+          deleteWithContents: deleteFolderLabel(path) === null ? undefined : {
+            label: deleteFolderLabel(path)!,
+            onConfirm: () => folders.deleteFolderWithContents(path),
+          },
         }}
         onStyleChange={(style) => update({ style })}
         onVisibleChange={(visible) => update({ visible })}
@@ -1730,7 +1743,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
           </div>
 
           <div className="expression-list">
-            <ExpressionTree document={expressionDoc} folders={folders} folderActions={renderFolderActions} onEnterFolder={enterFolder} onFolderToRow={folderToRow} renderItem={(itemId) => {
+            <ExpressionTree document={expressionDoc} folders={folders} folderActions={renderFolderActions}
+              // Without a visualizer there is no appearance menu, which holds the deletion.
+              deleteContentsOnRow={noViz} onEnterFolder={enterFolder} onFolderToRow={folderToRow} renderItem={(itemId) => {
               const index = evaluatedItems.findIndex((candidate) => candidate.item.id === itemId)
               const entry = evaluatedItems[index]
               if (!entry) return null

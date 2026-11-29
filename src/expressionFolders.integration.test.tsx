@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import App from './App'
 import { HOLD_TO_CONFIRM_MS } from './hooks/useHoldToConfirm'
 import { parseCanonicalDocument, serializeCanonicalDocument, toCanonicalDocument } from './document/canonicalDocument'
@@ -35,6 +36,14 @@ const handleFor = (value: string) => within(editorOf(value).closest('.expression
 const visibleSources = () => screen.getAllByRole<HTMLInputElement>('textbox', { name: /^Expression \d+$/ })
   .filter((element) => !element.closest('[hidden]'))
   .map((element) => element.value)
+/** The hold that deletes folder `name` with what it holds, in its appearance menu, which it opens if needed. */
+function holdToDelete(name: string, contents: string) {
+  if (!screen.queryByRole('dialog', { name: `Folder ${name}` })) {
+    fireEvent.click(screen.getByRole('button', { name: `Open appearance menu for folder ${name}` }))
+  }
+  return within(screen.getByRole('dialog', { name: `Folder ${name}` }))
+    .getByRole('button', { name: `Hold to delete folder ${name} and its ${contents}` })
+}
 const folderButton = (name: string) => screen.getByRole('button', { name: new RegExp(`^Folder ${name}, level`) })
 const stored = () => parseCanonicalDocument(window.localStorage.getItem(ACTIVE_DOCUMENT_KEY)!)
 
@@ -136,7 +145,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     vi.useFakeTimers()
     try {
       open(start)
-      const hold = screen.getByRole('button', { name: 'Hold to delete folder Sums and its 2 rows' })
+      const hold = holdToDelete('Sums', '2 rows')
       // Released early, nothing is deleted.
       fireEvent.pointerDown(hold)
       act(() => void vi.advanceTimersByTime(HOLD_TO_CONFIRM_MS / 2))
@@ -178,7 +187,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
       fireEvent.click(within(editorOf('B = 2').closest('.expression-item') as HTMLElement)
         .getByRole('button', { name: 'Play scalar animation' }))
       expect(screen.getAllByRole('button', { name: 'Pause scalar animation' }).length).toBeGreaterThan(0)
-      fireEvent.pointerDown(screen.getByRole('button', { name: 'Hold to delete folder Sums and its 2 rows' }))
+      fireEvent.pointerDown(holdToDelete('Sums', '2 rows'))
       act(() => void vi.advanceTimersByTime(HOLD_TO_CONFIRM_MS))
       expect(visibleSources()).toEqual(['A = 1'])
       act(() => void vi.runOnlyPendingTimers())
@@ -203,7 +212,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
       })
       fireEvent.click(within(editorOf('A = 1').closest('.expression-item') as HTMLElement)
         .getByRole('button', { name: 'Play scalar animation' }))
-      fireEvent.pointerDown(screen.getByRole('button', { name: 'Hold to delete folder Sums and its 2 rows' }))
+      fireEvent.pointerDown(holdToDelete('Sums', '2 rows'))
       act(() => void vi.advanceTimersByTime(HOLD_TO_CONFIRM_MS))
       expect(screen.queryAllByRole('button', { name: 'Pause scalar animation' })).toHaveLength(0)
       expect(visibleSources()).toEqual(['A = 1'])
@@ -233,7 +242,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
           .getByRole('button', { name: 'Play scalar animation' }))
       }
       expect(screen.getAllByRole('button', { name: 'Pause scalar animation' }).length).toBeGreaterThanOrEqual(2)
-      fireEvent.pointerDown(screen.getByRole('button', { name: 'Hold to delete folder Sliders and its 2 rows' }))
+      fireEvent.pointerDown(holdToDelete('Sliders', '2 rows'))
       act(() => void vi.advanceTimersByTime(HOLD_TO_CONFIRM_MS))
       act(() => void vi.runOnlyPendingTimers())
       expect(visibleSources()).toEqual(['A = 1'])
@@ -241,6 +250,40 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
       expect(screen.queryByText(/animation stopped because/)).not.toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
       expect(visibleSources()).toEqual(['A = 1', 'B = 2', 'C = 3'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('deletes a folder with its rows from its menu only, after a hold', () => {
+    open({
+      ...expressionDocument([
+        { id: 'a', source: 'A = vector(1, 0)' },
+        { id: 'b', source: 'B = vector(0, 1)', folder: ['Basis'] },
+      ], {}, { id: 'folders', title: 'Folders' }),
+      folders: [{ path: ['Basis'], collapsed: false }],
+    })
+    // Only in the menu: the row offers no hold of its own.
+    expect(within(folderButton('Basis').closest('.folder-row') as HTMLElement).queryByRole('button', { name: /^Hold to delete/ })).toBeNull()
+    vi.useFakeTimers()
+    try {
+      const hold = holdToDelete('Basis', '1 row')
+      expect(hold).toHaveTextContent('Delete folder')
+      // Released early, nothing is deleted.
+      fireEvent.pointerDown(hold)
+      act(() => void vi.advanceTimersByTime(HOLD_TO_CONFIRM_MS / 2))
+      expect(hold).toHaveClass('is-holding')
+      fireEvent.pointerUp(hold)
+      act(() => void vi.advanceTimersByTime(HOLD_TO_CONFIRM_MS))
+      expect(folderButton('Basis')).toBeInTheDocument()
+
+      fireEvent.pointerDown(hold)
+      act(() => void vi.advanceTimersByTime(HOLD_TO_CONFIRM_MS))
+      expect(screen.queryByRole('button', { name: /^Folder Basis/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: 'Folder Basis' })).not.toBeInTheDocument()
+      expect(screen.getByText('Folder Basis deleted with 1 row. Ctrl+Z to undo.')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
+      expect(folderButton('Basis')).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }
@@ -254,7 +297,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
         items: [...flat().items.map((item, index) => index === 0 ? item : { ...item, folder: ['Sums'] }), { id: 'item-4', source: 'D = 4' }],
         folders: [{ path: ['Sums'], collapsed: false }],
       })
-      const hold = screen.getByRole('button', { name: 'Hold to delete folder Sums and its 2 rows' })
+      const hold = holdToDelete('Sums', '2 rows')
       hold.focus()
       fireEvent.keyDown(hold, { key: 'Enter' })
       act(() => void vi.advanceTimersByTime(HOLD_TO_CONFIRM_MS))
@@ -276,7 +319,8 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
   it('offers no deletion with contents for an empty folder', () => {
     open({ ...flat(), folders: [{ path: ['Empty'], collapsed: false }] })
     expect(screen.getByRole('button', { name: 'Remove folder Empty' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Hold to delete folder Empty/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open appearance menu for folder Empty' }))
+    expect(within(screen.getByRole('dialog', { name: 'Folder Empty' })).queryByRole('button', { name: /^Hold to delete/ })).toBeNull()
   })
 
   it('refuses a name over the limit and keeps the name field open', () => {
@@ -508,6 +552,16 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite appearance' }))
     expect(swatch('Expression 2')).not.toBe(before)
     expect(screen.getByText('Appearance set by the folder Basis')).toBeInTheDocument()
+    // Overwriting, the swatch is no longer faint, and stays in view without hover.
+    const folderSwatch = screen.getByRole('button', { name: 'Open appearance menu for folder Basis' })
+    expect(folderSwatch).not.toHaveClass('is-inactive')
+    const styles = readFileSync(`${import.meta.dirname}/App.css`, 'utf8')
+    expect(styles).toMatch(/\.folder-actions:has\([^)]*\.folder-swatch:not\(\.is-inactive\)\) \{\s*opacity: 1;/)
+    // The other actions hide, though without specificity, so that hovering the row shows them all again.
+    expect(styles).toContain(`:where(.folder-actions:has(.folder-visibility[aria-pressed='false'], .folder-swatch:not(.is-inactive)))
+    > :where(:not(.folder-visibility[aria-pressed='false'], .folder-swatch:not(.is-inactive))) {
+    visibility: hidden;`)
+    expect(styles).toMatch(/\.folder-row:hover \.folder-actions > \*,\s*\.folder-row:focus-within \.folder-actions > \* \{\s*visibility: visible;/)
     // The row outside the folder is unchanged.
     expect(screen.getByRole('button', { name: /^Open .* menu for A$/ })).toBeInTheDocument()
     // One undo turns the overwrite off and gives the row its colour back.

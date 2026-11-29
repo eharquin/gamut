@@ -21,6 +21,11 @@ type ExpressionTreeProps = Readonly<{
   onFolderToRow?(path: FolderPath, source: string): void
   /** The actions of a folder before its remove button, such as its eye and its appearance. */
   folderActions?(path: FolderPath, plainName: string): ReactNode
+  /**
+   * Whether a folder's row holds the trash that deletes it with its contents;
+   * otherwise its appearance menu does.
+   */
+  deleteContentsOnRow?: boolean
 }>
 
 /** Every row with the collapsed folder state that hides it, in folder order. */
@@ -43,7 +48,7 @@ const indent = (depth: number): CSSProperties | undefined =>
  * flat, so that a row moved between folders keeps its element and its focus;
  * the rows of a collapsed folder are hidden, not removed.
  */
-export function ExpressionTree({ document, folders, renderItem, folderActions, onEnterFolder, onFolderToRow }: ExpressionTreeProps) {
+export function ExpressionTree({ document, folders, renderItem, folderActions, onEnterFolder, onFolderToRow, deleteContentsOnRow = false }: ExpressionTreeProps) {
   const target = folders.dropTarget
   const rows = treeRows(document)
   const kindOf = (itemId: string) => document.items.find((item) => item.id === itemId)?.kind === 'annotation' ? 'note' : 'expression'
@@ -108,7 +113,7 @@ export function ExpressionTree({ document, folders, renderItem, folderActions, o
             return true
           } : undefined}
           onDelete={() => folders.deleteFolder(row.path)}
-          onDeleteWithContents={row.entryCount > 0 || row.childCount > 0
+          onDeleteWithContents={deleteContentsOnRow && (row.entryCount > 0 || row.childCount > 0)
             ? () => folders.deleteFolderWithContents(row.path) : undefined}
           handle={{
             onPointerDown: (event) => folders.beginFolderReorder(event, row.path),
