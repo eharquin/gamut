@@ -564,3 +564,23 @@ Release 0.6.0 continues with the following issues:
 | [#393](https://github.com/eharquin/gamut/issues/393) | Packed lists |
 | [#394](https://github.com/eharquin/gamut/issues/394) | One path per point list |
 | [#395](https://github.com/eharquin/gamut/issues/395) | Anchor validation against the current results |
+
+## 7. Release 0.5.0
+
+The figures of release 0.5.0 against 0.4.0 are recorded in the
+[Performance and Corrections acceptance record](../acceptance/performance-and-corrections.md),
+on the reference environment of section 6.
+
+| Measure | 0.4.0 | 0.5.0 |
+| --- | --- | --- |
+| Drag of `O` on `pga-sdf-marching` | 11.5 updates/s | 22.2 updates/s |
+| Evaluation during that drag | 63.8 ms | 32.3 ms |
+| Allocated per move | 93.9 MB | 32.7 MB |
+| Pan | 11.4 updates/s | 59.6 updates/s, nothing evaluated |
+| Keystroke to paint in `vga-many-items` | 252 ms | 91 ms |
+
+The remaining costs of section 6.3 are left to release 0.6.0:
+- the per-element bookkeeping of lists (#393);
+- the re-evaluation of rows that do not depend on the change (#392);
+- the drawing of large point lists (#394).
+

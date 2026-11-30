@@ -1,5 +1,6 @@
 // The browser side of the performance baseline (#367): opens each test graph
-// in a headless Chromium driven over the DevTools protocol, replays its
+// in a Chromium driven over the DevTools protocol, headless or in a visible
+// window (--window headed), replays its
 // gesture, and reports what the page achieved: frame rate and frame
 // intervals, the app's own evaluation and render measures (the performance
 // monitor, #326), long animation frames, autosave writes, SVG nodes and heap.
@@ -9,6 +10,7 @@
 //   node bench/browser/measure.mjs --url http://localhost:4173/gamut/ [--browser /path/to/chromium]
 //     [--graphs name,name] [--seconds 3] [--dir bench/graphs] [--set n=30;t=0.5] [--json out.json]
 //     [--profile directory] [--gesture graph=drag:row,graph=slider:row,graph=pan,graph=zoom,graph=anchor:row]
+//     [--window headless|headed]
 //
 // A gesture lasts at least --seconds, and until it has made 30 changes, the
 // window the monitor averages over (at most 60 s). A drag sends a pointer
@@ -47,6 +49,8 @@ const DEFAULTS = {
   json: null,
   profile: null,
   gesture: '',
+  // headless, or headed: a visible window, as the acceptance figures of 0.5.0 require (#397).
+  window: 'headless',
 }
 
 /** A minimal DevTools protocol session over one page target. */
@@ -98,11 +102,21 @@ async function connect(webSocketUrl) {
   return { send, once, on, evaluate, close: () => socket.close() }
 }
 
-async function launch(browser) {
+async function launch(browser, window) {
   if (!existsSync(browser)) throw new Error(`No browser at ${browser}: pass --browser or set CHROME_PATH to a Chromium.`)
+  if (window !== 'headless' && window !== 'headed') throw new Error(`--window is headless or headed, not ${window}`)
   const profile = mkdtempSync(join(tmpdir(), 'gamut-bench-'))
+  // A headed window is never throttled as hidden or occluded, which would cap
+  // its frames at one per second, and runs under X11, where a background
+  // window still receives synthetic input. Keep the real mouse off it.
+  const display = window === 'headless' ? ['--headless=new'] : [
+    '--ozone-platform=x11',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
+    '--disable-background-timer-throttling',
+  ]
   const child = spawn(browser, [
-    '--headless=new',
+    ...display,
     '--remote-debugging-port=0',
     `--user-data-dir=${profile}`,
     `--window-size=${VIEWPORT.width},${VIEWPORT.height}`,
@@ -478,7 +492,7 @@ async function main() {
   if (settings.profile) mkdirSync(settings.profile, { recursive: true })
   const files = readdirSync(settings.dir).filter((file) => file.endsWith('.gamut.json')).sort()
     .filter((file) => !settings.graphs || settings.graphs.includes(file.replace(/\.gamut\.json$/, '')))
-  const browser = await launch(settings.browser)
+  const browser = await launch(settings.browser, settings.window)
   const { page } = browser
   const results = []
   try {
@@ -499,7 +513,7 @@ async function main() {
     await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 1, y: 1, button: 'left', buttons: 0, clickCount: 1 })
     await sleep(1500)
     const header = {
-      commit: commit(), browser: browser.version, url: settings.url,
+      commit: commit(), browser: `${browser.version} (${settings.window})`, url: settings.url,
       machine: `${cpus()[0]?.model ?? 'unknown CPU'} × ${cpus().length}, ${platform()} ${release()}`,
       node: process.version, date: new Date().toISOString(),
     }
