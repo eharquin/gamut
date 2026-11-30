@@ -40,6 +40,19 @@ node bench/browser/measure.mjs --url http://localhost:4173/gamut/
 Each gesture lasts at least `--seconds` (3 by default) and until it has made
 30 changes, the window the performance monitor averages over.
 
+**Gestures that last `--seconds` instead** (#382), since a view change need
+not write the document:
+- `pan`: drags the canvas background;
+- `zoom`: turns the wheel in and out;
+- `anchor:row`: sweeps the base of a vector across the canvas.
+
+Name them with `--gesture`, for example:
+
+```sh
+node bench/browser/measure.mjs --url http://localhost:4173/gamut/ --graphs pga-sdf-marching --gesture pga-sdf-marching=pan
+node bench/browser/measure.mjs --url http://localhost:4173/gamut/ --graphs pga-sdf-marching --gesture pga-sdf-marching=anchor:dir --set "c0=point(0.5, -0.5)"
+```
+
 Options: `--browser <chromium>` (default `/opt/helium/helium`, or
 `CHROME_PATH`), `--graphs <name,name>`, `--seconds <n>`, `--json <file>`,
 `--dir <directory>` with `--gesture <graph=drag:row,graph=slider:row>` and

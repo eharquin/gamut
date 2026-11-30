@@ -378,3 +378,189 @@ figures before and after from `npm run bench` and the browser protocol.
 and independent. With them, the frames of the large documents become
 dominated by evaluation and rendering, and 4 to 8 can be judged on new
 figures.
+
+## 6. Browser audit of `pga-sdf-marching`
+
+**Issue:** [#382](https://github.com/eharquin/gamut/issues/382)
+**Date:** 2026-11-30
+**Application measured:** `v0.4.0` (`c8bb794`)
+
+This audit breaks down one drag move of the heaviest bench graph in the
+browser. It gives the "before" figures of the
+[Performance and Corrections milestone](../requirements/milestones/performance-and-corrections.md),
+and the reference environment of its numeric criteria.
+
+### 6.1 Method
+
+| | |
+|---|---|
+| Machine | Intel Core i7-13700H, Fedora Linux 44 |
+| Browser | Helium 0.20.3.1 (Chromium 156), separate profile, headed window unless stated |
+| Build | Production; a build with source maps and no minification for the CPU profiles |
+| Gesture | Drag of the ray origin `O`, driven over the DevTools protocol: paced moves (one per painted frame), and streams at 60 Hz and 120 Hz |
+
+**What was recorded:**
+- In the page: the input-to-frame time of each move, long animation frames,
+  and frame intervals.
+- From the browser: a CPU profile, and a trace with style, layout, paint,
+  composite and garbage-collection events.
+
+**Headed and headless agree** within the noise:
+
+| | Headed | Headless |
+|---|---|---|
+| Updates per second, 60 Hz stream | 11.5 | 11.0 |
+| Frame interval p95 | 83.4 ms | 83.4 ms |
+| Paint, main thread | 2.1 ms | 2.1 ms |
+
+So the scaling and memory runs below are headless.
+
+### 6.2 Latency
+
+| Input | Updates/s | Input to frame p50 / p95 | Work per update |
+|---|---|---|---|
+| Paced | 10.6 | 88.4 / 112.9 ms | 85.2 ms |
+| 60 Hz stream | 11.5 | 94.4 / 122.9 ms | 87.5 ms |
+| 120 Hz stream | 11.5 | 90.9 / 114.0 ms | 87.4 ms |
+
+- **One update per move.** Each update is one React scheduler task of 70 to
+  80 ms, which holds the evaluation, the render, the commit and the effects.
+- **Coalescing.** Chromium already aligns continuous input on frames, and
+  coalesces 4 to 7 moves per `pointermove`. No queue builds up.
+- **Throughput.** It is bounded by the cost of one update, whatever the rate
+  of the mouse.
+
+### 6.3 Breakdown of one move
+
+Total main-thread work: about 85 to 89 ms per move.
+
+| Part | ms | Share |
+|---|---|---|
+| **Evaluation** (`evaluateDocument`) | **62.0** | **70 %** |
+| … division by a scalar through the general 8 × 8 inverse (row `k`) | 13.5 | 15 % |
+| … `iterate`: 30 steps of `field` and `step` | 7.3 | 8 % |
+| … other products, sums, `^`, `&`, `exp` and `>>>` | 17.1 | 19 % |
+| … list construction: owned values, identities, freezing | 4.8 | 5 % |
+| … dependency graph, operator dispatch, copies of results | 10.8 | 12 % |
+| **React render of the components** | **10.0** | **11 %** |
+| … panel values: list formatting and residue | 4.6 | 5 % |
+| … `labelPlacementInputs`, of which `ownerOf` 3.3 ms | 3.6 | 4 % |
+| **Browser**: style 1.6, layout 3.4, paint 2.1, composite 0.2 | **7.3** | **8 %** |
+| Garbage collection in the task | 4.3 | 5 % |
+| React commit | 2.6 | 3 % |
+| Autosave serialization | 1.5 | 2 % |
+| Parsing | 0.13 | – |
+
+**Hottest functions**, self time per move:
+
+| Function | Self time per move |
+|---|---|
+| `multiplyOwned` (`src/algebra/pgaEngine.ts:42`) | 11.6 ms |
+| `addOwned` | 6.5 ms |
+| `ownedMultivector` (`src/domain/multivector.ts:20`) | 6.4 ms |
+| ganja.js `MultiVector` constructor | 5.5 ms |
+| `classifyPga2` | 4.9 ms |
+| `ownedList` | 4.6 ms |
+| `ownerOf` | 3.3 ms |
+
+**Work done twice or for nothing:**
+- `classifyPga2` runs twice per element, once through `interpret` and once
+  more for the residue.
+- Values are formatted even when hidden or with the panel collapsed.
+- `fromBackend` copies every result with a slow `Array.from`.
+- `theta`, `J` and `k` do not depend on `O`, yet they are re-evaluated on
+  every move, at a cost of at least 16 ms.
+
+**Isolation:**
+
+| Variant | Effect |
+|---|---|
+| A graph with the row `O` alone | 60 FPS, 2.5 ms of work |
+| Canvas hidden (NoViz) | saves 10 to 14 ms; drawing the 806 points costs about 8 ms |
+| Values hidden | layout drops from 3.3 to 0.3 ms; script time unchanged |
+| Panel collapsed | no change |
+
+### 6.4 Scaling
+
+Headless, paced, medians of three runs.
+
+| Variant | Points drawn | Work per update | Input to frame p50 / p95 |
+|---|---|---|---|
+| `n = 10`, `ring = 25` | 286 | 35.5 ms | 40.2 / 47.8 ms |
+| `n = 30`, `ring = 10` | 341 | 49.3 ms | 51.6 / 61.8 ms |
+| **`n = 30`, `ring = 25`** | **806** | **86.6 ms** | **91.1 / 106.9 ms** |
+| `n = 30`, `ring = 50` | 1,581 | 141.5 ms | 143.0 / 187.5 ms |
+| `n = 60`, `ring = 25` | 1,586 | 156.6 ms | 158.7 / 182.0 ms |
+| `n = 100`, `ring = 25` | 2,626 | 249.8 ms | 242.9 / 310.7 ms |
+
+The cost is linear: about 0.075 ms per drawn point, and 2.4 ms per `iterate`
+step. A frame of 16 ms holds only about 100 to 150 points today, while the
+floor of the computation itself, at about 30 ns per unrolled PGA(2) product,
+is about 1 ms for this graph.
+
+### 6.5 Memory
+
+Headless, 30-second drag at 60 Hz.
+
+- **No leak:** the retained heap grows by 1.8 MB, and the DOM node count
+  does not change.
+- **Allocation:** about 88 MB per update, so about 1 GB/s.
+- **Minor collections:** 3.2 per update, of about 1.2 ms each.
+- **Major collections:** one of 14 to 24 ms every 2 s or so. They make the
+  frame spikes of 105 to 127 ms.
+
+### 6.6 Navigation and anchor gestures
+
+`bench/browser/measure.mjs` gains three gestures:
+
+| Gesture | What it does |
+|---|---|
+| `pan` | drags the canvas background |
+| `zoom` | turns the wheel in and out |
+| `anchor:row` | sweeps the base of a vector across the canvas |
+
+They last `--seconds` instead of counting autosave writes, since a view
+change need not write the document.
+
+The figures below come from `measure.mjs`, headless, 5 to 8 seconds per
+gesture.
+
+| Gesture on `pga-sdf-marching` | FPS | Frame p50 / p95 / max | Evaluation per frame | Autosave writes |
+|---|---|---|---|---|
+| `drag:O` | 21.3 | 66.6 / 100 / 116.7 ms | 65.3 ms | 57 in 5.3 s |
+| `pan` | 20.4 | 66.6 / 83.4 / 100.1 ms | 67.0 ms | 56 in 5.1 s |
+| `zoom` | 32.4 | 16.7 / 66.7 / 100 ms | 64.1 ms | 51 in 5.1 s |
+| `anchor:dir` with `--set "c0=point(0.5, -0.5)"` | 21.4 | 50 / 83.4 / 133.3 ms | 60.5 ms | 98 in 8.1 s |
+
+**Pan and zoom.** Each frame re-evaluates the whole document and writes it,
+as expensively as a drag of `O`, although no value depends on the view.
+[#388](https://github.com/eharquin/gamut/issues/388) and
+[#387](https://github.com/eharquin/gamut/issues/387) target exactly this.
+
+**Anchor sweep.**
+- The `--set` moves `c0` off the origin, where it covers the base of `dir`.
+  Moving it does not change the cost of the field.
+- The longest frame, 133 ms, is an anchor validation stall, which
+  [#389](https://github.com/eharquin/gamut/issues/389) targets.
+
+### 6.7 What each issue is expected to move
+
+| Issue | Rows of this section it targets |
+|---|---|
+| [#383](https://github.com/eharquin/gamut/issues/383) | Division by a scalar: 13.5 ms |
+| [#384](https://github.com/eharquin/gamut/issues/384) | Products, sums, copies and allocation: about 30 ms; most of the garbage collection |
+| [#385](https://github.com/eharquin/gamut/issues/385), [#386](https://github.com/eharquin/gamut/issues/386), [#387](https://github.com/eharquin/gamut/issues/387) | Autosave serialization and writes, the unsaved-changes check of a library graph |
+| [#388](https://github.com/eharquin/gamut/issues/388) | Evaluation during a pan or a zoom: all of it |
+| [#389](https://github.com/eharquin/gamut/issues/389) | Anchor validation stalls on impossible candidates |
+| [#390](https://github.com/eharquin/gamut/issues/390) | Classification twice, formatting of hidden values: about 8 ms |
+| [#391](https://github.com/eharquin/gamut/issues/391) | `ownerOf`: 3.3 ms |
+| [#396](https://github.com/eharquin/gamut/issues/396) | None: it guards that every change above leaves results unchanged |
+
+Release 0.6.0 continues with the following issues:
+
+| Issue | Change |
+|---|---|
+| [#392](https://github.com/eharquin/gamut/issues/392) | Dependents-only evaluation |
+| [#393](https://github.com/eharquin/gamut/issues/393) | Packed lists |
+| [#394](https://github.com/eharquin/gamut/issues/394) | One path per point list |
+| [#395](https://github.com/eharquin/gamut/issues/395) | Anchor validation against the current results |
