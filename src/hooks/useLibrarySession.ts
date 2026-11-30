@@ -47,7 +47,7 @@ import {
   type LibraryRead,
 } from '../document/documentLibrary'
 import { ACTIVE_DOCUMENT_KEY, discardKeptDocument, readKeptDocument } from '../document/documentStorage'
-import type { ExpressionDocument } from '../document/expressionDocument'
+import { sameContentButViewport, type ExpressionDocument } from '../document/expressionDocument'
 import { describeArchiveImport, exportLibraryArchive, importLibraryArchive } from '../document/libraryArchive'
 import { MIGRATION_NOTICE_MS } from '../document/migrationNotice'
 import { ArchiveError } from '../document/zipArchive'
@@ -88,21 +88,6 @@ export type LibrarySessionOptions = Readonly<{
  * the library graph the open document is and its saved revision, the panel,
  * and every library action. Only an explicit action writes the library.
  */
-/**
- * Whether two documents differ at most in the viewport: every other field of
- * the document and of its view is the same object. A document command keeps
- * the objects it does not change, so a pan or a zoom passes this test.
- */
-function sameContentButViewport(left: ExpressionDocument, right: ExpressionDocument): boolean {
-  if (left === right) return true
-  const keys = Object.keys(left) as (keyof ExpressionDocument)[]
-  if (keys.length !== Object.keys(right).length) return false
-  if (keys.some((key) => key !== 'view' && left[key] !== right[key])) return false
-  const viewKeys = Object.keys(left.view) as (keyof ExpressionDocument['view'])[]
-  if (viewKeys.length !== Object.keys(right.view).length) return false
-  return viewKeys.every((key) => key === 'viewport' || left.view[key] === right.view[key])
-}
-
 export function useLibrarySession(options: LibrarySessionOptions) {
   const {
     registry: algebraRegistry,
