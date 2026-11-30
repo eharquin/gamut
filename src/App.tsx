@@ -616,7 +616,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     manipulation.deselectLine()
     navigation.beginPan(event)
   }
-  const itemOf = (id: string) => expressionDoc.items.find((candidate) => candidate.id === id)
+  // Looked up once per rendered element and per check: a map, not a scan (#391).
+  const itemsById = useMemo(() => new Map(expressionDoc.items.map((item) => [item.id, item])), [expressionDoc.items])
+  const itemOf = (id: string) => itemsById.get(id)
   /** What the glyph of a rendered element offers: nothing to an element that is no item, such as a list element. */
   const glyphMovability: GlyphMovability = {
     present: (id) => !!itemOf(id),

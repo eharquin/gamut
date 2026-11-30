@@ -75,8 +75,15 @@ export function layoutScene(
   }
 }
 
-/** The item a rendered element belongs to: list elements are `id:index`. */
-export const ownerOf = (id: string): string => id.split(':')[0]
+/**
+ * The item a rendered element belongs to, from its id alone: list elements are
+ * `id:index`. It reads up to the first colon only, since element ids carry
+ * their whole lineage (#391); rendered primitives carry `ownerId` instead.
+ */
+export const ownerOf = (id: string): string => {
+  const colon = id.indexOf(':')
+  return colon < 0 ? id : id.slice(0, colon)
+}
 
 /**
  * What label placement needs (#226): where each label is anchored, the
@@ -92,43 +99,43 @@ export function labelPlacementInputs(
   const anchors = new Map<string, Point2d>()
   const obstacles: LabelObstacle[] = []
   const handleRadius = 10 * scale
-  const addSegmentObstacles = (id: string, layout: Readonly<{ start: Point2d; end: Point2d }>) => {
-    if (ownerOf(id) !== id) return
+  const addSegmentObstacles = (id: string, ownerId: string, layout: Readonly<{ start: Point2d; end: Point2d }>) => {
+    if (ownerId !== id) return
     obstacles.push({ ownerId: id, center: layout.start, radius: handleRadius })
     obstacles.push({ ownerId: id, center: layout.end, radius: 12 })
   }
-  scene.vectors.forEach(({ id, layout }) => {
+  scene.vectors.forEach(({ id, ownerId, layout }) => {
     anchors.set(id, layout.end)
-    addSegmentObstacles(id, layout)
+    addSegmentObstacles(id, ownerId, layout)
   })
-  scene.areas.forEach(({ id, layout }) => {
+  scene.areas.forEach(({ id, ownerId, layout }) => {
     anchors.set(id, layout.labelPoint)
-    if (ownerOf(id) === id) obstacles.push({ ownerId: id, center: layout.base, radius: handleRadius })
+    if (ownerId === id) obstacles.push({ ownerId: id, center: layout.base, radius: handleRadius })
   })
-  scene.points.forEach(({ id, point, pointSize, markerVisible }) => {
+  scene.points.forEach(({ id, ownerId, point, pointSize, markerVisible }) => {
     anchors.set(id, point)
     // A hidden marker is not drawn, so it does not push labels away.
     if (markerVisible === false) return
     const core = (pointSize ?? DEFAULT_POINT_SIZE) * scale
-    obstacles.push({ ownerId: ownerOf(id), center: point, radius: ownerOf(id) === id ? core * POINT_OUTER_SCALE : core })
+    obstacles.push({ ownerId, center: point, radius: ownerId === id ? core * POINT_OUTER_SCALE : core })
   })
   scene.lines.forEach(({ id, layout }) => anchors.set(id, layout.labelPoint))
   scene.infinity.forEach(({ id, layout }) => anchors.set(id, {
     x: layout.center.x + layout.radiusX * Math.SQRT1_2,
     y: layout.center.y - layout.radiusY * Math.SQRT1_2,
   }))
-  scene.idealPoints.forEach(({ id, arrow, marker }) => {
+  scene.idealPoints.forEach(({ id, ownerId, arrow, marker }) => {
     if (arrow) {
       anchors.set(id, arrow.end)
-      addSegmentObstacles(id, arrow)
+      addSegmentObstacles(id, ownerId, arrow)
     } else if (marker) anchors.set(id, marker.tail)
   })
   // Automatic labels keep out of filled point lists when they can.
   const areas = scene.connections.flatMap(({ fill }) =>
     fill ? [fill.map((point) => toScreen(viewport, point))] : [])
-  const requests = primitives.flatMap(({ id, label, labelSettings }) => {
+  const requests = primitives.flatMap(({ id, ownerId, label, labelSettings }) => {
     const at = anchors.get(id)
-    return label && at ? [{ key: id, ownerId: ownerOf(id), text: label, at, settings: labelSettings }] : []
+    return label && at ? [{ key: id, ownerId, text: label, at, settings: labelSettings }] : []
   })
   return { requests, obstacles, areas }
 }

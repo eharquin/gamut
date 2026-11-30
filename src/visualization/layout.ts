@@ -19,6 +19,8 @@ import type { LabelSettings } from './labels'
 /** One primitive selected for rendering, with its resolved appearance. */
 export type RenderedPrimitive = Readonly<{
   id: string
+  /** The item this primitive draws: itself, or the list holding this element (#391). */
+  ownerId: string
   entity: InterpretedEntity
   primitive: VisualizationPrimitive
   color: string
@@ -317,6 +319,7 @@ export function collectRenderedPrimitives(
         if (line && !linesVisible) return []
         return [{
             id: `${evaluated.item.id}:${element.id}`,
+            ownerId: evaluated.item.id,
             entity: element.entity,
             primitive: element.primitive,
             color,
@@ -340,6 +343,7 @@ export function collectRenderedPrimitives(
     return evaluated.evaluation.primitive
       ? [{
           id: evaluated.item.id,
+          ownerId: evaluated.item.id,
           entity: evaluated.evaluation.entity,
           primitive: evaluated.evaluation.primitive,
           color,

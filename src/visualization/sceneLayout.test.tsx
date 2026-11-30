@@ -57,6 +57,16 @@ describe('scene layout (#173)', () => {
     expect(ownerOf('s:0')).toBe('s')
   })
 
+  it('carries the owning item of every rendered element, without parsing its identity (#391)', () => {
+    const { rendered, connections } = primitives(scene)
+    expect(rendered.map(({ ownerId }) => ownerId)).toEqual(rendered.map(({ id }) => ownerOf(id)))
+    expect(rendered.filter(({ ownerId, id }) => ownerId !== id).map(({ ownerId }) => ownerId)).toEqual(['s', 's'])
+    const layout = layoutScene(rendered, connections, viewport, 1.5)
+    expect(layout.points.map(({ ownerId }) => ownerId)).toEqual(['p', 's', 's'])
+    // A lineage of any length: the owner is what precedes the first colon.
+    expect(ownerOf(`s:${'map:8:28:'.repeat(100)}0`)).toBe('s')
+  })
+
   it('draws the selected object last, so that its handles are on top', () => {
     const { rendered, connections } = primitives([['a', 'A = point(0, 0)'], ['b', 'B = point(1, 0)']])
     const layout = layoutScene(rendered, connections, viewport, 1.5)

@@ -91,7 +91,7 @@ export type AnchorSearch = AnchorProximity & Readonly<{
  */
 export function nearbyAnchors(search: AnchorProximity): readonly AnchorCandidate[] {
   return search.rendered.flatMap((rendered) => {
-    if (rendered.id.includes(':') || rendered.id === search.draggedId) return []
+    if (rendered.ownerId !== rendered.id || rendered.id === search.draggedId) return []
     const targetName = search.nameOf(rendered.id)
     if (!targetName) return []
     return anchorPoints(rendered.primitive).map(({ property, mathematical }, order): AnchorCandidate => {

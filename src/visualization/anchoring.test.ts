@@ -15,6 +15,7 @@ const viewport = { width: 640, height: 480, centerX: 0, centerY: 0, pixelsPerUni
 function vector(id: string, x: number, y: number): RenderedPrimitive {
   return {
     id,
+    ownerId: id,
     primitive: { kind: 'oriented-segment', start: { x: 0, y: 0 }, end: { x, y }, accessibleName: id },
   } as unknown as RenderedPrimitive
 }

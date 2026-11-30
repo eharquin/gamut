@@ -313,7 +313,7 @@ export function anchorTargets(
   itemId: string,
 ): readonly Readonly<{ name: string; property: 'position' | 'head' }>[] {
   return rendered.flatMap((entry) => {
-    if (entry.id.includes(':') || entry.id === itemId) return []
+    if (entry.ownerId !== entry.id || entry.id === itemId) return []
     const target = items.find((candidate) => candidate.id === entry.id)
     const name = target ? declaredName(target.source) : null
     if (!name) return []
