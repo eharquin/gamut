@@ -2,7 +2,7 @@
 
 **Status:** Draft for review
 **Kind:** Product milestone
-**Release:** 0.5.0 (release notes added with the release)
+**Release:** [0.5.0](../../releases/0.5.0.md)
 **Depends on:** Language Functions and Editing (release 0.4.0), whose
 acceptance record is completed by [#378](https://github.com/eharquin/gamut/issues/378)
 **Acceptance:** [Performance and Corrections Acceptance Record](../../acceptance/performance-and-corrections.md)

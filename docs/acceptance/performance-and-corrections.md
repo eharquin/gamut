@@ -1,7 +1,7 @@
 # Performance and Corrections Acceptance Record
 
 - **Issue:** [#397](https://github.com/eharquin/gamut/issues/397)
-- **Release:** 0.5.0 (release notes added with the release)
+- **Release:** [0.5.0](../releases/0.5.0.md)
 - **Milestone:** [Performance and Corrections](../requirements/milestones/performance-and-corrections.md)
 - **Status:** In progress
 
@@ -212,10 +212,11 @@ To be completed on every browser in the table above, on the release build.
   with the same tools and environment, on the release commit.
   PAC-006 to PAC-009 are met, or the criterion is revised by review before
   acceptance.
-- [ ] `npm run verify` passes on the release commit.
-- [ ] The package version, `CHANGELOG.md`, `CITATION.cff`, and the release
-  notes are updated together. The release notes state the figures before and
-  after.
+- [x] `npm run verify` passes on the release branch: 106 test files, 1871
+  tests. To be confirmed on the release commit.
+- [x] The package version, `CHANGELOG.md`, `CITATION.cff`, and the
+  [release notes](../releases/0.5.0.md) are updated together. The release
+  notes state the figures before and after (`chore: release 0.5.0`).
 - [ ] This record and the milestone status are changed to **Accepted** only
   after all required evidence is present.
 - [ ] After publication, the release workflow run, deployed URL, revision,

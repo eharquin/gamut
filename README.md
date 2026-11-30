@@ -7,12 +7,12 @@ environment for writing multivector expressions and turning them into
 interactive geometric constructions. It is developed as part of PhD research
 and is intended for geometric-algebra research, exploration, and learning.
 
-> **Project status:** Release `0.4.0` writes value operations as functions
-> and adds declared functions, list reductions, conditionals, bounded
-> iteration and mapping to the expression language, with multi-line paste and
-> folders that are deleted, copied between graphs and styled section by
-> section, on top of the library, folders and VGA(2) and PGA(2) workflows of
-> `0.3.0`, while preserving existing documents and browser sessions.
+> **Project status:** Release `0.5.0` is a corrective release that makes
+> heavy graphs about twice as responsive: dragging, panning, zooming and
+> typing no longer pay for work that does not change, with every result
+> unchanged. It builds on the expression language, library, folders and
+> VGA(2) and PGA(2) workflows of `0.4.0`, while preserving existing
+> documents and browser sessions.
 
 [Open the public application](https://eharquin.github.io/gamut/)
 
@@ -94,6 +94,17 @@ published stable release deploys the public site automatically; a maintainer
 may also deploy a chosen ref by hand, for browser testing before a release.
 
 ## Release status
+
+Release `0.5.0` is a corrective release:
+- dragging a point of a heavy graph updates the scene about twice as often;
+- panning and zooming no longer evaluate the document;
+- typing in a long document paints each character about three times sooner;
+- every result stays unchanged, guarded by a versioned snapshot.
+
+The [0.5.0 release notes](docs/releases/0.5.0.md) summarize its figures and
+known limitations, and the
+[Performance and Corrections acceptance record](docs/acceptance/performance-and-corrections.md)
+tracks its remaining manual validation.
 
 Release `0.4.0` adds declared functions, list reductions, conditionals,
 iteration and mapping to the expression language, multi-line paste, and
