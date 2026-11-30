@@ -5,7 +5,7 @@ import {
   AlgebraOperationError,
   type AlgebraEngine,
 } from './algebraEngine'
-import { scalarFunctionValue } from './engineSupport'
+import { pureScalar, scalarFunctionValue } from './engineSupport'
 
 /** Canonical VGA(2) basis: `e, e1, e2, e12`. */
 export const VGA_2D_BASIS = createAlgebraBasis([1, 2])
@@ -236,6 +236,9 @@ export function createVga2Engine(): AlgebraEngine {
       return finiteOwned([value.coefficients[indexOf(blade)], 0, 0, 0])
     },
     divide(left, right) {
+      // Dividing by a scalar scales by its inverse, with the inverse's own
+      // values and diagnostics, instead of a full product (#383).
+      if (pureScalar(right) !== null) return scaleOwned(left, inverseOwned(right).coefficients[0])
       return multiplyOwned(left, inverseOwned(right))
     },
     power(value, exponent) {

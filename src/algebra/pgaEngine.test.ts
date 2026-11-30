@@ -194,3 +194,43 @@ describe('PGA(2) motor logarithm and square root', () => {
 function scalarValue(value: number): Pga2Coefficients {
   return [value, 0, 0, 0, 0, 0, 0, 0]
 }
+
+describe('PGA(2) division by a scalar (#383)', () => {
+  // A small deterministic generator, so that a failure names its case.
+  const random = (() => {
+    let state = 383
+    return () => {
+      state = (state * 1103515245 + 12345) % 2147483648
+      return (state / 2147483648) * 20 - 10
+    }
+  })()
+  const randomCoefficients = (): Pga2Coefficients =>
+    [random(), random(), random(), random(), random(), random(), random(), random()]
+
+  it('scales by the reciprocal, exactly as the product with the inverse did', () => {
+    for (let trial = 0; trial < 200; trial += 1) {
+      const left = owned(randomCoefficients())
+      const divisor = random() || 1
+      const expected = left.coefficients.map((coefficient) => coefficient * (1 / divisor))
+      expect(engine.divide(left, engine.scalar(divisor)).coefficients).toEqual(expected)
+      expect(engine.inverse(engine.scalar(divisor)).coefficients).toEqual([1 / divisor, 0, 0, 0, 0, 0, 0, 0])
+    }
+  })
+
+  it('still divides by a non-scalar through the general inverse', () => {
+    for (let trial = 0; trial < 50; trial += 1) {
+      const left = owned(randomCoefficients())
+      const right = owned([random(), random(), random(), random(), 0, 0, 0, random()])
+      expect(engine.divide(left, right).coefficients)
+        .toEqual(engine.multiply(left, engine.inverse(right)).coefficients)
+    }
+  })
+
+  it('keeps the diagnostics of the general inverse for a zero or tiny divisor', () => {
+    const left = owned(point(1, 2))
+    expect(() => engine.divide(left, engine.scalar(0))).toThrow(/not invertible/)
+    expect(() => engine.inverse(engine.scalar(0))).toThrow(/not invertible/)
+    expect(() => engine.divide(left, engine.scalar(Number.MIN_VALUE))).toThrow(/non-finite intermediate/)
+    expect(() => engine.divide(owned(point(1, 2, Number.MAX_VALUE)), engine.scalar(0.5))).toThrow(AlgebraOperationError)
+  })
+})

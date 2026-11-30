@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AlgebraOperationError } from './algebraEngine'
 import { createVga2Engine, VGA_2D_BASIS } from './vgaEngine'
+import { ownedMultivector } from '../domain/multivector'
 
 describe('VGA engine adapter', () => {
   it('constructs an independently known VGA(2) scalar value', () => {
@@ -224,5 +225,24 @@ describe('VGA engine adapter', () => {
 
     expect(() => engine.inverse(large)).toThrow('non-finite intermediate')
     expect(() => engine.norm(large)).toThrow('non-finite intermediate')
+  })
+})
+
+describe('VGA(2) division by a scalar (#383)', () => {
+  const engine = createVga2Engine()
+  const owned = (coefficients: readonly number[]) => ownedMultivector(coefficients, VGA_2D_BASIS)
+
+  it('scales by the inverse, with the values the product with the inverse gave', () => {
+    for (const divisor of [3, -0.25, 7e-3, 1e5]) {
+      const left = owned([1.5, -2, 0.75, 4])
+      expect(engine.divide(left, engine.scalar(divisor)).coefficients)
+        .toEqual(engine.multiply(left, engine.inverse(engine.scalar(divisor))).coefficients.map((coefficient) => coefficient + 0))
+    }
+  })
+
+  it('keeps the diagnostics of the inverse', () => {
+    const left = owned([1, 2, 3, 4])
+    expect(() => engine.divide(left, engine.scalar(0))).toThrow(/not invertible/)
+    expect(() => engine.divide(left, engine.scalar(Number.MAX_VALUE))).toThrow('non-finite intermediate')
   })
 })

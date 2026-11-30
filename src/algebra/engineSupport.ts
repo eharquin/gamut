@@ -65,6 +65,29 @@ export function scalarOf(value: OwnedMultivector, label: string): number {
   return value.coefficients[0]
 }
 
+/** The value's scalar coefficient when every other coefficient is zero, or null. */
+export function pureScalar(value: OwnedMultivector): number | null {
+  const { coefficients } = value
+  for (let index = 1; index < coefficients.length; index += 1) {
+    if (coefficients[index] !== 0) return null
+  }
+  return coefficients[0]
+}
+
+/**
+ * The reciprocal of a scalar divisor, with the diagnostics of the general
+ * inverse (#383): a zero divisor is singular, and a reciprocal that overflows
+ * is a non-finite intermediate value.
+ */
+export function scalarReciprocal(scalar: number): number {
+  if (scalar === 0) throw new AlgebraOperationError('ALG_SINGULAR', 'This multivector is not invertible.')
+  const reciprocal = 1 / scalar
+  if (!Number.isFinite(reciprocal)) {
+    throw new AlgebraOperationError('ALG_NON_FINITE', 'The inverse calculation produced a non-finite intermediate value.')
+  }
+  return reciprocal
+}
+
 export function integerPower(
   value: OwnedMultivector,
   exponent: number,

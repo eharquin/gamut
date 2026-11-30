@@ -10,9 +10,11 @@ import {
   integerPower,
   involutionSign,
   requireBladeIndex,
+  pureScalar,
   reverseSign,
   scalarFunctionValue,
   scalarOf,
+  scalarReciprocal,
   unitCoefficients,
 } from './engineSupport'
 
@@ -95,6 +97,9 @@ function dualOwned(value: OwnedMultivector): OwnedMultivector {
 
 /** Left-multiplication matrix column `k`: the coefficients of `A * e_k`. */
 function inverseOwned(value: OwnedMultivector): OwnedMultivector {
+  // A scalar's inverse is its reciprocal: no 8 × 8 solve (#383).
+  const scalar = pureScalar(value)
+  if (scalar !== null) return finiteOwned([scalarReciprocal(scalar), 0, 0, 0, 0, 0, 0, 0])
   // Solve A * X = 1 on the 8 coefficients; a structurally singular value
   // (every blade containing e0, for instance) hits an exact zero pivot.
   const columns = PGA_2D_BASIS.blades.map((_, k) =>
@@ -272,6 +277,10 @@ export function createPga2Engine(): AlgebraEngine {
       return scalar(value.coefficients[requireBladeIndex(basis, blade)])
     },
     divide(left, right) {
+      // Dividing by a scalar scales by its reciprocal, as the product with the
+      // inverse did, without the general inverse (#383).
+      const scalar = pureScalar(right)
+      if (scalar !== null) return scaleOwned(left, scalarReciprocal(scalar))
       return multiplyOwned(left, inverseOwned(right))
     },
     power(value, exponent) {
