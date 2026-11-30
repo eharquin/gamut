@@ -784,7 +784,38 @@ or hidden values, starting with
   are reachable with Tab in reading order and expose their destination
   (SEC-012).
 
-## 14. Verification
+## 14. Responsiveness
+
+The requirements below have **Milestone** commitment and apply to milestones
+that list them, except PERF-005, which is **Planned**. Figures are taken with
+the tools of the [performance baseline](architecture/performance-baseline.md).
+
+- **PERF-001:** A change that touches only the view state, such as a pan, a
+  zoom, or a resize of the layout, shall not evaluate any row of the document.
+- **PERF-002:** Rejecting a direct-manipulation candidate that cannot apply,
+  such as an anchor that cannot hold a position during a base drag, shall not
+  evaluate the document.
+- **PERF-003:** An optimization of evaluation, serialization, or rendering
+  shall be observationally equivalent to the path it replaces: the same
+  values, diagnostics, element identities, positions, canonical bytes, and
+  drawing. Equivalence shall be checked under TEST-003, by a differential test
+  against the replaced path or by a versioned reference snapshot of results,
+  on the test documents, the shipped examples, and the benchmark graphs.
+- **PERF-004:** During a continuous gesture or a playback, the document shall
+  not be serialized and stored on every frame. It shall be stored when the
+  gesture or playback ends, when the page is hidden, and at least once per
+  autosave interval, which bounds what a crash or reload can lose.
+- **PERF-005:** On the reference environment of the active milestone, the
+  following should hold:
+  - a drag move or a slider frame, evaluation and render together, at most
+    16 ms;
+  - a re-evaluation after a keystroke at 1,000 rows, at most 50 ms;
+  - load and autosave, at most 100 ms.
+- **PERF-006:** A change made for performance shall record figures before and
+  after, taken by the same versioned tools on the same environment and build,
+  with the revision, the environment, and the graphs measured.
+
+## 15. Verification
 
 - **TEST-001:** One canonical command shall type-check, lint, test, and build.
 - **TEST-002:** It shall pass without hidden expected failures.
@@ -817,7 +848,7 @@ only to milestones that deliver a public application:
   post-deployment smoke test shall report failure and retain the revision and
   evidence required to restore the last successful deployment.
 
-## 15. Initial milestones
+## 16. Initial milestones
 
 - [Language and Document Foundation](requirements/milestones/language-foundation.md)
   is an engineering milestone.
@@ -845,7 +876,7 @@ deferred without a delivery commitment. Parametric animation and specialized
 algebras receive separate approved milestone requirements when they enter active
 design.
 
-## 16. Lessons from MultiVector Studio
+## 17. Lessons from MultiVector Studio
 
 Studio validated algebra-bound evaluation factories, adapter registries,
 positioned vectors, list broadcasting, scalar controls, direct manipulation,
@@ -857,7 +888,7 @@ mixed value models, algebra-identifier branches in shared panels, duplicated
 list rendering, repeated presentation-layer parsing, and documents coupled to a
 server or backend implementation.
 
-## 17. Documentation structure and evolution
+## 18. Documentation structure and evolution
 
 Requirements state what GAMUT guarantees. Specifications define precise
 normative behavior. Architecture documents explain implementation boundaries.
@@ -905,7 +936,7 @@ architecture, development and deployment guides, and tutorials.
 They shall be created when their subject enters active design, not as empty
 stubs.
 
-## 18. Future design topics
+## 19. Future design topics
 
 Visual LaTeX editing, sampled parametric functions, nested and filtered lists,
 complex inverse editing, dynamic or per-element appearance, expression-driven

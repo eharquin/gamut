@@ -19,9 +19,13 @@ The targets of #367 are used as thresholds:
 | Re-evaluation after a keystroke at 1,000 rows | 50 ms |
 | Load and autosave | 100 ms |
 
-These targets are measurement thresholds, not requirements: no requirement
-identifier is allocated to them. Making them normative would need a prefix in
-the [requirement prefix registry](../requirements/requirement-prefix-registry.md).
+These targets were first measurement thresholds. They are now PERF-005 of
+the [design requirements](../design-requirements.md), with **Planned**
+commitment. The structural guarantees PERF-001 to PERF-004 and PERF-006, and
+the numeric criteria of the
+[Performance and Corrections milestone](../requirements/milestones/performance-and-corrections.md),
+are what release 0.5.0 claims
+([#397](https://github.com/eharquin/gamut/issues/397)).
 
 ## 2. Method
 
