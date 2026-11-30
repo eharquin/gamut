@@ -8,13 +8,16 @@
 //   npm run build && npx vite preview --port 4173 --strictPort &
 //   node bench/browser/measure.mjs --url http://localhost:4173/gamut/ [--browser /path/to/chromium]
 //     [--graphs name,name] [--seconds 3] [--dir bench/graphs] [--set n=30;t=0.5] [--json out.json]
-//     [--profile directory] [--gesture graph=drag:row,graph=slider:row]
+//     [--profile directory] [--gesture graph=drag:row,graph=slider:row,graph=pan,graph=zoom,graph=anchor:row]
 //
 // A gesture lasts at least --seconds, and until it has made 30 changes, the
 // window the monitor averages over (at most 60 s). A drag sends a pointer
 // move every 16.7 ms, as a 60 Hz mouse does; a slider plays its animation; a
 // keystroke gesture retypes the first coefficient of its row, one character
-// per painted frame.
+// per painted frame. A pan drags the canvas background, a zoom turns the
+// wheel in and out, and an anchor gesture sweeps the base of a vector across
+// the canvas (#382); these three last --seconds, since they need not change
+// the document.
 //
 // --profile writes a CPU profile of each gesture (<graph>.cpuprofile), to open
 // in the browser's DevTools; build with `npx vite build --minify false` first
@@ -290,6 +293,98 @@ async function drag(page, row, seconds) {
   return { from, to, recorded, moves }
 }
 
+/**
+ * A point of the canvas where a press reaches its background, not an object,
+ * in CSS pixels, with the canvas box; null if the canvas is hidden.
+ */
+async function canvasBackground(page) {
+  return page.evaluate(`(() => {
+    const canvas = document.querySelector('[role="img"][aria-label^="Two-dimensional"]')
+    if (!canvas) return null
+    const box = canvas.getBoundingClientRect()
+    for (let row = 1; row < 16; row += 1) for (let column = 1; column < 16; column += 1) {
+      const x = box.left + (box.width * column) / 16
+      const y = box.top + (box.height * row) / 16
+      const hit = document.elementFromPoint(x, y)
+      if (hit && canvas.contains(hit) && !hit.closest('[role="button"], button')) {
+        return { x, y, left: box.left, top: box.top, width: box.width, height: box.height }
+      }
+    }
+    return null
+  })()`)
+}
+
+/**
+ * Pans the viewport by dragging its background around a circle at 60 moves
+ * per second, or zooms it with the wheel, in and out in turn, at 60 events per
+ * second (#382). Neither changes the document's items, so these gestures
+ * last --seconds instead of counting autosave writes, which #387 removes from
+ * gestures.
+ */
+async function navigate(page, kind, seconds) {
+  const point = await canvasBackground(page)
+  if (!point) throw new Error('No canvas background that a press reaches')
+  const mouse = (type, x, y, buttons, extra = {}) => page.send('Input.dispatchMouseEvent', {
+    type, x, y, button: type === 'mouseWheel' ? 'none' : 'left', buttons, clickCount: type === 'mousePressed' || type === 'mouseReleased' ? 1 : 0, pointerType: 'mouse', ...extra,
+  })
+  await mouse('mouseMoved', point.x, point.y, 0)
+  if (kind === 'pan') await mouse('mousePressed', point.x, point.y, 1)
+  const from = await now(page)
+  const started = Date.now()
+  let moves = 0
+  while (Date.now() - started < seconds * 1000) {
+    const sent = Date.now()
+    if (kind === 'pan') {
+      const angle = (moves / 60) * 2 * Math.PI
+      await mouse('mouseMoved', point.x + 60 * Math.sin(angle), point.y + 60 * (1 - Math.cos(angle)), 1)
+    } else {
+      // Ten steps in, then ten out, so that the view stays near its start.
+      await mouse('mouseWheel', point.x, point.y, 0, { deltaX: 0, deltaY: Math.floor(moves / 10) % 2 === 0 ? -40 : 40 })
+    }
+    moves += 1
+    await sleep(Math.max(0, 1000 / 60 - (Date.now() - sent)))
+  }
+  const to = await now(page)
+  await sleep(MONITOR_REFRESH_WAIT_MS)
+  const recorded = await record(page, from, to)
+  if (kind === 'pan') await mouse('mouseReleased', point.x, point.y, 0)
+  return { from, to, recorded, moves }
+}
+
+/**
+ * Drags the base of a vector back and forth across the canvas at 60 moves per
+ * second, so that it comes near many anchor candidates (#382, #389), and
+ * reads the page before the release.
+ */
+async function sweepAnchor(page, row, seconds) {
+  const handle = await pressPoint(page, [`[aria-label="Move base of ${row}"]`])
+  if (!handle) throw new Error(`No base handle for “${row}” that a press reaches`)
+  const canvas = await canvasBackground(page)
+  if (!canvas) throw new Error('No canvas to sweep across')
+  const mouse = (type, x, y, buttons) => page.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1, pointerType: 'mouse' })
+  await mouse('mouseMoved', handle.x, handle.y, 0)
+  await mouse('mousePressed', handle.x, handle.y, 1)
+  const from = await now(page)
+  const started = Date.now()
+  let moves = 0
+  // Across the middle 80 % of the canvas, there and back every four seconds.
+  while (Date.now() - started < seconds * 1000) {
+    const sent = Date.now()
+    const phase = (moves % 240) / 240
+    const across = phase < 0.5 ? phase * 2 : 2 - phase * 2
+    await mouse('mouseMoved', canvas.left + canvas.width * (0.1 + 0.8 * across), canvas.top + canvas.height * (0.3 + 0.4 * across), 1)
+    moves += 1
+    await sleep(Math.max(0, 1000 / 60 - (Date.now() - sent)))
+  }
+  const to = await now(page)
+  await sleep(MONITOR_REFRESH_WAIT_MS)
+  const recorded = await record(page, from, to)
+  // Released where it started, so that it links to nothing new.
+  await mouse('mouseMoved', handle.x, handle.y, 1)
+  await mouse('mouseReleased', handle.x, handle.y, 0)
+  return { from, to, recorded, moves }
+}
+
 /** Plays a slider's animation, reading the page before pausing it. */
 async function play(page, row, seconds) {
   const clicked = await page.evaluate(`(() => {
@@ -419,6 +514,8 @@ async function main() {
       if (gesture.kind === 'drag') measured = await drag(page, gesture.row, settings.seconds)
       else if (gesture.kind === 'slider') measured = await play(page, gesture.row, settings.seconds)
       else if (gesture.kind === 'keystroke') measured = await type(page, gesture.row, settings.seconds)
+      else if (gesture.kind === 'pan' || gesture.kind === 'zoom') measured = await navigate(page, gesture.kind, settings.seconds)
+      else if (gesture.kind === 'anchor') measured = await sweepAnchor(page, gesture.row, settings.seconds)
       else throw new Error(`Unknown gesture “${gesture.kind}” for ${file}`)
       if (navigations !== navigationsBefore) throw new Error(`The page navigated during the gesture on ${file}`)
       if (settings.profile) {
@@ -435,14 +532,14 @@ async function main() {
         heapRetainedBeforeMegabytes: heapBefore, heapRetainedAfterMegabytes: heapAfter,
       }
       results.push(result)
-      console.log(`${gesture.kind} ${result.gesture.row}: ${result.seconds} s, ${result.changes} changes, ${result.fps} fps, frame p50 ${result.frameP50} / p95 ${result.frameP95} / max ${result.frameMax} ms, evaluate ${result.monitorEvaluate ?? '–'}, render ${result.monitorRender ?? '–'}, ${result.longFrames} long frames (mean ${result.longFrameMean ?? '–'} ms), heap up to ${result.heapMaxMegabytes} MB, at least ${result.allocatedMegabytesPerSecond} MB/s allocated, retained ${heapBefore} → ${heapAfter} MB after GC`)
+      console.log(`${gesture.kind}${result.gesture.row ? ` ${result.gesture.row}` : ""}: ${result.seconds} s, ${result.changes} changes, ${result.fps} fps, frame p50 ${result.frameP50} / p95 ${result.frameP95} / max ${result.frameMax} ms, evaluate ${result.monitorEvaluate ?? '–'}, render ${result.monitorRender ?? '–'}, ${result.longFrames} long frames (mean ${result.longFrameMean ?? '–'} ms), heap up to ${result.heapMaxMegabytes} MB, at least ${result.allocatedMegabytesPerSecond} MB/s allocated, retained ${heapBefore} → ${heapAfter} MB after GC`)
     }
     if (settings.json) writeFileSync(settings.json, `${JSON.stringify({ ...header, results }, null, 2)}\n`)
     console.log('\n| Graph | Gesture | Opened | Duration, changes | FPS | Frame p50 / p95 / max | Evaluate | Render | Long frames, mean | Autosave write | SVG nodes | Heap |')
     console.log('|---|---|---|---|---|---|---|---|---|---|---|---|')
     for (const r of results) {
       const extra = r.gesture.kind === 'keystroke' ? ` (keystroke to paint p50 ${r.gesture.latencyP50} ms, max ${r.gesture.latencyMax} ms)` : ''
-      console.log(`| ${r.graph.replace('.gamut.json', '')} | ${r.gesture.kind} ${r.gesture.row}${extra} | ${r.opened.readyMs} ms | ${r.seconds} s, ${r.changes} | ${r.fps} | ${r.frameP50} / ${r.frameP95} / ${r.frameMax} ms | ${r.monitorEvaluate ?? '–'} | ${r.monitorRender ?? '–'} | ${r.longFrames}, ${r.longFrameMean ?? '–'} ms | ${r.autosaveWriteMean ?? '–'} ms, ${r.autosaveBytes ?? '–'} B | ${r.svgNodes} | ${r.heapMegabytes} MB |`)
+      console.log(`| ${r.graph.replace('.gamut.json', '')} | ${r.gesture.kind}${r.gesture.row ? ` ${r.gesture.row}` : ""}${extra} | ${r.opened.readyMs} ms | ${r.seconds} s, ${r.changes} | ${r.fps} | ${r.frameP50} / ${r.frameP95} / ${r.frameMax} ms | ${r.monitorEvaluate ?? '–'} | ${r.monitorRender ?? '–'} | ${r.longFrames}, ${r.longFrameMean ?? '–'} ms | ${r.autosaveWriteMean ?? '–'} ms, ${r.autosaveBytes ?? '–'} B | ${r.svgNodes} | ${r.heapMegabytes} MB |`)
     }
   } finally {
     page.close()
