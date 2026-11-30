@@ -83,7 +83,26 @@ export function pga2Residue(
   return classifyPga2(value, policy).ignored
 }
 
+/**
+ * Classifications under the standard policy, by value (#390): owned values are
+ * frozen, so the panel's residue reuses what interpretation computed instead
+ * of classifying every element a second time.
+ */
+const standardClassifications = new WeakMap<OwnedMultivector, Readonly<{ entity: Pga2Entity; ignored: readonly boolean[] }>>()
+
 function classifyPga2(
+  value: OwnedMultivector,
+  policy: Pga2ClassificationPolicy,
+): Readonly<{ entity: Pga2Entity; ignored: readonly boolean[] }> {
+  if (policy !== STANDARD_PGA2_CLASSIFICATION_POLICY) return computeClassifyPga2(value, policy)
+  const cached = standardClassifications.get(value)
+  if (cached) return cached
+  const classification = computeClassifyPga2(value, policy)
+  standardClassifications.set(value, classification)
+  return classification
+}
+
+function computeClassifyPga2(
   value: OwnedMultivector,
   policy: Pga2ClassificationPolicy,
 ): Readonly<{ entity: Pga2Entity; ignored: readonly boolean[] }> {

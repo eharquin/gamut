@@ -563,6 +563,12 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     expressionDoc.view.viewport.kind === 'two-dimensional'
   // Without a canvas there is nothing to give the room to, so the panel stays open.
   const panelHidden = panelCollapsed && visualizerActive
+  // A collapsed panel shows no values, so its rows format none (#390).
+  const documentDisplay = expressionDoc.view.display
+  const rowDisplay = useMemo(
+    () => panelHidden ? { ...documentDisplay, valuesVisible: false } : documentDisplay,
+    [panelHidden, documentDisplay],
+  )
   /**
    * The NoViz calculator (#55): the document has no visualizer, so nothing is
    * drawn, positions are off, and the panel takes the whole width. Any
@@ -1820,7 +1826,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 appearanceSources={appearanceSources.get(entry.item.id) ?? DEFAULT_APPEARANCE_SOURCES}
                 engine={engine}
                 interpretation={interpretation}
-                display={expressionDoc.view.display}
+                display={rowDisplay}
                 noViz={noViz}
                 draggableAvailable={!noViz && entry.evaluation?.status === 'valid' &&
                   entry.evaluation.valueType === 'single' && entry.evaluation.primitive !== null &&

@@ -35,6 +35,10 @@ const NORMALIZATION_TEXT = { off: 'off', natural: 'auto', euclidean: 'norm', ide
 const NORM_NAME = { euclidean: 'the Euclidean norm', ideal: 'the ideal norm' } as const
 
 /** The element registries and popover anchors that rows share with the panel. */
+
+/** A value longer than this gets its full-text title on hover only (#390). */
+const VALUE_TITLE_INLINE_LIMIT = 200
+
 export type ExpressionRowRefs = Readonly<{
   /** Each row's article, for reordering and focus restoration. */
   expressionRowRefs: RefObject<Map<string, HTMLElement>>
@@ -293,12 +297,20 @@ export function ExpressionRow({
   )
   // With residue hidden, the display omits what the classification ignored (#68).
   const residue = display.showApproximatedResidue ? null : interpretation.residue
-  const displayedValue = evaluation?.status === 'valid'
+  // Only a value shown is formatted (#390): a hidden value, or a collapsed
+  // panel, which hides values too, formats nothing.
+  const displayedValue = evaluation?.status === 'valid' && display.valuesVisible
     ? formatDisplayValue(evaluation.value, display.decimalPlaces, residue)
     : ''
-  // A value cut short at the end of its line shows in full on hover.
+  // A value cut short at the end of its line shows in full on hover. A long
+  // one, such as a list of hundreds of points, gets its title on hover only,
+  // not on every frame of a drag (#390).
+  const inlineTitle = displayedValue.length <= VALUE_TITLE_INLINE_LIMIT
   const valueOutput = evaluation?.status === 'valid' && (display.valuesVisible ? (
-    <output title={displayedValue}>{displayedValue}</output>
+    <output
+      title={inlineTitle ? displayedValue : undefined}
+      onPointerEnter={inlineTitle ? undefined : (event) => { event.currentTarget.title = displayedValue }}
+    >{displayedValue}</output>
   ) : (
     // A hidden value is announced as hidden, never read out (#191).
     <span className="visually-hidden">Value hidden</span>
