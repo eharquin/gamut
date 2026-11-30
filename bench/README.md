@@ -46,3 +46,34 @@ Options: `--browser <chromium>` (default `/opt/helium/helium`, or
 `--set "n=30"` for other graphs, and `--profile <directory>` for CPU profiles,
 after `npx vite build --minify false`. Each run uses a new browser profile and
 deletes it.
+
+## Reference snapshot of results
+
+An optimization must not change what GAMUT computes (PERF-003, #396).
+`bench/snapshots/` records the evaluation results of every shipped example
+at rest, and of every bench graph at rest and at the last frame of its
+gesture.
+
+**What each row records:**
+- its status and diagnostics;
+- its value's coefficients, to 12 significant digits;
+- its interpretation and drawn primitive;
+- its list element identities, as digests;
+- its positions.
+
+**How lists and states are recorded:**
+- A list of more than 256 elements is recorded as a summary: the digest of
+  every identity, the count of each kind, the sums and sums of squares of
+  every coefficient and position, and a sample of 64 elements in full.
+- The gesture state records only the rows that differ from the state at rest.
+
+`bench/evaluationSnapshot.test.ts` compares the current results with the
+snapshot, and runs with `npm run test`. Numbers may differ by 1e-9, relative
+to the larger magnitude, which absorbs a product computed in another order.
+
+```sh
+npm run bench:snapshots   # only when a change is meant to alter results
+```
+
+Review every difference in the pull request before committing the
+regenerated files.

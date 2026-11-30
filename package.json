@@ -17,7 +17,8 @@
     "preview": "vite preview",
     "examples:regenerate": "node scripts/regenerate-examples.mjs",
     "bench": "vitest bench --run",
-    "bench:graphs": "node bench/generate-graphs.mjs"
+    "bench:graphs": "node bench/generate-graphs.mjs",
+    "bench:snapshots": "node bench/generate-snapshots.mjs"
   },
   "dependencies": {
     "ganja.js": "^1.0.204",
