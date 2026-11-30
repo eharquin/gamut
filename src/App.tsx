@@ -104,6 +104,7 @@ import { useManipulation } from './hooks/useManipulation'
 import { useLibrarySession } from './hooks/useLibrarySession'
 import { useHistoryFocus } from './hooks/useHistoryFocus'
 import { useAutosave } from './hooks/useAutosave'
+import { MAX_REFERENCE_HEIGHT, MIN_PANEL_WIDTH, MIN_REFERENCE_HEIGHT, usePanelResize } from './hooks/usePanelResize'
 import { useFolderClipboard } from './hooks/useFolderClipboard'
 import { restoreActiveDocument } from './application/restoreActiveDocument'
 import { declaredName } from './language/declaredName'
@@ -143,9 +144,6 @@ function standardVisualizerId(algebra: ExpressionDocument['algebra']): string | 
   const resolution = algebraRegistry.resolve(algebra)
   return resolution.status === 'resolved' ? resolution.definition.standardVisualizerId : null
 }
-const MIN_PANEL_WIDTH = 240
-/** Keeps the `.panel-resize` separator reachable at any panel width. */
-const PANEL_RESIZE_WIDTH = 6
 
 const defaultViewport: Viewport2d = {
   width: 640,
@@ -194,28 +192,6 @@ function persistPanelCollapsed(collapsed: boolean): void {
   }
 }
 
-/**
- * Share of the expression panel's height that the open expression reference
- * takes, a local view preference kept like the viewport lock (#259).
- */
-const REFERENCE_HEIGHT_STORAGE_KEY = 'gamut.expressionReferenceHeight'
-const DEFAULT_REFERENCE_HEIGHT = 0.58
-const MIN_REFERENCE_HEIGHT = 0.25
-const MAX_REFERENCE_HEIGHT = 0.85
-const REFERENCE_HEIGHT_STEP = 0.05
-
-function clampedReferenceHeight(height: number): number {
-  return Math.round(Math.min(MAX_REFERENCE_HEIGHT, Math.max(MIN_REFERENCE_HEIGHT, height)) * 100) / 100
-}
-
-function restoredReferenceHeight(): number {
-  try {
-    const stored = Number(window.localStorage.getItem(REFERENCE_HEIGHT_STORAGE_KEY) ?? Number.NaN)
-    return Number.isFinite(stored) ? clampedReferenceHeight(stored) : DEFAULT_REFERENCE_HEIGHT
-  } catch {
-    return DEFAULT_REFERENCE_HEIGHT
-  }
-}
 
 /** Per-browser preference: how the rows of the expression panel are drawn. */
 const PANEL_STYLE_STORAGE_KEY = 'gamut.panelStyle'
@@ -256,13 +232,6 @@ function persistPerformanceMonitor(shown: boolean): void {
   }
 }
 
-function persistReferenceHeight(height: number): void {
-  try {
-    window.localStorage.setItem(REFERENCE_HEIGHT_STORAGE_KEY, String(height))
-  } catch {
-    // The height still applies for this session when browser storage is unavailable.
-  }
-}
 
 type SharedDocument = ReturnType<typeof fromCanonicalDocument>
 
@@ -416,9 +385,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const algebraInfoButtonRef = useRef<HTMLButtonElement>(null)
   const expressionReferenceButtonRef = useRef<HTMLButtonElement>(null)
-  const resizeDrag = useRef<Readonly<{ startX: number; startWidth: number }> | null>(
-    null,
-  )
   const expressionRowRefs = useRef(new Map<string, HTMLElement>())
   const appearanceAnchorRef = useRef<HTMLButtonElement | null>(null)
   const viewportSvgRef = useRef<SVGSVGElement>(null)
@@ -430,12 +396,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     (event, itemId, kind) => manipulation.beginManipulation(event, itemId, kind),
     (event, itemId, kind, current) => manipulation.manipulateWithKeyboard(event, itemId, kind, current),
   )
-  const [panelWidth, setPanelWidth] = useState(340)
   const [workspaceWidth, setWorkspaceWidth] = useState(0)
-  const maximumPanelWidth = Math.max(
-    MIN_PANEL_WIDTH,
-    (workspaceWidth || window.innerWidth) - PANEL_RESIZE_WIDTH,
-  )
   const [viewportSize, setViewportSize] = useState({
     width: defaultViewport.width,
     height: defaultViewport.height,
@@ -491,6 +452,16 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const collapsePanelButtonRef = useRef<HTMLButtonElement | null>(null)
   const expandPanelButtonRef = useRef<HTMLButtonElement | null>(null)
   const expressionPanelRef = useRef<HTMLElement | null>(null)
+  const {
+    panelWidth,
+    maximumPanelWidth,
+    beginPanelResize,
+    resizePanelWithKeyboard,
+    squareCanvas,
+    referenceHeight,
+    resizeReferenceWithKeyboard,
+    beginReferenceResize,
+  } = usePanelResize({ workspaceRef, expressionPanelRef, workspaceWidth, temporary, ephemeral })
   /** The button that receives focus after the user collapses or expands the panel. */
   const panelToggleFocus = useRef<'collapse' | 'expand' | null>(null)
   const [shareResult, setShareResult] = useState<{ content: string; label: string; message: string } | null>(null)
@@ -531,7 +502,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   )
   const [infoDialog, setInfoDialog] = useState<'algebra' | null>(null)
   const [referenceOpen, setReferenceOpen] = useState(false)
-  const [referenceHeight, setReferenceHeight] = useState(() => temporary ? DEFAULT_REFERENCE_HEIGHT : restoredReferenceHeight())
   // A temporary session reads no browser storage and writes none.
   const [panelStyle, setPanelStyle] = useState<PanelStyle>(() => temporary ? 'lines' : restoredPanelStyle())
   const changePanelStyle = (style: PanelStyle) => {
@@ -962,72 +932,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     viewportCreatedItemIds,
   })
 
-  useEffect(() => {
-    const resize = (clientX: number) => {
-      const drag = resizeDrag.current
-      if (!drag) return
-      const maximum = Math.max(
-        MIN_PANEL_WIDTH,
-        (workspaceRef.current?.getBoundingClientRect().width ??
-          window.innerWidth) - PANEL_RESIZE_WIDTH,
-      )
-      setPanelWidth(
-        Math.max(
-          MIN_PANEL_WIDTH,
-          Math.min(maximum, drag.startWidth + clientX - drag.startX),
-        ),
-      )
-    }
-    const handlePointerMove = (event: PointerEvent) => resize(event.clientX)
-    const handlePointerUp = () => {
-      resizeDrag.current = null
-      document.body.classList.remove('resizing-panel')
-    }
-
-    window.addEventListener('pointermove', handlePointerMove)
-    window.addEventListener('pointerup', handlePointerUp)
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove)
-      window.removeEventListener('pointerup', handlePointerUp)
-      document.body.classList.remove('resizing-panel')
-    }
-  }, [])
-
-  const beginPanelResize = (event: ReactPointerEvent<HTMLDivElement>) => {
-    resizeDrag.current = {
-      startX: event.clientX,
-      startWidth: panelWidth,
-    }
-    document.body.classList.add('resizing-panel')
-    event.currentTarget.setPointerCapture?.(event.pointerId)
-    event.preventDefault()
-  }
-
-  const resizePanelWithKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
-    let next = panelWidth
-    if (event.key === 'ArrowLeft') next -= 16
-    else if (event.key === 'ArrowRight') next += 16
-    else if (event.key === 'Home') next = MIN_PANEL_WIDTH
-    else if (event.key === 'End') next = maximumPanelWidth
-    else return
-
-    event.preventDefault()
-    setPanelWidth(Math.max(MIN_PANEL_WIDTH, Math.min(maximumPanelWidth, next)))
-  }
-
-  /**
-   * Widens the expression panel until the remaining canvas is as wide as it is
-   * tall. The panel cap does not apply: squaring needs the exact width the
-   * workspace geometry demands.
-   */
-  const squareCanvas = () => {
-    const workspace = workspaceRef.current?.getBoundingClientRect()
-    if (!workspace || workspace.width <= 0) return
-    const available = workspace.width - PANEL_RESIZE_WIDTH
-    setPanelWidth(
-      Math.max(MIN_PANEL_WIDTH, Math.min(available, available - workspace.height)),
-    )
-  }
 
   const insertExpression = (
     anchorId?: string,
@@ -1162,45 +1066,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     expressionReferenceButtonRef.current?.focus()
   }
 
-  const changeReferenceHeight = (height: number) => {
-    const next = clampedReferenceHeight(height)
-    setReferenceHeight(next)
-    if (!ephemeral) persistReferenceHeight(next)
-  }
-
-  const resizeReferenceWithKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
-    event.preventDefault()
-    changeReferenceHeight(referenceHeight + (event.key === 'ArrowUp' ? REFERENCE_HEIGHT_STEP : -REFERENCE_HEIGHT_STEP))
-  }
-
-  /** Dragging the handle shares the panel height between the list and the reference. */
-  const beginReferenceResize = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const panel = expressionPanelRef.current
-    if (!panel || event.button !== 0) return
-    event.preventDefault()
-    const handle = event.currentTarget
-    handle.setPointerCapture?.(event.pointerId)
-    const band = panel.querySelector<HTMLElement>('.expression-panel-footer')?.offsetHeight ?? 0
-    const heightAt = (clientY: number) => {
-      const box = panel.getBoundingClientRect()
-      return box.height > 0 ? (box.bottom - band - clientY) / box.height : referenceHeight
-    }
-    let latest = referenceHeight
-    const move = (moveEvent: PointerEvent) => {
-      latest = clampedReferenceHeight(heightAt(moveEvent.clientY))
-      setReferenceHeight(latest)
-    }
-    const end = () => {
-      handle.removeEventListener('pointermove', move)
-      handle.removeEventListener('pointerup', end)
-      handle.removeEventListener('pointercancel', end)
-      if (!ephemeral) persistReferenceHeight(latest)
-    }
-    handle.addEventListener('pointermove', move)
-    handle.addEventListener('pointerup', end)
-    handle.addEventListener('pointercancel', end)
-  }
 
   /**
    * Opens a chosen or dropped document file: size limit, parsing, migration,
