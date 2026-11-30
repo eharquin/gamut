@@ -856,13 +856,32 @@ export function validateCanonicalDocument(value: unknown): CanonicalDocument {
   }
 }
 
-function compareCodePoints(left: string, right: string): number {
+function compareCodePointArrays(left: string, right: string): number {
   const leftPoints = Array.from(left, (value) => value.codePointAt(0) as number)
   const rightPoints = Array.from(right, (value) => value.codePointAt(0) as number)
   for (let index = 0; index < Math.min(leftPoints.length, rightPoints.length); index += 1) {
     if (leftPoints[index] !== rightPoints[index]) return leftPoints[index] - rightPoints[index]
   }
   return leftPoints.length - rightPoints.length
+}
+
+const isSurrogate = (unit: number): boolean => unit >= 0xd800 && unit <= 0xdfff
+
+/**
+ * Orders keys by Unicode code point, as the canonical format requires (#385).
+ * Code-unit order is the same up to the first differing unit unless that unit
+ * is half of a surrogate pair; only then are the code points compared.
+ */
+export function compareCodePoints(left: string, right: string): number {
+  const length = Math.min(left.length, right.length)
+  for (let index = 0; index < length; index += 1) {
+    const leftUnit = left.charCodeAt(index)
+    const rightUnit = right.charCodeAt(index)
+    if (leftUnit === rightUnit) continue
+    if (isSurrogate(leftUnit) || isSurrogate(rightUnit)) return compareCodePointArrays(left, right)
+    return leftUnit - rightUnit
+  }
+  return left.length - right.length
 }
 
 export function serializeCanonicalDocument(document: CanonicalDocument): string {

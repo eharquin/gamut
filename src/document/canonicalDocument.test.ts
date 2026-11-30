@@ -3,6 +3,7 @@ import { executeDocumentCommand } from './documentCommands'
 import { expressionDocument } from './expressionDocument'
 import { migrateSourceToVersion2 } from '../language/migrateLanguage'
 import {
+  compareCodePoints,
   fromCanonicalDocument,
   parseCanonicalDocument,
   parseCanonicalDocumentBytes,
@@ -688,6 +689,37 @@ describe('canonical document format version 7', () => {
     }
     for (const style of ['orange-7', 'teal-0', 'violet-4']) {
       expect(errorCode(() => serializeCanonicalDocument({ ...current, appearance: { v: { ...current.appearance.v, style } } }))).toBe('DOCUMENT_STYLE')
+    }
+  })
+})
+
+describe('the key order of canonical JSON (#385)', () => {
+  // The reference: code points compared one by one, as the format defines.
+  const byCodePoints = (left: string, right: string): number => {
+    const a = Array.from(left, (value) => value.codePointAt(0) as number)
+    const b = Array.from(right, (value) => value.codePointAt(0) as number)
+    for (let index = 0; index < Math.min(a.length, b.length); index += 1) if (a[index] !== b[index]) return a[index] - b[index]
+    return a.length - b.length
+  }
+  const sign = (value: number) => Math.sign(value)
+
+  it('orders by code point, where code-unit order would put an astral character first', () => {
+    // U+E000 is below U+10000 as a code point, above its surrogate pair as code units.
+    expect(compareCodePoints('', '\u{10000}')).toBeLessThan(0)
+    expect(['\u{10000}', '', 'b', 'a', 'ab', '', 'a\u{1F600}', 'a￿'].sort(compareCodePoints))
+      .toEqual(['', 'a', 'ab', 'a￿', 'a\u{1F600}', 'b', '', '\u{10000}'])
+  })
+
+  it('agrees with the code-point reference on random strings, surrogates and lone halves included', () => {
+    const units = [0x41, 0x61, 0x7a, 0xe9, 0x4e2d, 0xd800, 0xdbff, 0xdc00, 0xdfff, 0xe000, 0xfffd, 0xffff]
+    let state = 385
+    const next = () => (state = (state * 1103515245 + 12345) % 2147483648)
+    const randomString = () => String.fromCharCode(...Array.from({ length: next() % 6 }, () => units[next() % units.length]))
+    for (let trial = 0; trial < 5000; trial += 1) {
+      const left = randomString()
+      const right = randomString()
+      expect(sign(compareCodePoints(left, right)), `${JSON.stringify(left)} vs ${JSON.stringify(right)}`)
+        .toBe(sign(byCodePoints(left, right)))
     }
   })
 })
