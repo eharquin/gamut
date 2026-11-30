@@ -105,7 +105,26 @@ export function vga2Residue(
   return classifyVga2(value, policy).ignored
 }
 
+/**
+ * Classifications under the standard policy, by value (#390): owned values are
+ * frozen, so the panel's residue reuses what interpretation computed instead
+ * of classifying every element a second time.
+ */
+const standardClassifications = new WeakMap<OwnedMultivector, Readonly<{ entity: StandardVga2Entity; ignored: readonly boolean[] }>>()
+
 function classifyVga2(
+  value: OwnedMultivector,
+  policy: ClassificationPolicy,
+): Readonly<{ entity: StandardVga2Entity; ignored: readonly boolean[] }> {
+  if (policy !== STANDARD_VGA2_CLASSIFICATION_POLICY) return computeClassifyVga2(value, policy)
+  const cached = standardClassifications.get(value)
+  if (cached) return cached
+  const classification = computeClassifyVga2(value, policy)
+  standardClassifications.set(value, classification)
+  return classification
+}
+
+function computeClassifyVga2(
   value: OwnedMultivector,
   policy: ClassificationPolicy,
 ): Readonly<{ entity: StandardVga2Entity; ignored: readonly boolean[] }> {
