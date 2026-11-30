@@ -17,6 +17,7 @@ import {
   scalarReciprocal,
   unitCoefficients,
 } from './engineSupport'
+import { createProductTable, INNER, OUTER, tableProduct, tableSum } from './productTable'
 
 /** Canonical PGA(2) basis: `e, e0, e1, e2, e01, e02, e12, e012`. */
 export const PGA_2D_BASIS = createAlgebraBasis([0, 1, 2])
@@ -37,14 +38,19 @@ function finiteOwned(coefficients: readonly number[]): OwnedMultivector {
   }
 }
 
-const toBackend = (value: OwnedMultivector): Backend => new Pga2(value.coefficients)
-const fromBackend = (value: Backend): OwnedMultivector =>
-  finiteOwned(Array.from(value as Iterable<number>))
+const toBackend = (value: readonly number[]): Backend => new Pga2(value)
+
+/**
+ * The PGA(2) product table, from ganja.js's own product of basis blades, so
+ * that the direct products follow its conventions exactly (#384).
+ */
+export const PGA_2D_PRODUCTS = createProductTable(PGA_2D_BASIS, (left, right) =>
+  Array.from(toBackend(unitCoefficients(PGA_2D_BASIS, left)).Mul(toBackend(unitCoefficients(PGA_2D_BASIS, right))) as Iterable<number>))
 
 const multiplyOwned = (left: OwnedMultivector, right: OwnedMultivector): OwnedMultivector =>
-  fromBackend(toBackend(left).Mul(toBackend(right)))
+  finiteOwned(tableProduct(PGA_2D_PRODUCTS, left.coefficients, right.coefficients))
 const addOwned = (left: OwnedMultivector, right: OwnedMultivector): OwnedMultivector =>
-  fromBackend(toBackend(left).Add(toBackend(right)))
+  finiteOwned(tableSum(left.coefficients, right.coefficients))
 const scaleOwned = (value: OwnedMultivector, factor: number): OwnedMultivector =>
   finiteOwned(value.coefficients.map((coefficient) => coefficient * factor))
 const grade = (value: OwnedMultivector, k: number): OwnedMultivector =>
@@ -52,26 +58,12 @@ const grade = (value: OwnedMultivector, k: number): OwnedMultivector =>
 
 /** `<A_r B_s>_(r+s)` summed over grades: the outer product under the degenerate metric. */
 function outerOwned(left: OwnedMultivector, right: OwnedMultivector): OwnedMultivector {
-  let result = finiteOwned(new Array(DIMENSION).fill(0))
-  for (let r = 0; r <= PGA_2D_BASIS.maxGrade; r += 1) {
-    for (let s = 0; s <= PGA_2D_BASIS.maxGrade - r; s += 1) {
-      const product = multiplyOwned(grade(left, r), grade(right, s))
-      result = addOwned(result, grade(product, r + s))
-    }
-  }
-  return result
+  return finiteOwned(tableProduct(PGA_2D_PRODUCTS, left.coefficients, right.coefficients, OUTER))
 }
 
 /** The symmetric grade-difference inner product `<A_r B_s>_|r-s|` (PGA convention section 4). */
 function innerOwned(left: OwnedMultivector, right: OwnedMultivector): OwnedMultivector {
-  let result = finiteOwned(new Array(DIMENSION).fill(0))
-  for (let r = 0; r <= PGA_2D_BASIS.maxGrade; r += 1) {
-    for (let s = 0; s <= PGA_2D_BASIS.maxGrade; s += 1) {
-      const product = multiplyOwned(grade(left, r), grade(right, s))
-      result = addOwned(result, grade(product, Math.abs(r - s)))
-    }
-  }
-  return result
+  return finiteOwned(tableProduct(PGA_2D_PRODUCTS, left.coefficients, right.coefficients, INNER))
 }
 
 /** The Hodge complement `J` of PGA convention section 5: `eJ ^ J(eJ) = e012`. */
@@ -205,9 +197,10 @@ const isScalarValue = (value: OwnedMultivector): boolean =>
   value.coefficients.slice(1).every((coefficient) => coefficient === 0)
 
 /**
- * Creates the ganja.js-backed PGA(2) adapter for `Cl(2, 0, 1)` under PGA
- * convention version 1. Every result is copied out of ganja.js before it
- * crosses this boundary; duality, the regressive product, norms, the
+ * Creates the PGA(2) engine for `Cl(2, 0, 1)` under PGA convention version 1.
+ * Products are computed directly on owned coefficients through the product
+ * table that ganja.js gives (#384), and ganja.js is the oracle the tests
+ * compare them with; duality, the regressive product, norms, the
  * exponential, and the motor logarithm and square root follow the
  * specification rather than the backend.
  */

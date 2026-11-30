@@ -26,17 +26,17 @@ export function ownedMultivector(
       `Expected ${basis.blades.length} coefficients for this basis, received ${coefficients.length}.`,
     )
   }
-  if (coefficients.some((coefficient) => !Number.isFinite(coefficient))) {
-    throw new RangeError('Multivector coefficients must be finite.')
+  // One pass that checks and copies, -0 written as 0 (#384).
+  const copy = new Array<number>(coefficients.length)
+  for (let index = 0; index < coefficients.length; index += 1) {
+    const coefficient = coefficients[index]
+    if (!Number.isFinite(coefficient)) throw new RangeError('Multivector coefficients must be finite.')
+    copy[index] = coefficient === 0 ? 0 : coefficient
   }
   return Object.freeze({
     kind: 'multivector' as const,
     basis,
-    coefficients: Object.freeze(
-      coefficients.map((coefficient) =>
-        Object.is(coefficient, -0) ? 0 : coefficient,
-      ),
-    ),
+    coefficients: Object.freeze(copy),
   })
 }
 

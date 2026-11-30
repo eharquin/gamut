@@ -1,4 +1,3 @@
-import Algebra from 'ganja.js'
 import { bladeIndex, createAlgebraBasis } from '../domain/algebraBasis'
 import { ownedMultivector, type OwnedMultivector } from '../domain/multivector'
 import {
@@ -6,6 +5,7 @@ import {
   type AlgebraEngine,
 } from './algebraEngine'
 import { pureScalar, scalarFunctionValue } from './engineSupport'
+import { tableSum } from './productTable'
 
 /** Canonical VGA(2) basis: `e, e1, e2, e12`. */
 export const VGA_2D_BASIS = createAlgebraBasis([1, 2])
@@ -26,27 +26,6 @@ function finiteOwned(coefficients: readonly number[]): OwnedMultivector {
   }
 }
 
-const Vga2 = Algebra({
-  p: 2,
-  q: 0,
-  r: 0,
-  baseType: Float64Array,
-})
-
-function toBackend(value: OwnedMultivector): InstanceType<typeof Vga2> {
-  return new Vga2(value.coefficients)
-}
-
-function fromBackend(
-  backendValue: InstanceType<typeof Vga2>,
-): OwnedMultivector {
-  return finiteOwned([
-    backendValue[0],
-    backendValue[1],
-    backendValue[2],
-    backendValue[3],
-  ])
-}
 
 function outerOwned(
   left: OwnedMultivector,
@@ -137,9 +116,9 @@ function normScalar(value: OwnedMultivector): number {
 }
 
 /**
- * Creates the ganja.js-backed VGA(2) adapter using signature `(2, 0, 0)`.
- *
- * Every result is copied out of ganja.js before it crosses this boundary.
+ * Creates the VGA(2) engine, signature `(2, 0, 0)`. Its products are computed
+ * directly on owned coefficients (#384); ganja.js is the oracle its tests
+ * compare them with (TEST-003).
  */
 export function createVga2Engine(): AlgebraEngine {
   const basis = VGA_2D_BASIS
@@ -178,19 +157,20 @@ export function createVga2Engine(): AlgebraEngine {
       ])
     },
     scalar(value) {
-      return fromBackend(new Vga2([value, 0, 0, 0]))
+      return finiteOwned([value, 0, 0, 0])
     },
     basisBlade(name) {
-      return fromBackend(new Vga2(unit(indexOf(name))))
+      return finiteOwned(unit(indexOf(name)))
     },
     pseudoscalar() {
       return finiteOwned([0, 0, 0, 1])
     },
+    // Computed directly on the coefficients (#384); ganja.js stays the test oracle.
     add(left, right) {
-      return fromBackend(toBackend(left).Add(toBackend(right)))
+      return finiteOwned(tableSum(left.coefficients, right.coefficients))
     },
     multiply(left, right) {
-      return fromBackend(toBackend(left).Mul(toBackend(right)))
+      return multiplyOwned(left, right)
     },
     outer(left, right) {
       return outerOwned(left, right)
@@ -209,7 +189,7 @@ export function createVga2Engine(): AlgebraEngine {
       return dualOwned(outerOwned(dualOwned(left), dualOwned(right)))
     },
     negate(value) {
-      return fromBackend(toBackend(value).Scale(-1))
+      return scaleOwned(value, -1)
     },
     reverse(value) {
       const [scalar, e1, e2, e12] = value.coefficients
