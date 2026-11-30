@@ -91,10 +91,23 @@ owns its tokenizer, parser, AST, dependency analysis, evaluator semantics,
 diagnostics, limits, source locations, and versioning. Python syntax and a
 bundled Python runtime are not part of the initial production design.
 
-[Ganja.js](https://enkimute.github.io/ganja.js/) is the initial implementation
-choice for the built-in VGA engine. It is integrated exclusively through the
+[Ganja.js](https://enkimute.github.io/ganja.js/) was the initial implementation
+choice for the built-in engines. It is integrated exclusively through the
 algebra-engine adapter governed by TECH-005, TECH-006, TECH-008, ARCH-001, and
 the algebra-definition contract.
+
+Since release 0.5.0 ([#384](https://github.com/eharquin/gamut/issues/384)), the
+engines no longer call ganja.js for each operation:
+- **Products.** They are computed directly on owned coefficients: the VGA(2)
+  geometric product is written out, and the PGA(2) products go through a table
+  of the products of basis blades.
+- **The table.** The PGA(2) engine builds it once, at load, from ganja.js's own
+  products, so the conventions stay those of the backend.
+- **Why.** The browser audit of #382 measured that going through ganja.js
+  objects and copying each result cost about a third of the evaluation of a
+  heavy graph.
+- **What ganja.js keeps.** It remains the oracle the engine tests compare every
+  product with, on random values, under TEST-003.
 
 GAMUT owns the public value and list representations, capability
 descriptors, diagnostics, serialization, numerical conventions, dependency

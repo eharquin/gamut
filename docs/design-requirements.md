@@ -117,8 +117,11 @@ LaTeX input: expressions are still written in the GAMUT language.
 - **TECH-007:** Runtime validation shall complement TypeScript's static type
   checking at external data boundaries.
 - **TECH-008:** The initial source language shall be the GAMUT-owned
-  expression language, and the initial built-in VGA implementation shall use
-  ganja.js behind the algebra-engine adapter boundary. Ganja.js values, APIs,
+  expression language. The built-in engines compute their products directly
+  on owned coefficients; ganja.js gives the PGA(2) product table, which the
+  PGA(2) engine builds once from its products of basis blades, and is the
+  oracle the engine tests compare every product with
+  ([#384](https://github.com/eharquin/gamut/issues/384)). Ganja.js values, APIs,
   generated code, serialization, conventions, and failure behavior shall not
   become part of the document format or GAMUT-owned domain contracts.
   The application shall invoke explicit adapter operations and shall not pass
