@@ -27,6 +27,7 @@ import { declaredName } from '../language/declaredName'
 import { directPositionAnchorReference } from '../language/directVectorEdit'
 import {
   anchorKey,
+  anchorPropertyAvailable,
   findAnchorCandidates,
   nearbyAnchors,
   rearmAnchors,
@@ -297,6 +298,12 @@ export function useManipulation(options: ManipulationOptions) {
             const key = `${manipulation.itemId}:${candidate.targetId}:${candidate.property}`
             const cached = anchorValidityCache.current.get(key)
             if (cached !== undefined) return cached
+            // A target that cannot offer the property is rejected without evaluating (#389).
+            const target = renderedPrimitives.find((entry) => entry.id === candidate.targetId)
+            if (!target || !anchorPropertyAvailable(evaluationContext.interpretation, target.entity, candidate.property)) {
+              anchorValidityCache.current.set(key, false)
+              return false
+            }
             const positionSource = `${candidate.targetName}.${candidate.property}`
             const proposed = {
               ...expressionDoc,
