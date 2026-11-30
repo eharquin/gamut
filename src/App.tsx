@@ -892,6 +892,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     theme,
     resolvedStyles,
     resolvedOrientation,
+    // A drag, a held key or a playing slider keeps a history transaction open (#387).
+    gestureActive: history.transaction !== null,
     documentDiagnostic,
     setDocumentDiagnostic,
   })

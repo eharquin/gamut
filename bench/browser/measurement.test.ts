@@ -13,7 +13,8 @@ import {
 const recorded = (overrides: Record<string, unknown> = {}) => ({
   frames: [0, 100, 200],
   longFrames: [{ start: 0, duration: 90, scripts: [] }, { start: 100, duration: 70, scripts: [] }],
-  writes: Array.from({ length: MONITOR_SAMPLES }, (_, index) => ({ at: index, duration: 1, bytes: 10 })),
+  updates: Array.from({ length: MONITOR_SAMPLES }, (_, index) => index),
+  writes: [{ at: 0, duration: 2, bytes: 10 }, { at: 15, duration: 4, bytes: 12 }],
   monitor: { Evaluate: '40.0 ms', Render: '60.0 ms' },
   svgNodes: 5,
   heap: 20,
@@ -35,8 +36,12 @@ describe('the browser protocol (#367)', () => {
 
   it('reports the monitor only when the gesture filled its window', () => {
     expect(summarize(recorded(), 3_000)).toMatchObject({ changes: 30, monitorEvaluate: '40.0 ms', monitorRender: '60.0 ms' })
-    const short = summarize(recorded({ writes: [{ at: 0, duration: 1, bytes: 10 }] }), 3_000)
+    const short = summarize(recorded({ updates: [0] }), 3_000)
     expect(short).toMatchObject({ changes: 1, monitorEvaluate: null, monitorRender: null })
+  })
+
+  it('counts painted updates as changes, and autosave writes apart (#387)', () => {
+    expect(summarize(recorded(), 3_000)).toMatchObject({ changes: 30, autosaveWrites: 2, autosaveWriteMean: 3, autosaveBytes: 12 })
   })
 
   it('gives rates per second of the gesture itself', () => {

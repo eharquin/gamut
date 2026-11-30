@@ -38,7 +38,10 @@ node bench/browser/measure.mjs --url http://localhost:4173/gamut/
 ```
 
 Each gesture lasts at least `--seconds` (3 by default) and until it has made
-30 changes, the window the performance monitor averages over.
+30 changes, the window the performance monitor averages over. A change is a
+painted update of the page, counted from its DOM mutations at most once per
+frame. Autosave writes are reported apart: since #387 a gesture writes the
+document only every 500 ms and when it ends.
 
 **Gestures that last `--seconds` instead** (#382), since a view change need
 not write the document:

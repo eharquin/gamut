@@ -266,6 +266,14 @@ Repeated keyboard changes to the same property coalesce when successive accepted
 changes are no more than 750 milliseconds apart. The events named by CMD-005 and
 CMD-006 terminate coalescence regardless of elapsed time.
 
+The active document is autosaved after each change made outside a gesture.
+During a continuous gesture or a playback (a drag, a held key, a playing
+slider), and for a change of the viewport alone (a pan or a zoom), it is
+written when the gesture ends, when the page is hidden, and at most once
+every 500 milliseconds meanwhile (`AUTOSAVE_INTERVAL_MS`, PERF-004,
+[#387](https://github.com/eharquin/gamut/issues/387)). A reload in the middle
+of a gesture loses at most that interval.
+
 ## 7. Accessible-name policy
 
 Hiding a visual label does not remove the corresponding entity's accessible

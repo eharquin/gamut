@@ -145,10 +145,19 @@ async function launch(browser) {
 }
 
 // Installed in the page before any of its scripts: frame timestamps, long
-// animation frames, heap samples, and the duration and size of every
-// autosave write, one per change of the document.
+// animation frames, heap samples, the updates of the page (at most one per
+// frame, from the DOM mutations a change of the document causes), and the
+// duration and size of every autosave write, which a gesture makes only now
+// and then (#387).
 const INSTRUMENTATION = `
-  window.__bench = { frames: [], longFrames: [], writes: [], heap: [] };
+  window.__bench = { frames: [], longFrames: [], writes: [], heap: [], updates: [] };
+  let mutatedThisFrame = false;
+  new MutationObserver(() => {
+    if (mutatedThisFrame) return;
+    mutatedThisFrame = true;
+    window.__bench.updates.push(performance.now());
+    requestAnimationFrame(() => { mutatedThisFrame = false });
+  }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
   if (performance.memory) setInterval(() => window.__bench.heap.push({ at: performance.now(), megabytes: performance.memory.usedJSHeapSize / 1048576 }), 250);
   (function tick(now) { window.__bench.frames.push(now); requestAnimationFrame(tick) })(performance.now());
   try {
@@ -179,6 +188,7 @@ async function record(page, from, to) {
       frames: b.frames.filter(within),
       longFrames: b.longFrames.filter((frame) => within(frame.start)),
       writes: b.writes.filter((write) => within(write.at)),
+      updates: b.updates.filter(within),
       monitor,
       // The canvas is the largest drawing of the page.
       svgNodes: Math.max(0, ...[...document.querySelectorAll('svg')].map((svg) => svg.getElementsByTagName('*').length)),
@@ -200,7 +210,7 @@ async function retainedHeap(page) {
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
 const now = (page) => page.evaluate('performance.now()')
-const changesSince = (page, from) => page.evaluate(`window.__bench.writes.filter((write) => write.at >= ${from}).length`)
+const changesSince = (page, from) => page.evaluate(`window.__bench.updates.filter((at) => at >= ${from}).length`)
 // The monitor refreshes every 500 ms: it is read once it has shown the last frames.
 const MONITOR_REFRESH_WAIT_MS = 600
 
@@ -317,9 +327,8 @@ async function canvasBackground(page) {
 /**
  * Pans the viewport by dragging its background around a circle at 60 moves
  * per second, or zooms it with the wheel, in and out in turn, at 60 events per
- * second (#382). Neither changes the document's items, so these gestures
- * last --seconds instead of counting autosave writes, which #387 removes from
- * gestures.
+ * second (#382). These gestures last --seconds, since the view moves on
+ * every frame whatever it costs.
  */
 async function navigate(page, kind, seconds) {
   const point = await canvasBackground(page)

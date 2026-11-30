@@ -68,7 +68,10 @@ export function summarize(measured, durationMs) {
     const key = `${script.invoker}${script.source ? ` → ${script.source}` : ''}`
     scriptTotals.set(key, (scriptTotals.get(key) ?? 0) + script.duration)
   }
-  const changes = measured.writes.length
+  // A change is a painted update of the page; autosave writes are counted
+  // apart, since a gesture writes the document only now and then (#387).
+  const changes = measured.updates.length
+  const writes = measured.writes.length
   const monitorCovers = changes >= MONITOR_SAMPLES
   return {
     seconds: round(seconds),
@@ -81,8 +84,8 @@ export function summarize(measured, durationMs) {
     longFrameMean: round(measured.longFrames.length ? measured.longFrames.reduce((sum, frame) => sum + frame.duration, 0) / measured.longFrames.length : null),
     longFrameMax: round(measured.longFrames.length ? Math.max(...measured.longFrames.map((frame) => frame.duration)) : null),
     topScripts: [...scriptTotals].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, total]) => `${name} (${Math.round(total)} ms)`),
-    autosaveWrites: changes,
-    autosaveWriteMean: round(changes ? measured.writes.reduce((sum, write) => sum + write.duration, 0) / changes : null),
+    autosaveWrites: writes,
+    autosaveWriteMean: round(writes ? measured.writes.reduce((sum, write) => sum + write.duration, 0) / writes : null),
     autosaveBytes: measured.writes.at(-1)?.bytes ?? null,
     monitorEvaluate: monitorCovers ? measured.monitor.Evaluate ?? null : null,
     monitorRender: monitorCovers ? measured.monitor.Render ?? null : null,
