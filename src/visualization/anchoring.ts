@@ -1,9 +1,24 @@
-import type { Point2d } from '../geometry/interpretation'
+import type { AnyInterpretation, InterpretedEntity, Point2d } from '../geometry/interpretation'
 import type { RenderedPrimitive } from './layout'
 import type { VisualizationPrimitive } from './primitives'
 import { toScreen, type Viewport2d } from './viewport'
 
 export type AnchorProperty = 'position' | 'head'
+
+/**
+ * Whether a target can offer the property an anchor would reference, from
+ * its interpretation alone (#389): `T.position` needs an entity that takes a
+ * position, and `T.head` one whose head is position plus value. A candidate
+ * that fails this cannot be valid, so it is rejected without evaluating the
+ * document (PERF-002); one that passes is still validated by evaluation.
+ */
+export function anchorPropertyAvailable(
+  interpretation: AnyInterpretation,
+  entity: InterpretedEntity,
+  property: AnchorProperty,
+): boolean {
+  return property === 'position' ? interpretation.supportsPosition(entity) : interpretation.supportsHead(entity)
+}
 
 export type AnchorCandidate = Readonly<{
   draggedId: string
