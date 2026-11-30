@@ -35,6 +35,7 @@ available for reuse.
 | `ERR` | Diagnostics, recovery, and failure containment | `docs/design-requirements.md` |
 | `SEC` | Security and resource-limit guarantees | `docs/design-requirements.md` |
 | `A11Y` | Accessibility guarantees and evidence | `docs/design-requirements.md` |
+| `PERF` | Responsiveness guarantees and performance evidence | `docs/design-requirements.md` |
 | `TEST` | Project-wide verification, continuous integration, conformance, and milestone deployment guarantees | `docs/design-requirements.md` |
 | `ALG` | Algebra-definition and engine contract | `docs/requirements/algebras/algebra-definition.md` |
 | `INT` | Common geometry-interpretation contract | `docs/requirements/algebras/algebra-definition.md` |
@@ -55,3 +56,4 @@ available for reuse.
 | `P2D` | Acceptance criteria for the PGA 2D foundation milestone | `docs/requirements/milestones/pga-2d-foundation.md` |
 | `LEO` | Acceptance criteria for the Library and Expression Organization milestone | `docs/requirements/milestones/library-and-expression-organization.md` |
 | `LFE` | Acceptance criteria for the Language Functions and Editing milestone | `docs/requirements/milestones/language-functions-and-editing.md` |
+| `PAC` | Acceptance criteria for the Performance and Corrections milestone | `docs/requirements/milestones/performance-and-corrections.md` |
