@@ -88,6 +88,21 @@ export type LibrarySessionOptions = Readonly<{
  * the library graph the open document is and its saved revision, the panel,
  * and every library action. Only an explicit action writes the library.
  */
+/**
+ * Whether two documents differ at most in the viewport: every other field of
+ * the document and of its view is the same object. A document command keeps
+ * the objects it does not change, so a pan or a zoom passes this test.
+ */
+function sameContentButViewport(left: ExpressionDocument, right: ExpressionDocument): boolean {
+  if (left === right) return true
+  const keys = Object.keys(left) as (keyof ExpressionDocument)[]
+  if (keys.length !== Object.keys(right).length) return false
+  if (keys.some((key) => key !== 'view' && left[key] !== right[key])) return false
+  const viewKeys = Object.keys(left.view) as (keyof ExpressionDocument['view'])[]
+  if (viewKeys.length !== Object.keys(right.view).length) return false
+  return viewKeys.every((key) => key === 'viewport' || left.view[key] === right.view[key])
+}
+
 export function useLibrarySession(options: LibrarySessionOptions) {
   const {
     registry: algebraRegistry,
@@ -225,21 +240,39 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     setExampleRevision(currentCanonical)
   }, [currentCanonical])
   /**
+   * The comparable source of the open graph, serialized once per change of
+   * content (#386): a change of the viewport alone, such as a pan or a zoom,
+   * keeps the previous source, since comparable sources leave the viewport out.
+   */
+  const comparableCache = useRef<Readonly<{ document: typeof expressionDoc; source: string }> | null>(null)
+  const comparesCurrent = boundId !== null || exampleRevision !== null
+  const currentSource = useMemo(() => {
+    if (!comparesCurrent) return null
+    const cached = comparableCache.current
+    if (cached && sameContentButViewport(cached.document, expressionDoc)) return cached.source
+    const source = comparableSource(currentCanonical)
+    comparableCache.current = { document: expressionDoc, source }
+    return source
+  }, [comparesCurrent, currentCanonical, expressionDoc])
+  // A saved or example revision is serialized once, when it changes, not on every frame (#386).
+  const savedSource = useMemo(() => savedRevision === null ? null : comparableSource(savedRevision), [savedRevision])
+  const exampleSource = useMemo(() => exampleRevision === null ? null : comparableSource(exampleRevision), [exampleRevision])
+  /**
    * Whether the open graph differs from its last saved revision; a graph that
    * was never saved has changes once it has content. The viewport centre and
    * zoom are view settings and do not count.
    */
   const unsavedChanges = useMemo(() => {
-    if (boundId === null || savedRevision === null) return hasContent(expressionDoc)
-    return comparableSource(currentCanonical) !== comparableSource(savedRevision)
-  }, [boundId, savedRevision, currentCanonical, expressionDoc])
+    if (boundId === null || savedSource === null) return hasContent(expressionDoc)
+    return currentSource !== savedSource
+  }, [boundId, savedSource, currentSource, expressionDoc])
   /**
    * Whether leaving the open graph discards work: its unsaved changes, except
    * that an example opened unchanged can be left without confirmation, although
    * Save still shows it as unsaved until it is in the library.
    */
-  const discardableChanges = boundId === null && exampleRevision !== null
-    ? comparableSource(currentCanonical) !== comparableSource(exampleRevision)
+  const discardableChanges = boundId === null && exampleSource !== null
+    ? currentSource !== exampleSource
     : unsavedChanges
   const graphName = ephemeral ? 'Shared scene (temporary)' : boundId === null ? '' : expressionDoc.title.trim() || 'Untitled graph'
   useEffect(() => {
