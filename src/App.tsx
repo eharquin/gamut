@@ -785,12 +785,16 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     return () => observer.disconnect()
   }, [visualizerActive])
 
+  // Evaluation depends on the items and on whether positions are on, not on
+  // the viewport or the display: a pan or a zoom evaluates nothing (PERF-001, #388).
+  const documentItems = expressionDoc.items
+  const positionEnabled = expressionDoc.view.positionEnabled
   const evaluatedItems = useMemo(() => {
     const started = performance.now()
-    const evaluated = evaluateDocument(expressionDoc, evaluationContext)
+    const evaluated = evaluateDocument({ items: documentItems, view: { positionEnabled } }, evaluationContext)
     performanceProbe.evaluation.record(performance.now() - started)
     return evaluated
-  }, [expressionDoc, performanceProbe])
+  }, [documentItems, positionEnabled, evaluationContext, performanceProbe])
   const scalarControlEvaluations = useMemo(
     () => new Map(evaluatedItems.flatMap((evaluated) => evaluated.item.control
       ? [[evaluated.item.id, evaluateScalarControl(

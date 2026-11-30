@@ -255,8 +255,18 @@ export function declarationDependsOn(
  * Position metadata never enters the owned value. Missing and invalid
  * positions render at the origin while preserving a valid item value.
  */
+/**
+ * What evaluation reads of a document: its items, and whether positions are
+ * on. The rest of the view (viewport, display) never changes a value, so that
+ * a pan or a zoom evaluates nothing (PERF-001, #388).
+ */
+export type EvaluationDocument = Readonly<{
+  items: ExpressionDocument['items']
+  view: Readonly<{ positionEnabled: ExpressionDocument['view']['positionEnabled'] }>
+}>
+
 export function evaluateDocument(
-  document: ExpressionDocument,
+  document: EvaluationDocument,
   context: EvaluationContext,
 ): readonly EvaluatedDocumentItem[] {
   const { engine, interpretation } = context
