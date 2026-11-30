@@ -34,16 +34,16 @@ measured `479abc3` on another machine and browser.
 
 | Criterion | Current evidence | Remaining evidence | Status |
 | --- | --- | --- | --- |
-| PAC-001 — Evaluation engine | — | **Scalar division** ([#383](https://github.com/eharquin/gamut/issues/383)): same values and diagnostics on random scalar and non-scalar divisors, and on zero and non-finite divisors.<br>**Direct products** ([#384](https://github.com/eharquin/gamut/issues/384)): agreement with ganja.js on random values and the convention fixtures; shipped examples unchanged.<br>**Figures:** headless evaluation before and after. | Pending |
-| PAC-002 — Equivalence | — | Reference snapshot and its test, which fail on a deliberately changed coefficient, diagnostic or identity ([#396](https://github.com/eharquin/gamut/issues/396)). Every performance pull request passes against it. | Pending |
-| PAC-003 — View changes and anchors | — | **Pan and zoom** ([#388](https://github.com/eharquin/gamut/issues/388)): no `evaluateDocument` call, checked by the performance probe and a test.<br>**Anchors** ([#389](https://github.com/eharquin/gamut/issues/389)): impossible candidates rejected without evaluation; same anchors offered and accepted.<br>**Figures:** pan, zoom and anchor-drag. | Pending |
-| PAC-004 — Persistence off the frame | — | **Canonical JSON** ([#385](https://github.com/eharquin/gamut/issues/385)): byte-identical output on the examples, the bench graphs and the key-order test.<br>**Unsaved changes** ([#386](https://github.com/eharquin/gamut/issues/386)): Save marker, leave confirmation, examples.<br>**Autosave** ([#387](https://github.com/eharquin/gamut/issues/387)): writes at gesture end, on page hide and at most once per interval; reload mid-drag; the #275 guard and the #368 behaviour.<br>**Figures:** serialization and keystroke. | Pending |
-| PAC-005 — Panel and scene | — | **Panel values** ([#390](https://github.com/eharquin/gamut/issues/390)): unchanged, with values shown and hidden.<br>**Scene** ([#391](https://github.com/eharquin/gamut/issues/391)): same scene, labels and drag targets.<br>**Figures:** panel and scene shares. | Pending |
-| PAC-006 — Drag responsiveness | **0.4.0 audit** ([#382](https://github.com/eharquin/gamut/issues/382)), on the reference environment: about 11 updates per second; input to frame p50 88–94 ms and p95 113–123 ms; spikes of 110–127 ms. | Figures before and after, browser protocol of #382; 30-second drag in the manual checklist. | Pending |
-| PAC-007 — Navigation | 0.4.0 analysis: each pan or zoom frame re-evaluates the document, about 80 ms. | Pan and zoom figures before and after. | Pending |
-| PAC-008 — Large documents | 0.4.0 baseline ([#367](https://github.com/eharquin/gamut/issues/367)): `vga-many-items` keystroke 275 ms p50. | Figures before and after for every bench graph, headless and browser, with the time to open. | Pending |
-| PAC-009 — Memory | 0.4.0 audit: about 88 MB allocated per update; 3.2 minor collections per update; a major collection of 14–24 ms every 2 s. | Allocation rate and retained heap, before and after. | Pending |
-| PAC-010 — Maintainability | — | Hooks extracted with unchanged behaviour, existing tests unchanged ([#359](https://github.com/eharquin/gamut/issues/359)). | Pending |
+| PAC-001 — Evaluation engine | **Scalar division** ([#401](https://github.com/eharquin/gamut/pull/401)): 200 random scalar divisions exact, non-scalar divisors unchanged, zero and overflow diagnostics (`pgaEngine.test.ts`, `vgaEngine.test.ts`).<br>**Direct products** ([#409](https://github.com/eharquin/gamut/pull/409)): 300 random pairs per algebra agree with ganja.js on `*`, `+`, `^`, `\|` (`productTable.test.ts`); convention fixtures unchanged. | Manual checklist. | Automated evidence ready |
+| PAC-002 — Equivalence | Reference snapshot of every example and bench graph ([#399](https://github.com/eharquin/gamut/pull/399), `bench/evaluationSnapshot.test.ts`). A perturbed division fails 7 cases. Every later pull request passed against it unchanged. | None. | Met |
+| PAC-003 — View changes and anchors | **Pan and zoom** ([#404](https://github.com/eharquin/gamut/pull/404)): no evaluation (`viewEvaluation.integration.test.tsx`).<br>**Anchors** ([#405](https://github.com/eharquin/gamut/pull/405)): impossible anchors rejected without evaluating, never a valid one, in PGA(2) and VGA(2) (`bench/anchorRejection.test.ts`). | Manual checklist. | Automated evidence ready |
+| PAC-004 — Persistence off the frame | **Canonical JSON** ([#402](https://github.com/eharquin/gamut/pull/402)): same bytes; 5,000 random strings agree with the code-point order.<br>**Unsaved changes** ([#406](https://github.com/eharquin/gamut/pull/406)): no serialization while only the view changes (`unsavedChanges.integration.test.tsx`).<br>**Autosave** ([#407](https://github.com/eharquin/gamut/pull/407)): writes at the end of a gesture, every 500 ms, on `pagehide` (`useAutosave.test.ts`); 82 → 9 writes in a 5-second drag. | Manual checklist: reload mid-drag. | Automated evidence ready |
+| PAC-005 — Panel and scene | **Panel values** ([#408](https://github.com/eharquin/gamut/pull/408)): classification once, nothing formatted when hidden or collapsed, long titles on hover (`panelValues.integration.test.tsx`).<br>**Element owner** ([#403](https://github.com/eharquin/gamut/pull/403)): `ownerId` on every rendered element; scene derivation 5.7 → 1.5 ms. | Manual checklist. | Automated evidence ready |
+| PAC-006 — Drag responsiveness | **Before / after:**<br>• updates 11.5 → 22.2 per second (≥ 20 ✓);<br>• longest frame ≤ 100 ms ✓;<br>• input to frame p50 / p95: 41 / 60 ms paced ✓, but 76 / 105 ms under a 60 Hz stream, above the 50 / 75 ms of the criterion ✗.<br>See the figures below. | The criterion revised by review, or more work. Run with the versioned protocol. | **Partly met** |
+| PAC-007 — Navigation | Pan 59.6 and zoom 30.2 updates per second, frame p50 16.7 ms (0.4.0: 63.6 and 16.7 ms with long frames up to 100 ms); no evaluation during either ([#404](https://github.com/eharquin/gamut/pull/404)). | Manual checklist. | Met, automated |
+| PAC-008 — Large documents | `vga-many-items` keystroke to paint p50 252 → 91 ms (≤ 100 ✓). Every other bench graph is as fast or faster on its gesture and on opening (figures below). | Manual checklist. | Met, automated |
+| PAC-009 — Memory | Allocated per move 93.9 → 32.7 MB (≤ half ✓). Retained heap 17.8 MB after the drag, against 15.8–16.3 MB for 0.4.0 (within 10 MB ✓). | Fold the heap measurement into the versioned protocol. | Met, unversioned script |
+| PAC-010 — Maintainability | `usePanelResize` extracted, behaviour unchanged ([#410](https://github.com/eharquin/gamut/pull/410)). Row reordering was already in `useExpressionFolders`. | None. | Met |
 | PAC-011 — Corrective fixes | — | One row per defect in the table below: issue, pull request, regression test. | Pending |
 | PAC-012 — Compatibility | — | Format 14 and language 2 unchanged; canonical bytes of the examples and bench graphs unchanged; the 0.1.0 to 0.4.0 documents, a 0.4.0 scene link, and a 0.4.0 library and archive opened on the release build. | Pending |
 | PAC-013 — Accessibility and release | — | `npm run verify` on the release commit; release workflow; manual checklist below; [Language Functions and Editing record](language-functions-and-editing.md) complete ([#378](https://github.com/eharquin/gamut/issues/378)); release checklist below. | Pending |
@@ -56,22 +56,69 @@ measured `479abc3` on another machine and browser.
 
 ### Performance figures
 
-- **Before:** `v0.4.0` on the reference environment.
-- **After:** the release commit, on the same environment.
-- Times are in milliseconds. The browser columns follow the protocol of #382.
+Measured on 2026-11-30 on the reference environment:
+- **Before:** `v0.4.0` (`c8bb794`).
+- **After:** `main` at `3f192de`, with every development issue of the
+  milestone merged.
 
-| Graph | Gesture | Updates/s before → after | Input to frame p50 / p95 before → after | Headless frame before → after | Allocated per update before → after |
+**Gestures**, from `bench/browser/measure.mjs --window headed`, the protocol
+of #382:
+- *Updates/s* counts the painted updates of the page.
+- *Frame* gives the intervals between frames, p50 / p95 / max.
+- *Evaluate* is the performance monitor's mean.
+
+| Graph | Gesture | Updates/s | Frame p50 / p95 / max (ms) | Evaluate (ms) | Opened (ms) |
 | --- | --- | --- | --- | --- | --- |
-| `pga-sdf-marching` | drag `O` | | | | |
-| `pga-sdf-marching` | pan | | | | |
-| `pga-sdf-marching` | zoom | | | | |
-| `pga-sdf-marching` | base drag near anchors | | | | |
-| `pga-dependency-chain` | drag `P0` | | | | |
-| `pga-rotor-sandwiches` | drag | | | | |
-| `pga-slider-trace` | slider | | | | |
-| `pga-point-lists` | slider | | | | |
-| `vga-many-items` | keystroke `v123` | | | | |
-| `vga-folders-notes` | slider `a` | | | | |
+| `pga-sdf-marching` | drag `O` | 11.5 → **22.2** | 16.8 / 83.4 / 101.4 → 16.8 / 49.9 / 70.5 | 63.8 → 32.3 | 231 → 173 |
+| `pga-sdf-marching` | pan | 11.4 → **59.6** | 63.6 / 89.2 / 100 → 16.7 / 16.8 / 21.4 | evaluated → none | |
+| `pga-sdf-marching` | zoom | 12.5 → **30.2** | 16.7 / 66.6 / 100.1 → 16.7 / 23.2 / 24.8 | evaluated → none | |
+| `pga-sdf-marching` | base drag near anchors | 12.0 → **24.7** | 58.8 / 89.4 / 125.7 → 16.8 / 50.1 / 110.4 | 61.9 → 33.7 | |
+| `pga-dependency-chain` | drag `P0` | 8.4 → **11.0** | max 133–167 → 109–126 | 8.4 → 3.4 | 378 → 248 |
+| `pga-rotor-sandwiches` | drag `X` | 5.7 → **20.0** | 22.1 / 216.8 / 516.8 → 19.2 / 47.7 / 54.1 | 25.7 → 7.2 | 421 → 316 |
+| `pga-slider-trace` | slider `t` | 7.7–8.5 → 7.9–8.8 | max 172–269 → 245–311 (noise, 3 runs each) | 64 → 17 | 199 → 139 |
+| `pga-point-lists` | slider `phase` | 1.1 → **2.5** | 880 / 992 / 996 → 384 / 555 / 576 | 749 → 289 | 1,110 → 581 |
+| `vga-many-items` | keystroke `v123` | keystroke to paint p50 252 → **91** ms, max 337 → 179 ms | | 9.1 → 8.1 | 754–791 → 606–636 |
+| `vga-folders-notes` | slider `a` | 5.9 → **17.4** | 66.2 / 130.3 / 133.4 → 54.6 / 74.6 / 125.2 | 11.9 → 4.5 | 612 → 507 |
+
+**Notes on the gestures:**
+- *Opened* for `vga-many-items` was 1,023 ms in one run of `main`. Three runs
+  of each version later gave 754–791 ms for 0.4.0 and 606–636 ms for `main`.
+- *Slider trace:* evaluation and render dropped from 65 and 73 ms to 17 and
+  22 ms, yet the playback still advances about 8 times per second. Its limit
+  now lies outside evaluation and React: the playback stepping or the drawing
+  of the trace. This is left to 0.6.0.
+
+**Input to frame (PAC-006)**, measured in the page:
+- *Paced* sends one move per frame.
+- *Stream* sends a continuous 60 Hz stream for 30 seconds.
+
+| Input | 0.4.0 | `main` |
+| --- | --- | --- |
+| Updates per second, stream | 10.8–11.2 | **21.9–22.3** |
+| Input to frame p50 / p95, paced | 80.8 / 98.1 ms | **41.4 / 59.8 ms** |
+| Input to frame p50 / p95, stream | 161 / 212 ms | **76 / 105 ms** |
+| Longest frame, stream | 161–183 ms | **100 ms** |
+
+- **How it was measured.** Each delivered `pointermove` is timed to the frame
+  painted after the canvas changed.
+- **Headless.** These runs are headless: the headed window of the acceptance
+  run was throttled to one frame per second by the window manager once it was
+  covered, which the browser flags did not prevent. The audit of #382 found
+  headed and headless figures to agree.
+- **An aberrant run.** One 30-second stream run of `main` stalled for 2.4 s.
+  Four later runs of 15 and 30 seconds did not reproduce it.
+
+**Memory (PAC-009)**, from a sampled heap profile with collected objects
+included, over 60 paced moves of `O`, two runs each:
+
+| | 0.4.0 | `main` |
+| --- | --- | --- |
+| Allocated per move | 93.7–94.0 MB | **32.7 MB (−65 %)** |
+| Heap retained after a forced collection | 15.8–16.3 MB | 17.8 MB |
+
+The input-to-frame and memory figures were taken with scripts outside the
+repository (Playwright on Helium). Under PERF-006 they must be folded into
+`bench/browser/measure.mjs` before acceptance.
 
 ## Specification ownership
 

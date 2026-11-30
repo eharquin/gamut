@@ -43,6 +43,13 @@ painted update of the page, counted from its DOM mutations at most once per
 frame. Autosave writes are reported apart: since #387 a gesture writes the
 document only every 500 ms and when it ends.
 
+`--window headed` opens a visible window instead of a headless one, as the
+acceptance figures of 0.5.0 require (#397). It runs under X11 with the flags
+that keep a background window from being throttled. Keep the real mouse off
+the window. A window covered by others can still be throttled to one frame
+per second by the window manager: a run whose frames jump to 1,000 ms is
+void.
+
 **Gestures that last `--seconds` instead** (#382), since a view change need
 not write the document:
 - `pan`: drags the canvas background;
