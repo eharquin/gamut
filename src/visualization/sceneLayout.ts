@@ -77,8 +77,8 @@ export function layoutScene(
 
 /**
  * The item a rendered element belongs to, from its id alone: list elements are
- * `id:index`. It reads up to the first colon only, since element ids carry
- * their whole lineage (#391); rendered primitives carry `ownerId` instead.
+ * `id:index`. It reads up to the first colon only; rendered primitives carry
+ * `ownerId` instead.
  */
 export const ownerOf = (id: string): string => {
   const colon = id.indexOf(':')

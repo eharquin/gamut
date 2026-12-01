@@ -9,6 +9,7 @@ import {
   type OwnedMultivector,
 } from '../domain/multivector'
 import {
+  ElementIdentity,
   elementIdentity,
   elementPath,
   inspectLanguageValue,
@@ -624,8 +625,8 @@ export function evaluateDocument(
             evaluateNode(candidate)
           }
         }
-        const localLineage = new Map<string, readonly string[]>()
-        const localPositions = new Map<string, Readonly<{ x: number; y: number }>>()
+        const localLineage = new Map<ElementIdentity, readonly ElementIdentity[]>()
+        const localPositions = new Map<ElementIdentity, Readonly<{ x: number; y: number }>>()
         for (const candidate of nodes.values()) {
           if (candidate.property !== 'value') continue
           const candidateValue = results.get(candidate.key)
@@ -653,8 +654,8 @@ export function evaluateDocument(
           })
         }
         const resolvePosition = (
-          elementId: string,
-          visiting = new Set<string>(),
+          elementId: ElementIdentity,
+          visiting = new Set<ElementIdentity>(),
         ): Readonly<{ position: Readonly<{ x: number; y: number }> | null; conflict: boolean }> => {
           const direct = localPositions.get(elementId)
           if (direct) return { position: direct, conflict: false }
@@ -783,7 +784,7 @@ export function evaluateDocument(
     }
 
     if (node.property === 'value' && value.kind === 'multivector' && !elementIdentity(value)) {
-      retainElementIdentity(value, node.key)
+      retainElementIdentity(value, new ElementIdentity(node.key))
     }
     const presented = presentEvaluation(
       value,
@@ -809,8 +810,8 @@ export function evaluateDocument(
   }
 
   type Point = Readonly<{ x: number; y: number }>
-  const lineage = new Map<string, readonly string[]>()
-  const explicitPositions = new Map<string, Point>()
+  const lineage = new Map<ElementIdentity, readonly ElementIdentity[]>()
+  const explicitPositions = new Map<ElementIdentity, Point>()
   for (const node of nodes.values()) {
     if (node.property !== 'value') continue
     const valueResult = results.get(node.key)
@@ -839,8 +840,8 @@ export function evaluateDocument(
   }
 
   const resolveInheritedPosition = (
-    elementId: string,
-    visiting = new Set<string>(),
+    elementId: ElementIdentity,
+    visiting = new Set<ElementIdentity>(),
   ): Readonly<{ position: Point | null; conflict: boolean }> => {
     const explicit = explicitPositions.get(elementId)
     if (explicit) return { position: explicit, conflict: false }
@@ -903,7 +904,7 @@ export function evaluateDocument(
         : rawPositionEvaluation
       const positionAt = (
         elementIndex: number,
-        elementId: string,
+        elementId: ElementIdentity,
       ): Readonly<{
         position: Readonly<{ x: number; y: number }> | null
         conflict: boolean

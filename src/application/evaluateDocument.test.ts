@@ -6,6 +6,7 @@ import { VGA_2D_INTERPRETATION, type Vector2dEntity } from '../geometry/vga2Inte
 import { expressionDocument } from '../document/expressionDocument'
 import type { ExpressionItem } from '../document/expressionDocument'
 import { declarationDependsOn, evaluateDocument } from './evaluateDocument'
+import { ElementIdentity, identityKey } from '../domain/languageValue'
 
 const engine = createVga2Engine()
 const context = { engine, interpretation: VGA_2D_INTERPRETATION }
@@ -106,14 +107,15 @@ describe('document dependency evaluation', () => {
     expect(first.map((result) => result.evaluation)).toMatchObject([
       { status: 'valid', inspection: '[e1, e2]' },
       { status: 'valid', inspection: '[e1 + e2, 2e2]' },
-      { status: 'valid', inspection: '2e2', elementId: expect.any(String) },
+      { status: 'valid', inspection: '2e2', elementId: expect.any(ElementIdentity) },
     ])
     const firstList = first[1].evaluation
     const secondList = second[1].evaluation
     if (firstList?.status !== 'valid' || firstList.valueType !== 'list' ||
         secondList?.status !== 'valid' || secondList.valueType !== 'list') return
-    expect(firstList.value.elements.map((element) => element.id)).toEqual(
-      secondList.value.elements.map((element) => element.id),
+    // A new evaluation makes new identities with the same keys.
+    expect(firstList.value.elements.map((element) => identityKey(element.id))).toEqual(
+      secondList.value.elements.map((element) => identityKey(element.id)),
     )
   })
 

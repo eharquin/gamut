@@ -656,7 +656,7 @@ export function ExpressionRow({
                 aria-label={`Elements of ${objectName}`}
               >
                 {evaluation.elements.map((element, elementIndex) => (
-                  <li key={element.id} className="list-inspection-item">
+                  <li key={elementIndex} className="list-inspection-item">
                     <span
                       className="list-element-index"
                       aria-label={`Element ${elementPath(evaluation.value, elementIndex).join(', ')}`}
