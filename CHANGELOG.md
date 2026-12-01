@@ -18,9 +18,10 @@ record: [Performance and Corrections](docs/acceptance/performance-and-correction
 
 - **Heavy graphs respond about twice as fast.** On the
   `pga-sdf-marching` benchmark graph:
-  - dragging a point updates the scene about 22 times per second instead of
-    11, each move evaluates in about 32 ms instead of 64, and allocates
-    about 33 MB instead of 94;
+  - dragging a point updates the scene about 23 times per second instead of
+    12, 44 ms after the pointer moves instead of 87 (median), each move
+    evaluates in about 32 ms instead of 64, and allocates about 31 MB
+    instead of 89;
   - typing in a document of 990 rows paints each character in about 91 ms
     instead of 252.
 
@@ -49,8 +50,9 @@ record: [Performance and Corrections](docs/acceptance/performance-and-correction
 - A rendered list element carries its owning item, instead of an identity
   parsed on every frame (#391).
 - `bench/browser/measure.mjs` measures pans, zooms and anchor sweeps, counts
-  painted updates rather than autosave writes, and can run in a visible
-  window (#382, #397).
+  painted updates rather than autosave writes, runs in a visible window, and
+  reports the input to frame of a drag under a mouse-like 60 Hz stream and
+  the memory allocated per update (#382, #397).
 - The panel resizing moves out of `App.tsx` into `usePanelResize` (#359).
 
 ### Added
