@@ -7,6 +7,62 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-01
+
+Release notes: [docs/releases/0.5.0.md](docs/releases/0.5.0.md); tag
+[`v0.5.0`](https://github.com/eharquin/gamut/releases/tag/v0.5.0); acceptance
+record: [Performance and Corrections](docs/acceptance/performance-and-corrections.md)
+(manual validation pending, #397).
+
+### Changed
+
+- **Heavy graphs respond about twice as fast.** On the
+  `pga-sdf-marching` benchmark graph:
+  - dragging a point updates the scene about 23 times per second instead of
+    12, 44 ms after the pointer moves instead of 87 (median), each move
+    evaluates in about 32 ms instead of 64, and allocates about 31 MB
+    instead of 89;
+  - typing in a document of 990 rows paints each character in about 91 ms
+    instead of 252.
+
+  The figures before and after are in the acceptance record.
+- PGA(2) and VGA(2) products are computed directly on their coefficients,
+  through a table of the products of basis blades that ganja.js gives once
+  at load (#384). Composite PGA(2) operations, such as rotor sandwiches,
+  evaluate two to three times faster. ganja.js remains the oracle the tests
+  compare every product with.
+- Dividing by a scalar scales instead of solving the general inverse (#383),
+  with the same values and diagnostics.
+- Panning and zooming no longer evaluate the document (#388): they run at
+  60 FPS on heavy graphs.
+- While the base of a vector is dragged, anchors that cannot hold a position
+  are rejected without evaluating the document, which removes the stalls
+  near points of a PGA(2) graph (#389).
+- The active document is autosaved at the end of a drag, a held key or a
+  playback, when the page is hidden, and at most every 500 ms during it,
+  instead of on every frame (#387). A pan or a zoom is saved the same way.
+- The unsaved-changes check of a library graph serializes the saved revision
+  once, and nothing while only the view changes (#386).
+- Canonical JSON sorts its keys by code unit, about five times faster, with
+  the same canonical bytes (#385).
+- The expression panel classifies each value once, formats only the values
+  it shows, and gives a long value its full-text title on hover (#390).
+- A rendered list element carries its owning item, instead of an identity
+  parsed on every frame (#391).
+- `bench/browser/measure.mjs` measures pans, zooms and anchor sweeps, counts
+  painted updates rather than autosave writes, runs in a visible window, and
+  reports the input to frame of a drag under a mouse-like 60 Hz stream and
+  the memory allocated per update (#382, #397).
+- The panel resizing moves out of `App.tsx` into `usePanelResize` (#359).
+
+### Added
+
+- A versioned reference snapshot of the evaluation results of every shipped
+  example and benchmark graph, which every optimization must leave
+  unchanged (#396, PERF-003).
+- The `PERF` responsiveness requirements, and the Performance and
+  Corrections milestone requirements and acceptance record (#397).
+
 ## 0.4.0 - 2026-11-30
 
 Release notes: [docs/releases/0.4.0.md](docs/releases/0.4.0.md); tag
