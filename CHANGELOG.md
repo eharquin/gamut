@@ -7,7 +7,7 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
-## 0.5.0 - 2026-11-30
+## 0.5.0 - 2026-12-01
 
 Release notes: [docs/releases/0.5.0.md](docs/releases/0.5.0.md); tag
 [`v0.5.0`](https://github.com/eharquin/gamut/releases/tag/v0.5.0); acceptance
