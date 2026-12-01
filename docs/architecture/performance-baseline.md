@@ -575,7 +575,7 @@ on the reference environment of section 6.
 | --- | --- | --- |
 | Drag of `O` on `pga-sdf-marching` | 11.5 updates/s | 22.2 updates/s |
 | Evaluation during that drag | 63.8 ms | 32.3 ms |
-| Allocated per move | 93.9 MB | 32.7 MB |
+| Allocated per update (`--allocation sampled`) | 88.8 MB | 31.1 MB |
 | Pan | 11.4 updates/s | 59.6 updates/s, nothing evaluated |
 | Keystroke to paint in `vga-many-items` | 252 ms | 91 ms |
 

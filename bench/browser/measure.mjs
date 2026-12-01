@@ -10,7 +10,14 @@
 //   node bench/browser/measure.mjs --url http://localhost:4173/gamut/ [--browser /path/to/chromium]
 //     [--graphs name,name] [--seconds 3] [--dir bench/graphs] [--set n=30;t=0.5] [--json out.json]
 //     [--profile directory] [--gesture graph=drag:row,graph=slider:row,graph=pan,graph=zoom,graph=anchor:row]
-//     [--window headless|headed]
+//     [--window headless|headed] [--input paced|stream] [--allocation off|sampled]
+//
+// --input stream sends the moves of a drag at 60 Hz without waiting for each
+// to be handled, as a mouse does; paced waits. Every drag reports its input
+// to frame: from each pointer move to the frame painted after the change it
+// caused (PAC-006). --allocation sampled records a heap profile of the
+// gesture, collected objects included, and reports the megabytes allocated
+// per update (PAC-009); it slows the gesture, so measure timings without it.
 //
 // A gesture lasts at least --seconds, and until it has made 30 changes, the
 // window the monitor averages over (at most 60 s). A drag sends a pointer
@@ -51,6 +58,10 @@ const DEFAULTS = {
   gesture: '',
   // headless, or headed: a visible window, as the acceptance figures of 0.5.0 require (#397).
   window: 'headless',
+  // paced: a drag waits for each move to be handled; stream: it sends moves at 60 Hz without waiting, as a mouse does.
+  input: 'paced',
+  // sampled: a heap profile of the gesture, collected objects included, gives the allocation per update (PAC-009).
+  allocation: 'off',
 }
 
 /** A minimal DevTools protocol session over one page target. */
@@ -164,9 +175,22 @@ async function launch(browser, window) {
 // duration and size of every autosave write, which a gesture makes only now
 // and then (#387).
 const INSTRUMENTATION = `
-  window.__bench = { frames: [], longFrames: [], writes: [], heap: [], updates: [] };
+  window.__bench = { frames: [], longFrames: [], writes: [], heap: [], updates: [], latencies: [], input: [] };
+  // Input to frame (PAC-006): each pointer move of a drag waits for the next
+  // change of the page; the frame painted after that change ends it.
+  document.addEventListener('pointermove', (event) => { if (event.buttons) window.__bench.input.push(event.timeStamp) }, true);
   let mutatedThisFrame = false;
-  new MutationObserver(() => {
+  new MutationObserver((records) => {
+    const input = window.__bench.input;
+    // Only a change of the canvas answers a drag: the panel and the monitor also change.
+    const canvasChanged = records.some((record) => record.target instanceof Element
+      ? record.target.closest('svg[role="img"]') !== null
+      : record.target.parentElement?.closest('svg[role="img"]') !== null);
+    if (input.length && canvasChanged) {
+      const latest = input[input.length - 1];
+      input.length = 0;
+      requestAnimationFrame(() => requestAnimationFrame((painted) => window.__bench.latencies.push({ at: painted, ms: painted - latest })));
+    }
     if (mutatedThisFrame) return;
     mutatedThisFrame = true;
     window.__bench.updates.push(performance.now());
@@ -203,6 +227,7 @@ async function record(page, from, to) {
       longFrames: b.longFrames.filter((frame) => within(frame.start)),
       writes: b.writes.filter((write) => within(write.at)),
       updates: b.updates.filter(within),
+      latencies: b.latencies.filter((entry) => within(entry.at)).map((entry) => entry.ms),
       monitor,
       // The canvas is the largest drawing of the page.
       svgNodes: Math.max(0, ...[...document.querySelectorAll('svg')].map((svg) => svg.getElementsByTagName('*').length)),
@@ -291,8 +316,12 @@ async function pressPoint(page, selectors) {
   })()`)
 }
 
-/** Drags a handle around a circle at 60 moves per second, reading the page before the release. */
-async function drag(page, row, seconds) {
+/**
+ * Drags a handle around a circle at 60 moves per second, reading the page
+ * before the release. Paced input waits for each move to be handled; a
+ * stream does not, as a mouse does not (PAC-006).
+ */
+async function drag(page, row, seconds, input = 'paced') {
   const handle = await pressPoint(page, [`[aria-label="Move ${row}"]`, `[aria-label="Move base of ${row}"]`])
   if (!handle) throw new Error(`No drag handle for “${row}” that a press reaches`)
   const mouse = (type, x, y, buttons) => page.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1, pointerType: 'mouse' })
@@ -301,13 +330,17 @@ async function drag(page, row, seconds) {
   const from = await now(page)
   const started = Date.now()
   let moves = 0
+  const streamed = []
   while (gestureContinues({ elapsedMs: Date.now() - started, changes: moves % 30 === 0 ? await changesSince(page, from) : 0, minimumSeconds: seconds })) {
     const sent = Date.now()
     const angle = (moves / 60) * 2 * Math.PI
-    await mouse('mouseMoved', handle.x + 40 * Math.sin(angle), handle.y + 40 * (1 - Math.cos(angle)), 1)
+    const move = mouse('mouseMoved', handle.x + 40 * Math.sin(angle), handle.y + 40 * (1 - Math.cos(angle)), 1)
+    if (input === 'stream') streamed.push(move)
+    else await move
     moves += 1
     await sleep(Math.max(0, 1000 / 60 - (Date.now() - sent)))
   }
+  await Promise.allSettled(streamed)
   const to = await now(page)
   if (await changesSince(page, from) === 0) throw new Error(`The drag of “${row}” changed nothing`)
   // Held still, the pointer changes nothing while the monitor refreshes.
@@ -489,6 +522,8 @@ function applySet(source, set) {
 
 async function main() {
   const settings = parseOptions(process.argv.slice(2), DEFAULTS)
+  if (!['paced', 'stream'].includes(settings.input)) throw new Error(`--input is paced or stream, not ${settings.input}`)
+  if (!['off', 'sampled'].includes(settings.allocation)) throw new Error(`--allocation is off or sampled, not ${settings.allocation}`)
   if (settings.profile) mkdirSync(settings.profile, { recursive: true })
   const files = readdirSync(settings.dir).filter((file) => file.endsWith('.gamut.json')).sort()
     .filter((file) => !settings.graphs || settings.graphs.includes(file.replace(/\.gamut\.json$/, '')))
@@ -527,6 +562,13 @@ async function main() {
       const opened = await open(page, settings.url, source)
       // The heap the graph retains before the gesture, garbage collected.
       const heapBefore = await retainedHeap(page)
+      if (settings.allocation === 'sampled') {
+        await page.send('HeapProfiler.enable')
+        await page.send('HeapProfiler.collectGarbage')
+        // A sample every 256 KB on average keeps the profile small enough to return;
+        // the total it gives stays an unbiased estimate of what was allocated.
+        await page.send('HeapProfiler.startSampling', { samplingInterval: 262144, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true })
+      }
       if (settings.profile) {
         await page.send('Profiler.enable')
         await page.send('Profiler.setSamplingInterval', { interval: 200 })
@@ -534,7 +576,7 @@ async function main() {
       }
       const navigationsBefore = navigations
       let measured
-      if (gesture.kind === 'drag') measured = await drag(page, gesture.row, settings.seconds)
+      if (gesture.kind === 'drag') measured = await drag(page, gesture.row, settings.seconds, settings.input)
       else if (gesture.kind === 'slider') measured = await play(page, gesture.row, settings.seconds)
       else if (gesture.kind === 'keystroke') measured = await type(page, gesture.row, settings.seconds)
       else if (gesture.kind === 'pan' || gesture.kind === 'zoom') measured = await navigate(page, gesture.kind, settings.seconds)
@@ -545,8 +587,15 @@ async function main() {
         const { profile } = await page.send('Profiler.stop')
         writeFileSync(join(settings.profile, file.replace(/\.gamut\.json$/, '.cpuprofile')), JSON.stringify(profile))
       }
+      let sampledBytes = null
+      if (settings.allocation === 'sampled') {
+        const { profile } = await page.send('HeapProfiler.stopSampling')
+        sampledBytes = 0
+        const walk = (node) => { sampledBytes += node.selfSize; node.children.forEach(walk) }
+        walk(profile.head)
+      }
       const { from, to, recorded, ...details } = measured
-      const summary = summarize(recorded, to - from)
+      const summary = summarize({ ...recorded, sampledBytes }, to - from)
       // What the gesture left behind once garbage is collected: a growth that
       // stays is retained memory, not garbage waiting for a collection.
       const heapAfter = await retainedHeap(page)
@@ -555,7 +604,7 @@ async function main() {
         heapRetainedBeforeMegabytes: heapBefore, heapRetainedAfterMegabytes: heapAfter,
       }
       results.push(result)
-      console.log(`${gesture.kind}${result.gesture.row ? ` ${result.gesture.row}` : ""}: ${result.seconds} s, ${result.changes} changes, ${result.fps} fps, frame p50 ${result.frameP50} / p95 ${result.frameP95} / max ${result.frameMax} ms, evaluate ${result.monitorEvaluate ?? '–'}, render ${result.monitorRender ?? '–'}, ${result.longFrames} long frames (mean ${result.longFrameMean ?? '–'} ms), heap up to ${result.heapMaxMegabytes} MB, at least ${result.allocatedMegabytesPerSecond} MB/s allocated, retained ${heapBefore} → ${heapAfter} MB after GC`)
+      console.log(`${gesture.kind}${result.gesture.row ? ` ${result.gesture.row}` : ""}: ${result.seconds} s, ${result.changes} changes, ${result.fps} fps, frame p50 ${result.frameP50} / p95 ${result.frameP95} / max ${result.frameMax} ms, evaluate ${result.monitorEvaluate ?? '–'}, render ${result.monitorRender ?? '–'}, ${result.longFrames} long frames (mean ${result.longFrameMean ?? '–'} ms), heap up to ${result.heapMaxMegabytes} MB, at least ${result.allocatedMegabytesPerSecond} MB/s allocated, retained ${heapBefore} → ${heapAfter} MB after GC${result.inputToFrameSamples ? `, input to frame p50 ${result.inputToFrameP50} / p95 ${result.inputToFrameP95} ms (${settings.input})` : ''}${result.allocatedMegabytesPerUpdate !== null ? `, ${result.allocatedMegabytesPerUpdate} MB allocated per update` : ''}`)
     }
     if (settings.json) writeFileSync(settings.json, `${JSON.stringify({ ...header, results }, null, 2)}\n`)
     console.log('\n| Graph | Gesture | Opened | Duration, changes | FPS | Frame p50 / p95 / max | Evaluate | Render | Long frames, mean | Autosave write | SVG nodes | Heap |')

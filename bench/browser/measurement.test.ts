@@ -44,6 +44,12 @@ describe('the browser protocol (#367)', () => {
     expect(summarize(recorded(), 3_000)).toMatchObject({ changes: 30, autosaveWrites: 2, autosaveWriteMean: 3, autosaveBytes: 12 })
   })
 
+  it('reports input to frame and the sampled allocation per update (PAC-006, PAC-009)', () => {
+    const drag = summarize(recorded({ latencies: [40, 50, 60, 70, 200], sampledBytes: 30 * 1048576 * 30 }), 3_000)
+    expect(drag).toMatchObject({ inputToFrameP50: 60, inputToFrameP95: 200, inputToFrameSamples: 5, allocatedMegabytesPerUpdate: 30 })
+    expect(summarize(recorded(), 3_000)).toMatchObject({ inputToFrameP50: null, inputToFrameSamples: 0, allocatedMegabytesPerUpdate: null })
+  })
+
   it('gives rates per second of the gesture itself', () => {
     // A keystroke gesture of 7 s allocating 70 MB allocates 10 MB/s.
     expect(summarize(recorded(), 7_000)).toMatchObject({ seconds: 7, allocatedMegabytesPerSecond: 10, longFrameMean: 80 })

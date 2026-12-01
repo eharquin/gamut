@@ -50,6 +50,21 @@ the window. A window covered by others can still be throttled to one frame
 per second by the window manager: a run whose frames jump to 1,000 ms is
 void.
 
+**Drag latency and allocation** (PAC-006, PAC-009):
+- `--input stream` sends the moves of a drag at 60 Hz without waiting for
+  each to be handled, as a mouse does. The default, `--input paced`, waits for
+  each, which queues moves in the tool and is not representative of latency.
+- Every drag reports its input to frame, from each pointer move to the frame
+  painted after the canvas changed.
+- `--allocation sampled` records a heap profile of the gesture, collected
+  objects included, and reports the megabytes allocated per update. It slows
+  the gesture, so take timings without it.
+
+```sh
+node bench/browser/measure.mjs --url http://localhost:4173/gamut/ --graphs pga-sdf-marching --input stream --seconds 30
+node bench/browser/measure.mjs --url http://localhost:4173/gamut/ --graphs pga-sdf-marching --input stream --seconds 5 --allocation sampled
+```
+
 **Gestures that last `--seconds` instead** (#382), since a view change need
 not write the document:
 - `pan`: drags the canvas background;

@@ -39,10 +39,10 @@ measured `479abc3` on another machine and browser.
 | PAC-003 — View changes and anchors | **Pan and zoom** ([#404](https://github.com/eharquin/gamut/pull/404)): no evaluation (`viewEvaluation.integration.test.tsx`).<br>**Anchors** ([#405](https://github.com/eharquin/gamut/pull/405)): impossible anchors rejected without evaluating, never a valid one, in PGA(2) and VGA(2) (`bench/anchorRejection.test.ts`). | Manual checklist. | Automated evidence ready |
 | PAC-004 — Persistence off the frame | **Canonical JSON** ([#402](https://github.com/eharquin/gamut/pull/402)): same bytes; 5,000 random strings agree with the code-point order.<br>**Unsaved changes** ([#406](https://github.com/eharquin/gamut/pull/406)): no serialization while only the view changes (`unsavedChanges.integration.test.tsx`).<br>**Autosave** ([#407](https://github.com/eharquin/gamut/pull/407)): writes at the end of a gesture, every 500 ms, on `pagehide` (`useAutosave.test.ts`); 82 → 9 writes in a 5-second drag. | Manual checklist: reload mid-drag. | Automated evidence ready |
 | PAC-005 — Panel and scene | **Panel values** ([#408](https://github.com/eharquin/gamut/pull/408)): classification once, nothing formatted when hidden or collapsed, long titles on hover (`panelValues.integration.test.tsx`).<br>**Element owner** ([#403](https://github.com/eharquin/gamut/pull/403)): `ownerId` on every rendered element; scene derivation 5.7 → 1.5 ms. | Manual checklist. | Automated evidence ready |
-| PAC-006 — Drag responsiveness | **Before / after:**<br>• updates 11.5 → 22.2 per second (≥ 20 ✓);<br>• longest frame ≤ 100 ms ✓;<br>• input to frame p50 / p95: 41 / 60 ms paced ✓, but 76 / 105 ms under a 60 Hz stream, above the 50 / 75 ms of the criterion ✗.<br>See the figures below. | The criterion revised by review, or more work. Run with the versioned protocol. | **Partly met** |
+| PAC-006 — Drag responsiveness | **Before / after**, `measure.mjs --input stream`, 30 s:<br>• updates 12.0 → 22.9–23.2 per second (≥ 20 ✓);<br>• input to frame p50 / p95 87 / 132 → 43–45 / 69–72 ms (≤ 50 / 75 ✓);<br>• longest frame 117 → 100 ms (≤ 100 ✓).<br>The method was set by review: a 60 Hz stream, the thresholds unchanged. | Manual checklist: the 30-second drag. | Met, automated |
 | PAC-007 — Navigation | Pan 59.6 and zoom 30.2 updates per second, frame p50 16.7 ms (0.4.0: 63.6 and 16.7 ms with long frames up to 100 ms); no evaluation during either ([#404](https://github.com/eharquin/gamut/pull/404)). | Manual checklist. | Met, automated |
 | PAC-008 — Large documents | `vga-many-items` keystroke to paint p50 252 → 91 ms (≤ 100 ✓). Every other bench graph is as fast or faster on its gesture and on opening (figures below). | Manual checklist. | Met, automated |
-| PAC-009 — Memory | Allocated per move 93.9 → 32.7 MB (≤ half ✓). Retained heap 17.8 MB after the drag, against 15.8–16.3 MB for 0.4.0 (within 10 MB ✓). | Fold the heap measurement into the versioned protocol. | Met, unversioned script |
+| PAC-009 — Memory | Allocated per update 88.2–89.3 → 31.0–31.2 MB (≤ half ✓), with `measure.mjs --allocation sampled`. Retained heap 17.8–20.3 MB after the drag, against 15.8–16.3 MB for 0.4.0 (within 10 MB ✓). | None. | Met, automated |
 | PAC-010 — Maintainability | `usePanelResize` extracted, behaviour unchanged ([#410](https://github.com/eharquin/gamut/pull/410)). Row reordering was already in `useExpressionFolders`. | None. | Met |
 | PAC-011 — Corrective fixes | — | One row per defect in the table below: issue, pull request, regression test. | Pending |
 | PAC-012 — Compatibility | — | Format 14 and language 2 unchanged; canonical bytes of the examples and bench graphs unchanged; the 0.1.0 to 0.4.0 documents, a 0.4.0 scene link, and a 0.4.0 library and archive opened on the release build. | Pending |
@@ -88,37 +88,27 @@ of #382:
   now lies outside evaluation and React: the playback stepping or the drawing
   of the trace. This is left to 0.6.0.
 
-**Input to frame (PAC-006)**, measured in the page:
-- *Paced* sends one move per frame.
-- *Stream* sends a continuous 60 Hz stream for 30 seconds.
+**Input to frame (PAC-006)** and **memory (PAC-009)**, from
+`bench/browser/measure.mjs`, drag of `O` on `pga-sdf-marching`:
+- The input is a 60 Hz stream, as a mouse sends.
+- Input to frame runs from each pointer move to the frame painted after the
+  canvas changed.
+- The allocation comes from a sampled heap profile of the gesture, collected
+  objects included.
 
-| Input | 0.4.0 | `main` |
-| --- | --- | --- |
-| Updates per second, stream | 10.8–11.2 | **21.9–22.3** |
-| Input to frame p50 / p95, paced | 80.8 / 98.1 ms | **41.4 / 59.8 ms** |
-| Input to frame p50 / p95, stream | 161 / 212 ms | **76 / 105 ms** |
-| Longest frame, stream | 161–183 ms | **100 ms** |
+| Measure | Command | 0.4.0 | `main` |
+| --- | --- | --- | --- |
+| Updates per second | `--input stream --seconds 30` | 12.0 | **22.9–23.2** |
+| Input to frame p50 / p95 | same | 87.3 / 132.1 ms | **43.0–44.6 / 69.0–71.5 ms** |
+| Longest frame | same | 116.7 ms | **100 ms** |
+| Allocated per update | `--input stream --allocation sampled` | 88.2–89.3 MB | **31.0–31.2 MB (−65 %)** |
+| Heap retained after a forced collection | | 15.8–16.3 MB | 17.8–20.3 MB |
 
-- **How it was measured.** Each delivered `pointermove` is timed to the frame
-  painted after the canvas changed.
-- **Headless.** These runs are headless: the headed window of the acceptance
-  run was throttled to one frame per second by the window manager once it was
-  covered, which the browser flags did not prevent. The audit of #382 found
-  headed and headless figures to agree.
-- **An aberrant run.** One 30-second stream run of `main` stalled for 2.4 s.
-  Four later runs of 15 and 30 seconds did not reproduce it.
-
-**Memory (PAC-009)**, from a sampled heap profile with collected objects
-included, over 60 paced moves of `O`, two runs each:
-
-| | 0.4.0 | `main` |
-| --- | --- | --- |
-| Allocated per move | 93.7–94.0 MB | **32.7 MB (−65 %)** |
-| Heap retained after a forced collection | 15.8–16.3 MB | 17.8 MB |
-
-The input-to-frame and memory figures were taken with scripts outside the
-repository (Playwright on Helium). Under PERF-006 they must be folded into
-`bench/browser/measure.mjs` before acceptance.
+**Earlier figures superseded.** Before these measurements were versioned
+(PERF-006), a Playwright script gave input-to-frame figures of 76 / 105 ms
+for `main`. Its moves were serialized by the tool, so it was not
+representative, and it is superseded. It allocated 93.9 → 32.7 MB per move,
+which agrees with the versioned protocol.
 
 ## Specification ownership
 

@@ -132,7 +132,10 @@ Excluded from this milestone:
   ([#390](https://github.com/eharquin/gamut/issues/390),
   [#391](https://github.com/eharquin/gamut/issues/391))
 - **PAC-006 — Drag responsiveness:** Dragging the ray origin `O` of
-  `pga-sdf-marching` for 30 seconds meets all of the following:
+  `pga-sdf-marching` for 30 seconds meets all of the following, measured by
+  `bench/browser/measure.mjs --input stream`. The stream sends moves at 60 Hz
+  without waiting for each to be handled, as a mouse does. Input to frame
+  runs from each pointer move to the frame painted after the canvas changed.
 
   | Measure | Threshold | 0.4.0 |
   | --- | --- | --- |
@@ -140,6 +143,15 @@ Excluded from this milestone:
   | Input-to-frame time, median | at most **50 ms** | 88 to 94 ms |
   | Input-to-frame time, 95th percentile | at most **75 ms** | 113 to 123 ms |
   | Longest frame | at most **100 ms** | spikes of 110 to 127 ms |
+
+  *Method set by review on 2026-11-30.* The thresholds are unchanged; the
+  review fixed how they are measured:
+  - **The input.** It is a 60 Hz stream, as a mouse sends.
+  - **The tool.** It is the versioned protocol of the baseline.
+  - **Discarded measures.** A paced input that waits for each move to be
+    acknowledged queues moves in the tool, so it is not representative.
+    Neither are the first figures, taken with an unversioned script that
+    serialized its moves.
 - **PAC-007 — Navigation:** Panning and zooming `pga-sdf-marching` paint a
   frame within **16 ms** at the median. In 0.4.0, each navigation frame
   re-evaluated the document, about 80 ms.

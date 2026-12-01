@@ -93,5 +93,11 @@ export function summarize(measured, durationMs) {
     heapMegabytes: round(measured.heap),
     heapMaxMegabytes: round(measured.heapMax),
     allocatedMegabytesPerSecond: seconds > 0 ? round(measured.allocated / seconds) : null,
+    // Input to frame of a drag (PAC-006), from each pointer move to the frame painted after its change.
+    inputToFrameP50: round(percentile(measured.latencies ?? [], 0.5)),
+    inputToFrameP95: round(percentile(measured.latencies ?? [], 0.95)),
+    inputToFrameSamples: (measured.latencies ?? []).length,
+    // From a sampled heap profile with collected objects (PAC-009): every allocation, not a lower bound.
+    allocatedMegabytesPerUpdate: measured.sampledBytes != null && changes > 0 ? round(measured.sampledBytes / 1048576 / changes) : null,
   }
 }
