@@ -57,3 +57,4 @@ available for reuse.
 | `LEO` | Acceptance criteria for the Library and Expression Organization milestone | `docs/requirements/milestones/library-and-expression-organization.md` |
 | `LFE` | Acceptance criteria for the Language Functions and Editing milestone | `docs/requirements/milestones/language-functions-and-editing.md` |
 | `PAC` | Acceptance criteria for the Performance and Corrections milestone | `docs/requirements/milestones/performance-and-corrections.md` |
+| `IEC` | Acceptance criteria for the Incremental Evaluation and Colour milestone | `docs/requirements/milestones/incremental-evaluation-and-colour.md` |
