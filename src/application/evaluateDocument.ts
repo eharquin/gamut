@@ -265,14 +265,63 @@ export type EvaluationDocument = Readonly<{
   view: Readonly<{ positionEnabled: ExpressionDocument['view']['positionEnabled'] }>
 }>
 
-export function evaluateDocument(
+/**
+ * The analysis of a document before evaluation (#392): its parsed nodes, its
+ * declarations, its dependency edges, and the results already known, such as
+ * parse failures, duplicate names and cycles. Evaluation starts from a copy of
+ * those results.
+ */
+export type DocumentAnalysis = Readonly<{
+  nodes: ReadonlyMap<string, ParsedNode>
+  declarations: ReadonlyMap<string, readonly ParsedNode[]>
+  results: ReadonlyMap<string, EvaluationState | null>
+  dependencyKeys: (reference: Reference) => string[]
+}>
+
+type ParsedValueSource =
+  | Readonly<{ ok: false; diagnostic: Extract<ReturnType<typeof parseDocumentExpression>, { ok: false }>['diagnostic'] }>
+  | Readonly<{ ok: true; source: Extract<ReturnType<typeof parseDocumentExpression>, { ok: true }>['source']; references: readonly Reference[]; calls: readonly Reference[] }>
+type ParsedPositionSource =
+  | Readonly<{ ok: false; diagnostic: Extract<ReturnType<typeof parseExpression>, { ok: false }>['diagnostic'] }>
+  | Readonly<{ ok: true; expression: SurfaceExpressionNode; references: readonly Reference[]; calls: readonly Reference[] }>
+
+/**
+ * Parsed sources, by row (#392). A row the document keeps unchanged is the
+ * same object from one evaluation to the next, so it is not parsed again;
+ * its source is checked too, in case a row object is reused with another.
+ */
+const parsedValues = new WeakMap<ExpressionItem, Readonly<{ source: string; parsed: ParsedValueSource }>>()
+const parsedPositions = new WeakMap<ExpressionItem, Readonly<{ source: string; parsed: ParsedPositionSource }>>()
+
+function parsedSource(item: ExpressionItem): ParsedValueSource {
+  const cached = parsedValues.get(item)
+  if (cached && cached.source === item.source) return cached.parsed
+  const result = parseDocumentExpression(item.source)
+  const parsed: ParsedValueSource = result.ok
+    ? { ok: true, source: result.source, references: collectReferences(result.source.expression), calls: collectCalls(result.source.expression) }
+    : { ok: false, diagnostic: result.diagnostic }
+  parsedValues.set(item, { source: item.source, parsed })
+  return parsed
+}
+
+function parsedPositionSource(item: ExpressionItem): ParsedPositionSource {
+  const source = item.positionSource!
+  const cached = parsedPositions.get(item)
+  if (cached && cached.source === source) return cached.parsed
+  const result = parseExpression(source)
+  const parsed: ParsedPositionSource = result.ok
+    ? { ok: true, expression: result.expression, references: collectReferences(result.expression), calls: collectCalls(result.expression) }
+    : { ok: false, diagnostic: result.diagnostic }
+  parsedPositions.set(item, { source, parsed })
+  return parsed
+}
+
+export function analyseDocument(
   document: EvaluationDocument,
-  context: EvaluationContext,
-): readonly EvaluatedDocumentItem[] {
-  const { engine, interpretation } = context
+  engine: EvaluationContext['engine'],
+): DocumentAnalysis {
   const nodes = new Map<string, ParsedNode>()
   const results = new Map<string, EvaluationState | null>()
-  const evaluationBudget: EvaluationBudget = { work: 0, generatedValues: 0 }
 
   document.items.forEach((item, index) => {
     const valueKey = nodeKey(item.id, 'value')
@@ -283,7 +332,7 @@ export function evaluateDocument(
     if (item.source.trim() === '') {
       results.set(valueKey, null)
     } else {
-      const parsed = parseDocumentExpression(item.source)
+      const parsed = parsedSource(item)
       if (!parsed.ok) {
         results.set(valueKey, {
           status: 'invalid',
@@ -298,10 +347,9 @@ export function evaluateDocument(
           property: 'value',
           expression: parsed.source.expression,
           declaration: parsed.source.declaration,
-          references: collectReferences(parsed.source.expression)
-            .filter((reference) => !parameters.has(reference.name)),
+          references: parsed.references.filter((reference) => !parameters.has(reference.name)),
           // A function of the active algebra, such as `line`, is never a dependency.
-          calls: collectCalls(parsed.source.expression).filter((call) => !engine.functions.has(call.name)),
+          calls: parsed.calls.filter((call) => !engine.functions.has(call.name)),
         })
       }
     }
@@ -313,7 +361,7 @@ export function evaluateDocument(
       : ''
     if (!positionSource) return
     const positionKey = nodeKey(item.id, 'position')
-    const parsedPosition = parseExpression(item.positionSource!)
+    const parsedPosition = parsedPositionSource(item)
     if (!parsedPosition.ok) {
       results.set(positionKey, {
         status: 'invalid',
@@ -327,8 +375,8 @@ export function evaluateDocument(
         property: 'position',
         expression: parsedPosition.expression,
         declaration: null,
-        references: collectReferences(parsedPosition.expression),
-        calls: collectCalls(parsedPosition.expression).filter((call) => !engine.functions.has(call.name)),
+        references: parsedPosition.references,
+        calls: parsedPosition.calls.filter((call) => !engine.functions.has(call.name)),
       })
     }
   })
@@ -403,6 +451,19 @@ export function evaluateDocument(
       ),
     )
   }
+
+  return { nodes, declarations, results, dependencyKeys }
+}
+
+export function evaluateDocument(
+  document: EvaluationDocument,
+  context: EvaluationContext,
+): readonly EvaluatedDocumentItem[] {
+  const { engine, interpretation } = context
+  const analysis = analyseDocument(document, engine)
+  const { nodes, declarations } = analysis
+  const results = new Map(analysis.results)
+  const evaluationBudget: EvaluationBudget = { work: 0, generatedValues: 0 }
 
   /** The declared function a call names, once its row has been evaluated (#340). */
   const functionScope: FunctionScope = {
