@@ -313,12 +313,12 @@ export function collectRenderedPrimitives(
       // Hidden lines are skipped in place, so the other elements keep their index.
       // Each primitive type has its own style: lines take the list's line
       // style, and no other element inherits the item's stroke.
-      return elements.flatMap((element) => {
+      return elements.flatMap((element, elementIndex) => {
         if (!element.primitive) return []
         const line = LINE_PRIMITIVES.has(element.primitive.kind)
         if (line && !linesVisible) return []
         return [{
-            id: `${evaluated.item.id}:${element.id}`,
+            id: `${evaluated.item.id}:${elementIndex}`,
             ownerId: evaluated.item.id,
             entity: element.entity,
             primitive: element.primitive,

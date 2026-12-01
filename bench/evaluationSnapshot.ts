@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ElementIdentity, identityKey } from '../src/domain/languageValue'
 import { SHIPPED_EXAMPLES } from '../src/examples'
 import { BENCH_GRAPHS } from './graphDefinitions'
 import { evaluate, loadGraph, withSource, type LoadedGraph } from './pipeline'
@@ -75,7 +76,7 @@ const digest = (text: string): string =>
   `sha256:${createHash('sha256').update(text).digest('hex').slice(0, 16)}:${text.length}`
 
 type ListElementLike = Readonly<{
-  id: string
+  id: ElementIdentity
   value: Readonly<{ coefficients: readonly number[] }>
   entity: Readonly<{ kind: string; approximated?: boolean }>
   position: Readonly<{ x: number; y: number }> | null
@@ -111,7 +112,7 @@ function summarize(elements: readonly ListElementLike[]): unknown {
   return record({
     summary: {
       length: elements.length,
-      identities: digest(elements.map((element) => element.id).join('\n')),
+      identities: digest(elements.map((element) => identityKey(element.id)).join('\n')),
       kinds,
       sums,
       squares,
@@ -128,6 +129,8 @@ function record(value: unknown, parent: Readonly<Record<string, unknown>> | null
     if (value === 0) return 0
     return Number(value.toPrecision(SNAPSHOT_DIGITS))
   }
+  // An identity is recorded as its key, the concatenated string it once was (#393).
+  if (value instanceof ElementIdentity) return record(identityKey(value))
   if (typeof value === 'string') return value.length > LONG_STRING ? digest(value) : value
   if (value === null || typeof value === 'boolean') return value
   if (typeof value !== 'object') return undefined
@@ -211,3 +214,4 @@ export function snapshotDifferences(expected: unknown, actual: unknown, path = '
   if (expected !== actual) out.push(`${path}: ${JSON.stringify(expected)} → ${JSON.stringify(actual)}`)
   return out
 }
+

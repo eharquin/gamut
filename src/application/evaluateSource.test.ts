@@ -6,7 +6,7 @@ import { VGA_2D_INTERPRETATION } from '../geometry/vga2Interpretation'
 import { PGA_2D_INTERPRETATION } from '../geometry/pga2Interpretation'
 import type { Vector2dEntity } from '../geometry/vga2Interpretation'
 import { evaluateSource } from './evaluateSource'
-import { ownedList, type LanguageValue } from '../domain/languageValue'
+import { ElementIdentity, ownedList, type LanguageValue, type OwnedList } from '../domain/languageValue'
 import { evaluateExpression } from '../evaluation/evaluateExpression'
 import { lowerExpression } from '../language/lowerExpression'
 import { parseExpression } from '../language/parseExpression'
@@ -595,8 +595,8 @@ describe('source evaluation pipeline', () => {
   it('broadcasts constructor calls over list arguments', () => {
     const engine = createVga2Engine()
     const lists: Record<string, LanguageValue> = {
-      a: ownedList([1, 2].map((x) => ({ id: `a${x}`, value: engine.scalar(x), sources: [] }))),
-      b: ownedList([3, 4, 5].map((x) => ({ id: `b${x}`, value: engine.scalar(x), sources: [] }))),
+      a: ownedList([1, 2].map((x) => ({ id: new ElementIdentity(`a${x}`), value: engine.scalar(x), sources: [] }))),
+      b: ownedList([3, 4, 5].map((x) => ({ id: new ElementIdentity(`b${x}`), value: engine.scalar(x), sources: [] }))),
     }
     const evaluate = (source: string) => {
       const parsed = parseExpression(source)
@@ -606,8 +606,8 @@ describe('source evaluation pipeline', () => {
     expect(evaluate('vector(a, 3)')).toMatchObject({
       kind: 'list',
       elements: [
-        { value: { coefficients: [0, 1, 3, 0] }, sources: ['a1'] },
-        { value: { coefficients: [0, 2, 3, 0] }, sources: ['a2'] },
+        { value: { coefficients: [0, 1, 3, 0] }, sources: [(lists.a as OwnedList).elements[0].id] },
+        { value: { coefficients: [0, 2, 3, 0] }, sources: [(lists.a as OwnedList).elements[1].id] },
       ],
     })
     expect(() => evaluate('vector(a, b)')).toThrow(/List lengths/)

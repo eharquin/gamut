@@ -8,6 +8,7 @@ import {
   elementPath,
   inspectLanguageValue,
   elementIdentity,
+  type ElementIdentity,
   type LanguageValue,
   type OwnedList,
 } from '../domain/languageValue'
@@ -41,7 +42,7 @@ export type EvaluationState =
       entity: InterpretedEntity
       primitive: VisualizationPrimitive | null
       elements: null
-      elementId: string | null
+      elementId: ElementIdentity | null
       visualization: VisualizationSupport
     }>
   | Readonly<{
@@ -54,7 +55,7 @@ export type EvaluationState =
       primitive: null
       elementId: null
       elements: readonly Readonly<{
-        id: string
+        id: ElementIdentity
         value: OwnedMultivector
         inspection: string
         entity: InterpretedEntity

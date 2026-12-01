@@ -2,10 +2,46 @@ import { inspectMultivector, type OwnedMultivector } from './multivector'
 
 export const MAX_GENERATED_VALUES = 10_000
 
+/**
+ * The identity of a list element, or of a value a row names (#393): where it
+ * was made (`owner`, such as a row's node or an expression's scope, kind and
+ * span), its ordinal there when it has one, and the identities it was made
+ * from. Identities compare by reference, so making one costs a small object
+ * whatever its lineage; `identityKey` spells it out for tests and records.
+ */
+export class ElementIdentity {
+  readonly owner: string
+  readonly index: number | null
+  readonly parents: readonly ElementIdentity[]
+
+  constructor(owner: string, index: number | null = null, parents: readonly ElementIdentity[] = NO_PARENTS) {
+    this.owner = owner
+    this.index = index
+    this.parents = parents
+  }
+}
+
+const NO_PARENTS: readonly ElementIdentity[] = Object.freeze([])
+
+/** The parent of a conditional's element that comes from a scalar branch. */
+export const TRUE_IDENTITY = new ElementIdentity('true')
+export const FALSE_IDENTITY = new ElementIdentity('false')
+
+/**
+ * An identity as one string: its owner, its index, then its parents' keys,
+ * separated by colons. Two identities with the same key name the same
+ * element; the evaluation never builds keys, only tests and records do.
+ */
+export function identityKey(identity: ElementIdentity): string {
+  let key = identity.index === null ? identity.owner : `${identity.owner}:${identity.index}`
+  for (const parent of identity.parents) key += `:${identityKey(parent)}`
+  return key
+}
+
 export type ListElement = Readonly<{
-  id: string
+  id: ElementIdentity
   value: OwnedMultivector
-  sources?: readonly string[]
+  sources?: readonly ElementIdentity[]
 }>
 
 export type OwnedList = Readonly<{
@@ -21,21 +57,21 @@ export type OwnedList = Readonly<{
 
 export type LanguageValue = OwnedMultivector | OwnedList
 
-const elementIdentities = new WeakMap<OwnedMultivector, string>()
+const elementIdentities = new WeakMap<OwnedMultivector, ElementIdentity>()
 
 export function retainElementIdentity(
   value: OwnedMultivector,
-  identity: string,
+  identity: ElementIdentity,
 ): OwnedMultivector {
   elementIdentities.set(value, identity)
   return value
 }
 
-export function elementIdentity(value: OwnedMultivector): string | null {
+export function elementIdentity(value: OwnedMultivector): ElementIdentity | null {
   return elementIdentities.get(value) ?? null
 }
 
-const operationSources = new WeakMap<OwnedMultivector, readonly string[]>()
+const operationSources = new WeakMap<OwnedMultivector, readonly ElementIdentity[]>()
 
 /**
  * Records the identities a single value was computed from, so a list element
@@ -43,14 +79,14 @@ const operationSources = new WeakMap<OwnedMultivector, readonly string[]>()
  */
 export function retainOperationSources(
   value: OwnedMultivector,
-  sources: readonly string[],
+  sources: readonly ElementIdentity[],
 ): OwnedMultivector {
   if (sources.length > 0) operationSources.set(value, Object.freeze([...new Set(sources)]))
   return value
 }
 
 /** The identities a value stands for: its own identity, else its operands'. */
-export function valueLineage(value: OwnedMultivector): readonly string[] {
+export function valueLineage(value: OwnedMultivector): readonly ElementIdentity[] {
   const identity = elementIdentity(value)
   return identity ? [identity] : operationSources.get(value) ?? []
 }

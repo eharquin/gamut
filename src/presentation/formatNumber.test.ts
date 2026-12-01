@@ -3,7 +3,7 @@ import { PGA_2D_BASIS } from '../algebra/pgaEngine'
 import { pga2Residue } from '../geometry/pga2Interpretation'
 import { vga2Residue } from '../geometry/vga2Interpretation'
 import { describe, expect, it } from 'vitest'
-import { ownedList } from '../domain/languageValue'
+import { ElementIdentity, ownedList } from '../domain/languageValue'
 import { ownedMultivector } from '../domain/multivector'
 import {
   formatDisplayMultivector,
@@ -31,8 +31,8 @@ describe('numeric presentation', () => {
 
   it('uses one formatter for list elements', () => {
     const value = ownedList([
-      { id: 'a', value: ownedMultivector([1 / 3, 0, 0, 0], VGA_2D_BASIS) },
-      { id: 'b', value: ownedMultivector([0, 1.23456, 0, 0], VGA_2D_BASIS) },
+      { id: new ElementIdentity('a'), value: ownedMultivector([1 / 3, 0, 0, 0], VGA_2D_BASIS) },
+      { id: new ElementIdentity('b'), value: ownedMultivector([0, 1.23456, 0, 0], VGA_2D_BASIS) },
     ])
     expect(formatDisplayValue(value, 3)).toBe('[0.333, 1.235e1]')
   })
@@ -66,7 +66,7 @@ describe('numeric presentation', () => {
 
     it('applies the same suppression to list elements via formatDisplayValue', () => {
       const value = ownedList([
-        { id: 'a', value: ownedMultivector([-1, 0, 0, 3.6e-9], VGA_2D_BASIS) },
+        { id: new ElementIdentity('a'), value: ownedMultivector([-1, 0, 0, 3.6e-9], VGA_2D_BASIS) },
       ])
       expect(formatDisplayValue(value, 4, vga2Residue)).toBe('[-1]')
     })

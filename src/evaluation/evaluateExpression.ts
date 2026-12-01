@@ -3,6 +3,8 @@ import { permutedBlade } from '../domain/algebraBasis'
 import { ownedMultivector, type OwnedMultivector } from '../domain/multivector'
 import type { SourceSpan } from '../domain/diagnostic'
 import {
+  ElementIdentity,
+  FALSE_IDENTITY,
   innerLists,
   isListOfLists,
   MAX_GENERATED_VALUES,
@@ -11,6 +13,7 @@ import {
   retainElementIdentity,
   retainOperationSources,
   retainOuterConstruction,
+  TRUE_IDENTITY,
   valueLineage,
   type LanguageValue,
   type ListElement,
@@ -174,7 +177,7 @@ function evaluateExpressionUnchecked(
             expression.elementOrigins[index],
           )
         }
-        const id = `${scope}:literal:${expression.elementOrigins[index].start}:${expression.elementOrigins[index].end}`
+        const id = new ElementIdentity(`${scope}:literal:${expression.elementOrigins[index].start}:${expression.elementOrigins[index].end}`)
         // A referenced value keeps its identity; a computed one keeps the
         // identities of its operands, so it inherits their positions (#88).
         const lineage = valueLineage(value)
@@ -208,6 +211,7 @@ function evaluateExpressionUnchecked(
         )
       }
       chargeElements(budget, indexValue.elements.length, expression)
+      const owner = `${scope}:gather:${expression.origin.start}:${expression.origin.end}`
       return ownedList(indexValue.elements.map((indexElement, position) => {
         const index = validatedListIndex(
           indexElement.value, object.elements.length, expression.index, position,
@@ -217,7 +221,7 @@ function evaluateExpressionUnchecked(
         const construction = outerConstruction(selected.value)
         if (construction) retainOuterConstruction(value, construction)
         return {
-          id: `${scope}:gather:${expression.origin.start}:${expression.origin.end}:${position}:${indexElement.id}:${selected.id}`,
+          id: new ElementIdentity(owner, position, [indexElement.id, selected.id]),
           value,
           sources: [selected.id],
         }
@@ -580,6 +584,7 @@ function evaluateConditional(
     )
   }
   chargeElements(budget, length, expression)
+  const owner = `${expression.origin.start}:${expression.origin.end}`
   const pick = <T,>(elements: readonly T[], index: number) => elements[elements.length === 1 ? 0 : index]
   return ownedList(Array.from({ length }, (_, index) => {
     const conditionElement = pick(condition.elements, index)
@@ -596,7 +601,7 @@ function evaluateConditional(
     if (construction) retainOuterConstruction(copy, construction)
     const sources = element ? [element.id] : valueLineage(value)
     return {
-      id: `${expression.origin.start}:${expression.origin.end}:${index}:${conditionElement.id}:${element?.id ?? (truth ? 'true' : 'false')}`,
+      id: new ElementIdentity(owner, index, [conditionElement.id, element?.id ?? (truth ? TRUE_IDENTITY : FALSE_IDENTITY)]),
       value: copy,
       sources: [...new Set([conditionElement.id, ...sources])],
     }
@@ -671,8 +676,9 @@ function evaluateIterate(
     }
     states.push(next)
   }
+  const owner = `${scope}:iterate:${expression.origin.start}:${expression.origin.end}`
   return ownedList(states.map((state, ordinal) => {
-    const id = `${scope}:iterate:${expression.origin.start}:${expression.origin.end}:${ordinal}`
+    const id = new ElementIdentity(owner, ordinal)
     // A copy, so that a state never takes over the identity of the value it
     // came from, such as the initial item; it keeps that value's lineage, so
     // a positioned vector stays at its position.
@@ -791,7 +797,7 @@ function evaluateMap(
   }
   chargeElements(budget, total, expression)
   /** A copy keeping the lineage of the value it came from, as in `iterate`. */
-  const element = (id: string, value: OwnedMultivector, sources?: readonly string[]) => {
+  const element = (id: ElementIdentity, value: OwnedMultivector, sources?: readonly ElementIdentity[]) => {
     const copy = ownedMultivector(value.coefficients, value.basis)
     const construction = outerConstruction(value)
     if (construction) retainOuterConstruction(copy, construction)
@@ -799,11 +805,11 @@ function evaluateMap(
     return { id, value: copy, sources: lineage.length > 0 ? lineage : [id] }
   }
   if (results.every((result) => result.kind === 'multivector')) {
-    return ownedList(results.map((result, index) => element(`${base}:${index}`, result as OwnedMultivector)))
+    return ownedList(results.map((result, index) => element(new ElementIdentity(base, index), result as OwnedMultivector)))
   }
   return ownedList(
     results.flatMap((result, index) => (result as OwnedList).elements.map((inner) =>
-      element(`${base}:${index}:${inner.id}`, inner.value, inner.sources))),
+      element(new ElementIdentity(base, index, [inner.id]), inner.value, inner.sources))),
     results.map((result) => (result as OwnedList).elements.length),
   )
 }
@@ -841,13 +847,14 @@ function indexListOfLists(
     )
   }
   chargeElements(budget, total, expression)
+  const owner = `${scope}:gather:${expression.origin.start}:${expression.origin.end}`
   return ownedList(
     selected.flatMap(({ position, indexId, elements }) => elements.map((chosen) => {
       const value = ownedMultivector(chosen.value.coefficients, chosen.value.basis)
       const construction = outerConstruction(chosen.value)
       if (construction) retainOuterConstruction(value, construction)
       return {
-        id: `${scope}:gather:${expression.origin.start}:${expression.origin.end}:${position}:${indexId}:${chosen.id}`,
+        id: new ElementIdentity(owner, position, [indexId, chosen.id]),
         value,
         sources: [chosen.id],
       }
@@ -971,6 +978,7 @@ function nary(
     )
   }
   chargeElements(budget, length, expression)
+  const owner = `${expression.origin.start}:${expression.origin.end}`
   const elements: ListElement[] = []
   for (let index = 0; index < length; index += 1) {
     const picked = lists.map((candidates) =>
@@ -978,11 +986,11 @@ function nary(
     try {
       const result = operation(picked.map((element, position) =>
         element?.value ?? values[position] as OwnedMultivector))
-      const participating = picked.map((element) => element?.id).filter(Boolean).join(':')
+      const participating = picked.flatMap((element) => (element ? [element.id] : []))
       elements.push({
-        id: `${expression.origin.start}:${expression.origin.end}:${participating}`,
+        id: new ElementIdentity(owner, null, participating),
         value: result,
-        sources: [...new Set(picked.flatMap((element) => (element ? [element.id] : [])))],
+        sources: [...new Set(participating)],
       })
     } catch (error) {
       if (error instanceof AlgebraOperationError) {
@@ -1030,6 +1038,7 @@ function binary(
   const length = Math.max(leftElements?.length ?? 0, rightElements?.length ?? 0)
   if (length === 0) return ownedList([])
   chargeElements(budget, length, expression)
+  const owner = `${expression.origin.start}:${expression.origin.end}`
   const elements: ListElement[] = []
   for (let index = 0; index < length; index += 1) {
     const leftElement = leftElements
@@ -1043,14 +1052,15 @@ function binary(
         leftElement?.value ?? left as OwnedMultivector,
         rightElement?.value ?? right as OwnedMultivector,
       )
-      const participating = [leftElement?.id, rightElement?.id].filter(Boolean).join(':')
+      const participating = leftElement && rightElement
+        ? [leftElement.id, rightElement.id]
+        : [(leftElement ?? rightElement)!.id]
       elements.push({
-        id: `${expression.origin.start}:${expression.origin.end}:${participating}`,
+        id: new ElementIdentity(owner, null, participating),
         value: result,
-        sources: [...new Set([
-          ...(leftElement ? [leftElement.id] : []),
-          ...(rightElement ? [rightElement.id] : []),
-        ])],
+        sources: participating.length === 2 && participating[0] === participating[1]
+          ? [participating[0]]
+          : participating,
       })
     } catch (error) {
       if (error instanceof AlgebraOperationError) {
@@ -1097,8 +1107,9 @@ function evaluateRange(
     )
   }
   chargeElements(budget, count, expression)
+  const owner = `${identityScope}:range:${expression.origin.start}:${expression.origin.end}`
   return ownedList(Array.from({ length: count }, (_, ordinal) => {
-    const id = `${identityScope}:range:${expression.origin.start}:${expression.origin.end}:${ordinal}`
+    const id = new ElementIdentity(owner, ordinal)
     return { id, value: engine.scalar(start + ordinal * step), sources: [id] }
   }))
 }
