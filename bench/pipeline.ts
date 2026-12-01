@@ -68,8 +68,12 @@ export function parseRows(document: ExpressionDocument): number {
   return parsed
 }
 
-export function evaluate(graph: LoadedGraph, document = graph.document): readonly EvaluatedDocumentItem[] {
-  return evaluateDocument(document, { engine: graph.engine, interpretation: graph.interpretation })
+export function evaluate(
+  graph: LoadedGraph,
+  document = graph.document,
+  previous?: readonly EvaluatedDocumentItem[],
+): readonly EvaluatedDocumentItem[] {
+  return evaluateDocument(document, { engine: graph.engine, interpretation: graph.interpretation }, previous)
 }
 
 export type SceneWork = Readonly<{
@@ -172,18 +176,25 @@ export function unsavedChanges(document: ExpressionDocument, saved: CanonicalDoc
   return comparableSource(toCanonicalDocument(document, 'system')) !== comparableSource(saved)
 }
 
-export type FrameWork = SceneWork & Readonly<{ unsavedChanges: boolean }>
+export type FrameWork = SceneWork & Readonly<{ unsavedChanges: boolean; evaluated: readonly EvaluatedDocumentItem[] }>
 
 /**
  * One frame of a gesture outside React, for a graph bound to the library, as
  * the browser protocol opens them: the edited document evaluated, its scene
  * derived, its unsaved changes checked, and the document saved, since
  * useAutosave writes it synchronously after every change, drag moves and
- * slider frames included.
+ * slider frames included. Evaluation reuses the previous frame's, as the
+ * application does (#392).
  */
-export function frame(graph: LoadedGraph, document: ExpressionDocument, saved: CanonicalDocument): FrameWork {
-  const work = deriveScene(graph, evaluate(graph, document), document)
+export function frame(
+  graph: LoadedGraph,
+  document: ExpressionDocument,
+  saved: CanonicalDocument,
+  previous?: readonly EvaluatedDocumentItem[],
+): FrameWork {
+  const evaluated = evaluate(graph, document, previous)
+  const work = deriveScene(graph, evaluated, document)
   const unsaved = unsavedChanges(document, saved)
   serialize(graph, document)
-  return { ...work, unsavedChanges: unsaved }
+  return { ...work, unsavedChanges: unsaved, evaluated }
 }

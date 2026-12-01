@@ -53,8 +53,9 @@ function stages(label: string, source: string, gesture: Readonly<{ kind: string;
     bench('unsaved-changes check (library graph)', () => { unsavedChanges(graph.document, saved) }, OPTIONS)
     if (gesture && frames.length > 0) {
       let index = 0
+      let previous = evaluated
       bench(`${gesture.kind} frame on ${gesture.row} (evaluate, scene, unsaved check, autosave)`, () => {
-        frame(graph, frames[index % frames.length], saved)
+        previous = frame(graph, frames[index % frames.length], saved, previous).evaluated
         index += 1
       }, OPTIONS)
     }

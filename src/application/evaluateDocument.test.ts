@@ -5,7 +5,7 @@ import { PGA_2D_INTERPRETATION } from '../geometry/pga2Interpretation'
 import { VGA_2D_INTERPRETATION, type Vector2dEntity } from '../geometry/vga2Interpretation'
 import { expressionDocument } from '../document/expressionDocument'
 import type { ExpressionItem } from '../document/expressionDocument'
-import { declarationDependsOn, evaluateDocument } from './evaluateDocument'
+import { declarationDependsOn, evaluateDocument, type EvaluatedDocumentItem } from './evaluateDocument'
 import { ElementIdentity, identityKey } from '../domain/languageValue'
 
 const engine = createVga2Engine()
@@ -23,6 +23,70 @@ function evaluate(...sources: string[]) {
 function evaluateItems(items: readonly ExpressionItem[]) {
   return evaluateDocument(expressionDocument(items), context)
 }
+
+describe('evaluation that reuses the previous one (#392)', () => {
+  const documentOf = (sources: readonly string[]) => expressionDocument(
+    sources.map((source, index) => ({ id: `item-${index + 1}`, source })),
+  )
+  const valueOf = (items: readonly EvaluatedDocumentItem[], index: number) => {
+    const evaluation = items[index].evaluation
+    return evaluation?.status === 'valid' ? evaluation.value : evaluation
+  }
+  const edited = (document: ReturnType<typeof documentOf>, index: number, source: string) => ({
+    ...document,
+    items: document.items.map((item, at) => (at === index ? { ...item, source } : item)),
+  })
+
+  it('keeps the results of the rows the change does not reach', () => {
+    const before = documentOf(['a = 1', 'L = [0...20] * 2', 'P = e1 * a', 'Q = L * 3'])
+    const first = evaluateDocument(before, context)
+    const second = evaluateDocument(edited(before, 0, 'a = 2'), context, first)
+    expect(valueOf(second, 1)).toBe(valueOf(first, 1))
+    expect(valueOf(second, 3)).toBe(valueOf(first, 3))
+    expect(valueOf(second, 2)).not.toBe(valueOf(first, 2))
+    expect(second[2].evaluation).toMatchObject({ status: 'valid', inspection: '2e1' })
+  })
+
+  it('evaluates again a row whose name now resolves to another row', () => {
+    const before = documentOf(['a = 1', 'b = a + 1'])
+    const first = evaluateDocument(before, context)
+    const duplicated = expressionDocument([
+      ...before.items,
+      { id: 'item-3', source: 'a = 5' },
+    ])
+    expect(evaluateDocument(duplicated, context, first)[1].evaluation).toMatchObject({
+      status: 'invalid', diagnostic: { code: 'LANG_DUPLICATE_NAME' },
+    })
+  })
+
+  it('evaluates again a function whose parameter a new row declares', () => {
+    const before = documentOf(['f(x) = x * 2', 'y = f(3)'])
+    const first = evaluateDocument(before, context)
+    const shadowed = expressionDocument([...before.items, { id: 'item-3', source: 'x = 1' }])
+    const second = evaluateDocument(shadowed, context, first)
+    expect(second[0].evaluation).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_PARAMETER_NAME' } })
+    expect(second[1].evaluation).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_INVALID_DEPENDENCY' } })
+  })
+
+  it('names an unnamed row by its new rank after a row is inserted above it', () => {
+    const before = documentOf(['e1'])
+    const first = evaluateDocument(before, context)
+    const inserted = expressionDocument([{ id: 'item-0', source: 'a = 1' }, ...before.items])
+    expect(evaluateDocument(inserted, context, first)).toEqual(evaluateDocument(inserted, context))
+  })
+
+  it('charges the budget for the rows it keeps, so a limit falls where a full evaluation puts it', () => {
+    const before = documentOf([
+      's = 1',
+      ...Array.from({ length: 10 }, (_, index) => `R${index} = [0...9999] * 1`),
+      'T = [0...9999] * s',
+    ])
+    const first = evaluateDocument(before, context)
+    expect(first[11].evaluation).toMatchObject({ status: 'invalid', diagnostic: { code: 'LIMIT_DOCUMENT_VALUES' } })
+    const after = edited(before, 0, 's = 2')
+    expect(evaluateDocument(after, context, first)).toEqual(evaluateDocument(after, context))
+  })
+})
 
 describe('document dependency evaluation', () => {
   it('avoids source-truncation noise at the full-turn VGA example endpoint', () => {
