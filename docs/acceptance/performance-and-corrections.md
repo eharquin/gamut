@@ -202,8 +202,8 @@ To be completed on every browser in the table above, on the release build.
   with the same tools and environment, on the release commit.
   PAC-006 to PAC-009 are met, or the criterion is revised by review before
   acceptance.
-- [x] `npm run verify` passes on the release branch: 106 test files, 1871
-  tests. To be confirmed on the release commit.
+- [x] `npm run verify` passes on the release commit `36fb627`, in the release
+  workflow.
 - [x] The package version, `CHANGELOG.md`, `CITATION.cff`, and the
   [release notes](../releases/0.5.0.md) are updated together. The release
   notes state the figures before and after (`chore: release 0.5.0`).
@@ -213,7 +213,13 @@ To be completed on every browser in the table above, on the release build.
   tester, and date are recorded below. The documented workflow, the
   30-second drag included, is repeated on the deployed application.
 
-- Workflow:
+- Workflow: [46643620579](https://github.com/eharquin/gamut/actions/runs/46643620579) (verify and deploy, both successful)
 - Deployed URL: <https://eharquin.github.io/gamut/>
-- Revision:
+- Revision: `v0.5.0` (`36fb627`); the deployed bundle `index-22ycJ7Sm.js` is the one built from that commit
+- Deployed smoke test (2026-12-01, automated, `measure.mjs --input stream` on the deployed URL):
+  - a pan of `pga-sdf-marching` at 60 FPS, input to frame 46 / 47 ms;
+  - a 5-second drag of `O`, input to frame 52 / 94 ms, warm-up included.
+
+  The manual repetition of the workflow on the deployed application is
+  postponed with the Safari and screen-reader checks.
 - Tester and date:
