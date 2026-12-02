@@ -1,4 +1,5 @@
 import { parseCanonicalDocument, type CanonicalDocument } from '../document/canonicalDocument'
+import pga2BezierGradient from './pga2-bezier-gradient.gamut.json?raw'
 import pga2Desargues from './pga2-desargues.gamut.json?raw'
 import pga2DistancesAndAngles from './pga2-distances-and-angles.gamut.json?raw'
 import pga2EulerLine from './pga2-euler-line.gamut.json?raw'
@@ -38,6 +39,7 @@ export const SHIPPED_EXAMPLES: readonly ShippedExample[] = [
   { id: 'pga2-rotors-and-translators', source: pga2RotorsAndTranslators, folder: ['PGA(2)', 'Transformations'] },
   { id: 'pga2-euler-line', source: pga2EulerLine, folder: ['PGA(2)', 'Constructions'] },
   { id: 'pga2-desargues', source: pga2Desargues, folder: ['PGA(2)', 'Constructions'] },
+  { id: 'pga2-bezier-gradient', source: pga2BezierGradient, folder: ['PGA(2)', 'Curves'] },
 ]
 
 /** An example as the library lists it; its document is read-only. */
