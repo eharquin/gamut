@@ -276,6 +276,7 @@ export function createPga2Engine(): AlgebraEngine {
       if (scalar !== null) return scaleOwned(left, scalarReciprocal(scalar))
       return multiplyOwned(left, inverseOwned(right))
     },
+    scalarDivisor: scalarReciprocal,
     power(value, exponent) {
       return integerPower(value, exponent, { one, multiply: multiplyOwned, inverse: inverseOwned })
     },
