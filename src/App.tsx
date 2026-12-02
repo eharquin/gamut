@@ -14,7 +14,7 @@ import {
 } from 'react'
 import { createBuiltinAlgebraRegistry, DEFAULT_ALGEBRA_ID } from './algebra/builtinAlgebras'
 import type { AlgebraDefinition } from './algebra/algebraDefinition'
-import { evaluateDocument } from './application/evaluateDocument'
+import { evaluateDocument, type EvaluatedDocumentItem } from './application/evaluateDocument'
 import { AlgebraInfoDialog } from './components/AlgebraInfoDialog'
 import {
   DocumentHeader,
@@ -765,9 +765,16 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   // the viewport or the display: a pan or a zoom evaluates nothing (PERF-001, #388).
   const documentItems = expressionDoc.items
   const positionEnabled = expressionDoc.view.positionEnabled
+  // The previous evaluation, whose unaffected rows the next one reuses (#392).
+  const previousEvaluation = useRef<readonly EvaluatedDocumentItem[] | undefined>(undefined)
   const evaluatedItems = useMemo(() => {
     const started = performance.now()
-    const evaluated = evaluateDocument({ items: documentItems, view: { positionEnabled } }, evaluationContext)
+    const evaluated = evaluateDocument(
+      { items: documentItems, view: { positionEnabled } },
+      evaluationContext,
+      previousEvaluation.current,
+    )
+    previousEvaluation.current = evaluated
     performanceProbe.evaluation.record(performance.now() - started)
     return evaluated
   }, [documentItems, positionEnabled, evaluationContext, performanceProbe])

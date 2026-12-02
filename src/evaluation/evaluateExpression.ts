@@ -181,9 +181,15 @@ function evaluateExpressionUnchecked(
         // A referenced value keeps its identity; a computed one keeps the
         // identities of its operands, so it inherits their positions (#88).
         const lineage = valueLineage(value)
+        // A copy, so that the list never takes over the identity of the value
+        // it names: that identity would then depend on the order in which
+        // rows are evaluated, and a reused row would keep another's (#392).
+        const copy = ownedMultivector(value.coefficients, value.basis)
+        const construction = outerConstruction(value)
+        if (construction) retainOuterConstruction(copy, construction)
         elements.push({
           id,
-          value,
+          value: copy,
           sources: lineage.length > 0 ? lineage : [id],
         })
       })

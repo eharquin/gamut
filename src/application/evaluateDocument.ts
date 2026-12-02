@@ -456,15 +456,159 @@ export function analyseDocument(
   return { nodes, declarations, results, dependencyKeys }
 }
 
+/** What one node's evaluation was, kept so that the next evaluation can reuse it (#392). */
+type NodeMemory = Readonly<{
+  item: ExpressionItem
+  source: string
+  positionSource: string | undefined
+  normalization: ExpressionItem['normalization']
+  position: number
+  /** How the node's names resolved: the rows they named, and its parameters' clashes. */
+  signature: string
+  /** The nodes whose results it read, in the order it evaluates them. */
+  dependencies: readonly string[]
+  state: EvaluationState
+  /** The budget its own expression consumed. */
+  consumed: EvaluationBudget
+}>
+
+type DocumentMemory = Readonly<{
+  engine: EvaluationContext['engine']
+  interpretation: EvaluationContext['interpretation']
+  positionEnabled: EvaluationDocument['view']['positionEnabled']
+  nodes: ReadonlyMap<string, NodeMemory>
+}>
+
+const memories = new WeakMap<readonly EvaluatedDocumentItem[], DocumentMemory>()
+
+const isLimit = (state: EvaluationState | null | undefined) =>
+  state?.status === 'invalid' && state.diagnostic.code.startsWith('LIMIT_')
+
+/**
+ * Evaluates a document. Given the evaluation of a previous version of it
+ * (#392), a node whose row, rank and name resolution are unchanged, and
+ * whose dependencies were all reused, keeps its previous result: a drag
+ * re-evaluates only the rows that depend on the dragged one. The result is
+ * that of a full evaluation: every reused node charges the budget what it
+ * consumed, and an evaluation that reaches a limit is done again in full,
+ * since only then could the order of the charges matter.
+ */
 export function evaluateDocument(
   document: EvaluationDocument,
   context: EvaluationContext,
+  previous?: readonly EvaluatedDocumentItem[],
 ): readonly EvaluatedDocumentItem[] {
+  const memory = previous ? memories.get(previous) : undefined
+  const reusable = memory &&
+    memory.engine === context.engine &&
+    memory.interpretation === context.interpretation &&
+    memory.positionEnabled === document.view.positionEnabled
+    ? memory.nodes
+    : null
+  let evaluation = evaluateWith(document, context, reusable)
+  if (evaluation.reused && evaluation.limited) evaluation = evaluateWith(document, context, null)
+  memories.set(evaluation.items, {
+    engine: context.engine,
+    interpretation: context.interpretation,
+    positionEnabled: document.view.positionEnabled,
+    nodes: evaluation.nodes,
+  })
+  return evaluation.items
+}
+
+function evaluateWith(
+  document: EvaluationDocument,
+  context: EvaluationContext,
+  previous: ReadonlyMap<string, NodeMemory> | null,
+): Readonly<{
+  items: readonly EvaluatedDocumentItem[]
+  nodes: ReadonlyMap<string, NodeMemory>
+  reused: boolean
+  limited: boolean
+}> {
   const { engine, interpretation } = context
   const analysis = analyseDocument(document, engine)
   const { nodes, declarations } = analysis
   const results = new Map(analysis.results)
   const evaluationBudget: EvaluationBudget = { work: 0, generatedValues: 0 }
+  const memorized = new Map<string, NodeMemory>()
+  const consumedBy = new Map<string, EvaluationBudget>()
+  let reused = false
+
+  /**
+   * How a node's names resolve in this document, and the nodes it reads. A
+   * row added, removed or renamed elsewhere changes the signature of the
+   * nodes whose names it now declares, or no longer declares.
+   */
+  const resolutionOf = (node: ParsedNode): Readonly<{ signature: string; dependencies: string[] }> => {
+    const parts: string[] = []
+    const dependencies: string[] = []
+    const keysOf = (name: string) => declarations.get(name)?.map((target) => target.key) ?? []
+    for (const call of node.calls) {
+      const builtin = engine.functions.has(call.name)
+      const keys = builtin ? [] : keysOf(call.name)
+      parts.push(`call ${call.name}${builtin ? ' builtin' : ''} ${keys.join(',')}`)
+      dependencies.push(...keys)
+    }
+    for (const reference of node.references) {
+      const keys = keysOf(reference.name)
+      parts.push(`reference ${reference.name} ${keys.join(',')}`)
+      if (keys.length === 1) dependencies.push(keys[0])
+    }
+    for (const parameter of node.declaration?.parameters ?? []) {
+      parts.push(`parameter ${parameter.name} ${declarations.has(parameter.name)} ${engine.functions.has(parameter.name)}`)
+    }
+    return { signature: parts.join('\n'), dependencies }
+  }
+
+  /**
+   * The previous result of a node, if it still holds. A node that reads a
+   * position or a head is always evaluated again: inherited positions may
+   * read every list of the document.
+   */
+  const reuse = (node: ParsedNode): EvaluationState | null => {
+    const before = previous?.get(node.key)
+    if (!before ||
+        before.item !== node.item ||
+        before.source !== node.item.source ||
+        before.positionSource !== node.item.positionSource ||
+        before.normalization !== node.item.normalization ||
+        before.position !== node.position ||
+        isLimit(before.state) ||
+        node.references.some((reference) => reference.property !== null)) return null
+    const { signature, dependencies } = resolutionOf(node)
+    if (signature !== before.signature) return null
+    for (const key of dependencies) {
+      if (evaluateNode(nodes.get(key)!) !== previous!.get(key)?.state) return null
+    }
+    evaluationBudget.work += before.consumed.work
+    evaluationBudget.generatedValues += before.consumed.generatedValues
+    results.set(node.key, before.state)
+    memorized.set(node.key, before)
+    reused = true
+    return before.state
+  }
+
+  const evaluateNode = (node: ParsedNode): EvaluationState => {
+    const existing = results.get(node.key)
+    if (existing !== undefined && existing !== null) return existing
+    const kept = reuse(node)
+    if (kept) return kept
+    const state = computeNode(node)
+    const { signature, dependencies } = resolutionOf(node)
+    memorized.set(node.key, {
+      item: node.item,
+      source: node.item.source,
+      positionSource: node.item.positionSource,
+      normalization: node.item.normalization,
+      position: node.position,
+      signature,
+      dependencies,
+      state,
+      consumed: consumedBy.get(node.key) ?? { work: 0, generatedValues: 0 },
+    })
+    return state
+  }
 
   /** The declared function a call names, once its row has been evaluated (#340). */
   const functionScope: FunctionScope = {
@@ -477,10 +621,7 @@ export function evaluateDocument(
     },
   }
 
-  const evaluateNode = (node: ParsedNode): EvaluationState => {
-    const existing = results.get(node.key)
-    if (existing !== undefined && existing !== null) return existing
-
+  const computeNode = (node: ParsedNode): EvaluationState => {
     const parameters = node.declaration?.parameters ?? null
     if (parameters) {
       const name = node.declaration!.name
@@ -751,6 +892,7 @@ export function evaluateDocument(
     }
 
     let value: LanguageValue
+    const budgetBefore = { ...evaluationBudget }
     try {
       value = evaluateExpression(
         lowerExpression(node.expression),
@@ -765,6 +907,11 @@ export function evaluateDocument(
       const invalid = diagnostic(error.code, error.message, error.origin)
       results.set(node.key, invalid)
       return invalid
+    } finally {
+      consumedBy.set(node.key, {
+        work: evaluationBudget.work - budgetBefore.work,
+        generatedValues: evaluationBudget.generatedValues - budgetBefore.generatedValues,
+      })
     }
     if (
       node.property === 'value' &&
@@ -871,7 +1018,7 @@ export function evaluateDocument(
       : undefined
   }
 
-  return document.items.map((item, index) => {
+  const items = document.items.map((item, index): EvaluatedDocumentItem => {
     const valueEvaluation =
       results.get(nodeKey(item.id, 'value')) ?? null
 
@@ -1026,4 +1173,6 @@ export function evaluateDocument(
       headInspection: null,
     }
   })
+  const limited = [...results.values()].some(isLimit)
+  return { items, nodes: memorized, reused, limited }
 }
