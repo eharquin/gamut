@@ -312,15 +312,15 @@ values of the panel; one that cannot be evaluated shows `?`. `\$` writes a
 dollar sign. Any other `$` is reserved for inline math: it is drawn as
 written for now, with a warning, and a later format version may read it
 differently. `style` is a registered non-empty, palette-independent style
-identifier. `colorItemId` is `null`, or the item identity of a colour row
+identifier. `colorItemId` is `null`, or the item identity of a color row
 ([#416](https://github.com/eharquin/gamut/issues/416)): a row whose value is a
-colour (language §2) gives the object its colour instead of `style`. The
+color (language §2) gives the object its color instead of `style`. The
 row is referred to by identity, so it may be unnamed and renaming it
 changes nothing. Any non-empty identity is valid: a row that no longer
-exists, is invalid, or is not a colour gives back the colour of `style`,
+exists, is invalid, or is not a color gives back the color of `style`,
 with a diagnostic under the object's row and in its menu, and undoing the
-deletion of the row brings its colour back. A colour row taken from another
-graph is the one exception: pasting a folder keeps the colour rows copied
+deletion of the row brings its color back. A color row taken from another
+graph is the one exception: pasting a folder keeps the color rows copied
 with it, under their new identities, and sets the others to `null`.
 `bivectorShape` and `idealPointDisplay` take the values of the
 diagram. Appearance is item-level; list elements do not have independent
@@ -657,8 +657,8 @@ previous one; the implementation records the migrations in
 | 11 | Each `Folder` gains `before`, `null` or an item identity: a folder whose subtree holds no item shows just before the row, or the folder, that holds that item at its level; empty folders before one item keep the order of `folders`. With items, a folder shows at its first item and `before` is ignored; `null`, or an identity that names no item, shows an empty folder after the rows of its parent, as in version 10. A folder emptied by a move or a deletion keeps its place. The migration sets `before: null`. |
 | 12 | `Appearance.labelOnly`, a boolean that draws the label without its object, and `labelAnchor` adds `center`; `labelOnly` is a label setting, so a folder that overwrites the appearance of its rows leaves it to each row. `Appearance.draggable` holds an object in place on the canvas when it is `false`. `Appearance.sliderInCanvas` draws a scalar's slider on the canvas when it is `true`. `ViewState.display.labelsVisible` turns every label of the graph on or off. The eight label positions move onto the circle of radius the label distance, and the default distance becomes 20 pixels. The label angle is in radians and periodic, taking any finite value. The migration sets `labelOnly: false`, `draggable: true` and `sliderInCanvas: false` in every item and folder appearance and `labelsVisible: true`, and rewrites a non-empty `labelAngleSource` `s`, which was in degrees, as `s * pi / 180` for a number and `(s) * pi / 180` otherwise, so the label keeps its angle. |
 | 13 | `primitiveStyles.points.fill`, a boolean that tints the polygon of a list of points, and `primitiveStyles.points.fillOpacitySource`, its share of the list's color in percent (empty: 20); a list's points, border and fill are drawn independently, so its points may be hidden without a border. The migration sets `fill: false` and an empty `fillOpacitySource` in every points block, items and folders alike, so version 12 lists draw as before; version 12 was already served by the deployed site, hence a new version rather than a change to 12. |
-| 14 | `Folder.overwriteAppearance` becomes `Folder.overwrite`, the list of sections the folder overwrites on its items (section 2.4, [#376](https://github.com/eharquin/gamut/issues/376)): its colour and opacity, and the settings of points, ideal points, vectors, lines and bivectors on the items of that kind. The migration writes every section for `true` and none for `false`, so version 13 folders draw as before. |
-| 15 | `Appearance.colorItemId`, `null` or the item identity of a colour row whose colour replaces `style` ([#416](https://github.com/eharquin/gamut/issues/416)); it is part of a folder's `color` section. The migration sets `colorItemId: null` in every item and folder appearance, so version 14 objects keep the colour of their style. A version 15 document is newer than release 0.5.0, which keeps it unopened (section 4). |
+| 14 | `Folder.overwriteAppearance` becomes `Folder.overwrite`, the list of sections the folder overwrites on its items (section 2.4, [#376](https://github.com/eharquin/gamut/issues/376)): its color and opacity, and the settings of points, ideal points, vectors, lines and bivectors on the items of that kind. The migration writes every section for `true` and none for `false`, so version 13 folders draw as before. |
+| 15 | `Appearance.colorItemId`, `null` or the item identity of a color row whose color replaces `style` ([#416](https://github.com/eharquin/gamut/issues/416)); it is part of a folder's `color` section. The migration sets `colorItemId: null` in every item and folder appearance, so version 14 objects keep the color of their style. A version 15 document is newer than release 0.5.0, which keeps it unopened (section 4). |
 
 When the reader opens a document written in an earlier format or language
 version, by importing or dropping a file, from the library, by a scene link,

@@ -164,10 +164,10 @@ export function functionsSection(examples: Readonly<{ dual: ReferenceExample }>)
     entry('min(L), max(L), sum(L)', 'smallest or largest scalar of a list, and the sum of its elements',
       { source: 'min([3, -1, 4])', inspection: '-1' }, { source: 'sum([e1, 2e2, e1])', inspection: '2e1 + 2e2' }),
     entry('pi, tau', 'predefined scalar constants', { source: 'cos(pi)', inspection: '-1' }, { source: 'cos(tau)', inspection: '1' }),
-    entry('colorrgb(r, g, b)', 'a colour, the value of a row: red, green and blue from 0 to 1',
-      { source: 'colorrgb(1, 0.5, 0)', inspection: 'rgb(1, 0.5, 0)' }),
-    entry('colorhsv(h, s, v), colorhsl(h, s, l)', 'a colour from a hue in radians, and saturation and value or lightness from 0 to 1',
-      { source: 'colorhsv(0, 1, 1)', inspection: 'rgb(1, 0, 0)' }, { source: 'colorhsl(0, 1, 0.5)', inspection: 'rgb(1, 0, 0)' }),
+    entry('rgb(r, g, b)', 'a color, the value of a row: red, green and blue from 0 to 1',
+      { source: 'rgb(1, 0.5, 0)', inspection: 'rgb(1, 0.5, 0)' }),
+    entry('hsv(h, s, v), hsl(h, s, l)', 'a color from a hue in radians, and saturation and value or lightness from 0 to 1',
+      { source: 'hsv(0, 1, 1)', inspection: 'rgb(1, 0, 0)' }, { source: 'hsl(0, 1, 0.5)', inspection: 'rgb(1, 0, 0)' }),
   ]
 }
 

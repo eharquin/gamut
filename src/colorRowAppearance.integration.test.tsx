@@ -5,23 +5,23 @@ import { serializeCanonicalDocument, toCanonicalDocument } from './document/cano
 import { ACTIVE_DOCUMENT_KEY } from './document/documentStorage'
 import { expressionDocument } from './document/expressionDocument'
 
-// t, a colour row from t, and E, a vector drawn in that colour once chosen (#416).
+// t, a color row from t, and E, a vector drawn in that color once chosen (#416).
 function open() {
   const document = expressionDocument(
     [
       { id: 't', source: 't = 0.5' },
-      { id: 'c', source: 'C = colorrgb(t, 1, 0.4)' },
+      { id: 'c', source: 'C = rgb(t, 1, 0.4)' },
       { id: 'e', source: 'E = e1 + e2' },
     ],
     {},
-    { id: 'colour-row-appearance', title: 'Colour row appearance' },
+    { id: 'color-row-appearance', title: 'Color row appearance' },
   )
   window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
   vi.stubEnv('MODE', 'development')
   render(<App />)
 }
 
-/** The colour E is drawn in, from the group around its marker. */
+/** The color E is drawn in, from the group around its marker. */
 const drawn = () => (screen.getByLabelText('E').closest('g[style]') as HTMLElement).style.color
 const row = (name: string) => screen.getByRole('textbox', { name }).closest('.expression-item') as HTMLElement
 
@@ -31,14 +31,14 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-describe('an object coloured by a colour row (#416)', () => {
-  it('takes the colour of the row chosen in its menu, which a slider then changes', () => {
+describe('an object colored by a color row (#416)', () => {
+  it('takes the color of the row chosen in its menu, which a slider then changes', () => {
     open()
     const before = drawn()
     fireEvent.click(screen.getByRole('button', { name: 'Open Vector menu for E' }))
     const menu = screen.getByRole('dialog', { name: 'Vector' })
-    fireEvent.click(within(menu).getByRole('button', { name: 'Use the colour of row C' }))
-    expect(within(menu).getByRole('button', { name: 'Use the colour of row C' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(menu).getByRole('button', { name: 'Use the color of row C' }))
+    expect(within(menu).getByRole('button', { name: 'Use the color of row C' })).toHaveAttribute('aria-pressed', 'true')
     expect(drawn()).toBe('rgb(128, 255, 102)')
     expect(drawn()).not.toBe(before)
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -46,8 +46,8 @@ describe('an object coloured by a colour row (#416)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 't = 0' } })
     expect(drawn()).toBe('rgb(0, 255, 102)')
 
-    // Renaming the colour row keeps it: the appearance refers to its identity.
-    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), { target: { value: 'D = colorrgb(t, 1, 0.4)' } })
+    // Renaming the color row keeps it: the appearance refers to its identity.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), { target: { value: 'D = rgb(t, 1, 0.4)' } })
     expect(drawn()).toBe('rgb(0, 255, 102)')
   })
 
@@ -55,12 +55,12 @@ describe('an object coloured by a colour row (#416)', () => {
     open()
     const before = drawn()
     fireEvent.click(screen.getByRole('button', { name: 'Open Vector menu for E' }))
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Vector' })).getByRole('button', { name: 'Use the colour of row C' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Vector' })).getByRole('button', { name: 'Use the color of row C' }))
     fireEvent.keyDown(document, { key: 'Escape' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete expression 2' }))
     expect(drawn()).toBe(before)
-    expect(within(row('Expression 2')).getByText('Its colour row no longer exists: the style is used.')).toHaveAttribute('role', 'status')
+    expect(within(row('Expression 2')).getByText('Its color row no longer exists: the style is used.')).toHaveAttribute('role', 'status')
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
     expect(drawn()).toBe('rgb(128, 255, 102)')
@@ -70,11 +70,11 @@ describe('an object coloured by a colour row (#416)', () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: 'Open Vector menu for E' }))
     const menu = screen.getByRole('dialog', { name: 'Vector' })
-    fireEvent.click(within(menu).getByRole('button', { name: 'Use the colour of row C' }))
+    fireEvent.click(within(menu).getByRole('button', { name: 'Use the color of row C' }))
     const shade = within(menu).getAllByRole('button', { name: /^Use color / })[0]
     fireEvent.click(shade)
     expect(shade).toHaveAttribute('aria-pressed', 'true')
-    expect(within(menu).getByRole('button', { name: 'Use the colour of row C' })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(menu).getByRole('button', { name: 'Use the color of row C' })).toHaveAttribute('aria-pressed', 'false')
     expect(drawn()).not.toBe('rgb(128, 255, 102)')
   })
 })

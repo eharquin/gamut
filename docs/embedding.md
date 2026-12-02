@@ -40,7 +40,7 @@ To change any of these, change them in GAMUT, then copy the link again.
 | Framing: center and zoom of the view | Pan and zoom the canvas before copying |
 
 For example, a scene with only the objects is made by turning off **Grid**,
-**Axes and axis names** and **Graduations** before copying the link. The colour
+**Axes and axis names** and **Graduations** before copying the link. The color
 behind them is set by the `bg` option of section 3.
 
 ## 3. Options added at the end of the link
@@ -54,11 +54,11 @@ They change only how the embedded view is displayed, never the scene itself.
 | `theme=dark` | Dark colors, whatever the scene's theme. |
 | `lock=1` | Locks the view: no panning or zooming, and no zoom buttons. Objects can still be dragged. |
 | `bg=transparent` | No background: the slide shows through behind the grid and the objects. |
-| `bg=f5f0e6` | A background of that colour, as 6 or 3 hexadecimal digits without `#`. |
+| `bg=f5f0e6` | A background of that color, as 6 or 3 hexadecimal digits without `#`. |
 | `embed=1` | Shows the canvas-only view even outside an iframe, to preview it in a browser tab. |
 | `embed=0` | Shows the full editor inside an iframe. |
 
-The grid, axes, labels, and objects keep the colours of the theme, so choose
+The grid, axes, labels, and objects keep the colors of the theme, so choose
 `theme=dark` on a dark background and `theme=light` on a light one. With
 `bg=transparent`, some browsers paint an opaque backdrop when the theme of the
 scene and that of the presentation page differ; matching them avoids it.

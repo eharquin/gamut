@@ -459,8 +459,8 @@ export function analyseDocument(
 }
 
 /**
- * A row whose expression is `colorrgb(…)`, `colorhsv(…)` or `colorhsl(…)`
- * (#381): each argument shall be one number, within the range the colour
+ * A row whose expression is `rgb(…)`, `hsv(…)` or `hsl(…)`
+ * (#381): each argument shall be one number, within the range the color
  * space gives it.
  */
 function evaluateColor(
@@ -482,7 +482,7 @@ function evaluateColor(
       return diagnostic(
         'LANG_COLOR_COMPONENT',
         component.kind === 'list'
-          ? `A component of “${name}” is a list; a colour takes one number for each component.`
+          ? `A component of “${name}” is a list; a color takes one number for each component.`
           : `A component of “${name}” must be a number.`,
         argument.origin,
       )
@@ -794,7 +794,7 @@ function evaluateWith(
         return invalid
       }
       if (valueResult.valueType === 'color') {
-        // A colour is a row's value (#381): a row may name one alone, as
+        // A color is a row's value (#381): a row may name one alone, as
         // the alias `D = C`; any other use is a diagnostic.
         const lowered = lowerExpression(node.expression)
         if (!parameters && node.property === 'value' && lowered.kind === 'reference' &&
@@ -804,7 +804,7 @@ function evaluateWith(
         }
         const invalid = diagnostic(
           'LANG_COLOR_VALUE',
-          `“${reference.name}” is a colour, which cannot be used inside an expression; a row may name it alone, as in D = ${reference.name}.`,
+          `“${reference.name}” is a color, which cannot be used inside an expression; a row may name it alone, as in D = ${reference.name}.`,
           reference.span,
         )
         results.set(node.key, invalid)
@@ -879,7 +879,7 @@ function evaluateWith(
           }
           const candidatePosition = results.get(nodeKey(candidate.item.id, 'position'))
           if (candidatePosition?.status !== 'valid') continue
-          // A colour has no position (#381).
+          // A color has no position (#381).
           if (candidateValue.valueType === 'color' || candidatePosition.valueType === 'color') continue
           if (candidateValue.valueType === 'single') {
             if (candidateValue.elementId && candidatePosition.value.kind === 'multivector') {
@@ -1075,7 +1075,7 @@ function evaluateWith(
     if (valueResult?.status !== 'valid') continue
     const positionResult = results.get(nodeKey(node.item.id, 'position'))
     if (positionResult?.status !== 'valid') continue
-    // A colour has no position (#381).
+    // A color has no position (#381).
     if (valueResult.valueType === 'color' || positionResult.valueType === 'color') continue
     if (valueResult.valueType === 'single') {
       if (valueResult.elementId && positionResult.value.kind === 'multivector') {

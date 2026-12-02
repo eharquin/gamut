@@ -20,40 +20,40 @@ function evaluate(sources: readonly string[], context: EvaluationContext = vga) 
   ).map(({ evaluation }) => evaluation)
 }
 
-describe('colour rows (#381)', () => {
-  it.each([['VGA', vga], ['PGA', pga]] as const)('makes a colour the value of a row, in %s', (_, context) => {
-    const [, colour] = evaluate(['t = 0.5', 'C = colorrgb(t, 1, 0.4)'], context)
-    expect(colour).toMatchObject({
+describe('color rows (#381)', () => {
+  it.each([['VGA', vga], ['PGA', pga]] as const)('makes a color the value of a row, in %s', (_, context) => {
+    const [, color] = evaluate(['t = 0.5', 'C = rgb(t, 1, 0.4)'], context)
+    expect(color).toMatchObject({
       status: 'valid', valueType: 'color', value: { kind: 'color', red: 0.5, green: 1, blue: 0.4 },
       inspection: 'rgb(0.5, 1, 0.4)', primitive: null,
     })
   })
 
-  it('builds colours in HSV and HSL from a hue in radians', () => {
-    const [hsv, hsl] = evaluate(['colorhsv(tau / 3, 1, 1)', 'colorhsl(0, 1, 0.5)'])
+  it('builds colors in HSV and HSL from a hue in radians', () => {
+    const [hsv, hsl] = evaluate(['hsv(tau / 3, 1, 1)', 'hsl(0, 1, 0.5)'])
     expect(hsv).toMatchObject({ valueType: 'color', value: { green: 1 } })
     expect(hsl).toMatchObject({ valueType: 'color', value: { red: 1, green: 0, blue: 0 } })
   })
 
-  it('lets a row name a colour alone, as an alias', () => {
-    const [colour, alias] = evaluate(['C = colorrgb(1, 0, 0)', 'D = C'])
-    expect(alias).toEqual(colour)
+  it('lets a row name a color alone, as an alias', () => {
+    const [color, alias] = evaluate(['C = rgb(1, 0, 0)', 'D = C'])
+    expect(alias).toEqual(color)
   })
 
-  it('refuses a colour inside an expression, and a colour call inside one', () => {
+  it('refuses a color inside an expression, and a color call inside one', () => {
     const results = evaluate([
-      'C = colorrgb(1, 0, 0)',
+      'C = rgb(1, 0, 0)',
       'C + 1',
-      '2 * colorrgb(1, 0, 0)',
-      'f(x) = colorrgb(x, 0, 0)',
+      '2 * rgb(1, 0, 0)',
+      'f(x) = rgb(x, 0, 0)',
       'f(0.5)',
       'if(1 > 0, C, C)',
     ])
     expect(results[1]).toMatchObject({ status: 'invalid', diagnostic: {
-      code: 'LANG_COLOR_VALUE', message: '“C” is a colour, which cannot be used inside an expression; a row may name it alone, as in D = C.',
+      code: 'LANG_COLOR_VALUE', message: '“C” is a color, which cannot be used inside an expression; a row may name it alone, as in D = C.',
       span: { start: 0, end: 1 },
     } })
-    expect(results[2]).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_COLOR_VALUE', span: { start: 4, end: 21 } } })
+    expect(results[2]).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_COLOR_VALUE', span: { start: 4, end: 16 } } })
     expect(results[3]).toMatchObject({ status: 'function' })
     expect(results[4]).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_COLOR_VALUE' } })
     expect(results[5]).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_COLOR_VALUE' } })
@@ -61,53 +61,53 @@ describe('colour rows (#381)', () => {
 
   it('names the component at fault: out of range, not a number, or a list', () => {
     const results = evaluate([
-      'colorrgb(255, 0, 0)',
-      'colorhsv(0, 1, -0.5)',
-      'colorrgb(e1, 0, 0)',
-      'colorrgb(0, [0.1, 0.2], 0)',
-      'colorrgb(0, 1 / 0, 0)',
+      'rgb(255, 0, 0)',
+      'hsv(0, 1, -0.5)',
+      'rgb(e1, 0, 0)',
+      'rgb(0, [0.1, 0.2], 0)',
+      'rgb(0, 1 / 0, 0)',
     ])
     expect(results[0]).toMatchObject({ status: 'invalid', diagnostic: {
-      code: 'LANG_COLOR_COMPONENT', span: { start: 9, end: 12 },
-      message: 'Colour components range from 0 to 1, but this one is 255: divide by 255 for a component written from 0 to 255.',
+      code: 'LANG_COLOR_COMPONENT', span: { start: 4, end: 7 },
+      message: 'Color components range from 0 to 1, but this one is 255: divide by 255 for a component written from 0 to 255.',
     } })
-    expect(results[1]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_COMPONENT', span: { start: 15, end: 19 } } })
-    expect(results[2]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_COMPONENT', message: 'A component of “colorrgb” must be a number.' } })
+    expect(results[1]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_COMPONENT', span: { start: 10, end: 14 } } })
+    expect(results[2]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_COMPONENT', message: 'A component of “rgb” must be a number.' } })
     expect(results[3]).toMatchObject({ diagnostic: {
-      code: 'LANG_COLOR_COMPONENT', message: 'A component of “colorrgb” is a list; a colour takes one number for each component.',
+      code: 'LANG_COLOR_COMPONENT', message: 'A component of “rgb” is a list; a color takes one number for each component.',
     } })
     // The division by zero fails first, with its own diagnostic.
     expect(results[4]).toMatchObject({ status: 'invalid', diagnostic: { code: 'ALG_SINGULAR' } })
   })
 
-  it('reserves the colour functions and checks their three arguments', () => {
-    const [declared, short, used] = evaluate(['colorrgb = 1', 'colorhsl(1, 2)', 'colorhsv(x) = x'])
-    expect(declared).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_SYNTAX', message: 'The built-in name “colorrgb” cannot be redefined.' } })
+  it('reserves the color functions and checks their three arguments', () => {
+    const [declared, short, used] = evaluate(['rgb = 1', 'hsl(1, 2)', 'hsv(x) = x'])
+    expect(declared).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_SYNTAX', message: 'The built-in name “rgb” cannot be redefined.' } })
     expect(short).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_SYNTAX' } })
     expect(used).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_SYNTAX' } })
     // `color` itself stays free.
     expect(evaluate(['color = 2'])[0]).toMatchObject({ status: 'valid', inspection: '2' })
   })
 
-  it('has no position: a colour row draws nothing and no position applies to it', () => {
+  it('has no position: a color row draws nothing and no position applies to it', () => {
     const document = expressionDocument([
-      { id: 'c', source: 'C = colorrgb(0, 0, 1)', positionSource: '(1, 2)' },
+      { id: 'c', source: 'C = rgb(0, 0, 1)', positionSource: '(1, 2)' },
       { id: 'p', source: 'P = C.position' },
     ])
-    const [colour, position] = evaluateDocument(document, vga)
-    expect(colour.evaluation).toMatchObject({ valueType: 'color', primitive: null })
+    const [color, position] = evaluateDocument(document, vga)
+    expect(color.evaluation).toMatchObject({ valueType: 'color', primitive: null })
     expect(position.evaluation).toMatchObject({ status: 'invalid' })
   })
 
   it('is written rgb(…) with the display decimals, in the panel and in labels', () => {
-    const [colour] = evaluate(['colorrgb(1, 1 / 3, 0)'])
-    if (colour?.status !== 'valid') throw new Error('expected a colour')
-    expect(formatDisplayValue(colour.value, 2)).toBe('rgb(1, 0.33, 0)')
+    const [color] = evaluate(['rgb(1, 1 / 3, 0)'])
+    if (color?.status !== 'valid') throw new Error('expected a color')
+    expect(formatDisplayValue(color.value, 2)).toBe('rgb(1, 0.33, 0)')
   })
 
   it('is no bound of a slider', () => {
     const items = evaluateDocument(expressionDocument([
-      { id: 'c', source: 'C = colorrgb(1, 0, 0)' },
+      { id: 'c', source: 'C = rgb(1, 0, 0)' },
       { id: 's', source: 's = 1' },
     ]), vga)
     const control = evaluateScalarControl(
@@ -118,17 +118,17 @@ describe('colour rows (#381)', () => {
     expect(control.status).toBe('invalid')
   })
 
-  it('shows a colour row named alone in a label, and refuses one inside an insertion', () => {
+  it('shows a color row named alone in a label, and refuses one inside an insertion', () => {
     const document = expressionDocument(
       [
-        { id: 'c', source: 'C = colorrgb(1, 0.5, 0)' },
+        { id: 'c', source: 'C = rgb(1, 0.5, 0)' },
         { id: 'v', source: 'V = e1' },
       ],
-      { v: { label: 'colour ${C}, twice ${2 * C}' } },
+      { v: { label: 'color ${C}, twice ${2 * C}' } },
     )
     const label = evaluateAppearanceSources(document, evaluateDocument(document, vga), vga.engine, vga.interpretation)
       .get('v')?.label
-    expect(label?.text).toBe('colour rgb(1, 0.5, 0), twice ?')
-    expect(label?.error).toContain('is a colour')
+    expect(label?.text).toBe('color rgb(1, 0.5, 0), twice ?')
+    expect(label?.error).toContain('is a color')
   })
 })

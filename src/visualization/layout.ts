@@ -251,10 +251,10 @@ export function collectRenderedPrimitives(
   omitted: number
 }> {
   const connections: RenderedPointListConnection[] = []
-  // An object may take its colour from a colour row (#416).
+  // An object may take its color from a color row (#416).
   const colorRows = colorRowLookup(evaluatedItems)
   const rendered = evaluatedItems.flatMap((evaluated): RenderedPrimitive[] => {
-    // A colour row draws nothing (#381).
+    // A color row draws nothing (#381).
     if (evaluated.evaluation?.status !== 'valid' || evaluated.evaluation.valueType === 'color') return []
     const kind = evaluated.evaluation.valueType === 'list'
       ? `List (${evaluated.evaluation.value.elements.length})`

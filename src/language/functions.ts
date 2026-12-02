@@ -160,8 +160,8 @@ const FUNCTIONS: readonly LanguageFunction[] = [
   operation('inverse', (engine, value) => engine.inverse(value)),
   operation('reverse', (engine, value) => engine.reverse(value)),
   operation('involution', (engine, value) => engine.gradeInvolution(value)),
-  // A colour is a row's value (#381): these names are reserved and their
-  // three arguments checked here, but a row builds the colour itself, and
+  // A color is a row's value (#381): these names are reserved and their
+  // three arguments checked here, but a row builds the color itself, and
   // an expression that calls one inside gets a diagnostic.
   ...COLOR_FUNCTIONS.map((name): LanguageFunction => ({
     name,

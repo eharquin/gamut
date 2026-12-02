@@ -518,20 +518,20 @@ describe('folder appearance', () => {
       },
     })
 
-    it('overwrites the colour and opacity of every row, and nothing else, with Color alone', () => {
+    it('overwrites the color and opacity of every row, and nothing else, with Color alone', () => {
       const document = apply(shaped(), { kind: 'update-folder-appearance', path: ['F'], appearance: folderLook, overwrite: ['color'] })
       const drawn = drawnAppearances(document, kinds)
       expect(drawn.b).toMatchObject({ style: 'purple-3', opacitySource: '50', strokeStyle: 'dotted', pointSizeSource: '2' })
       expect(drawn.c).toMatchObject({ style: 'purple-3', opacitySource: '50', strokeStyle: 'dotted', strokeWidthSource: '1' })
       expect(drawn.a).toEqual({ style: 'green-4' })
-      // Without the kinds of the rows, the colour applies all the same.
+      // Without the kinds of the rows, the color applies all the same.
       expect(drawnAppearances(document).b).toMatchObject({ style: 'purple-3', strokeStyle: 'dotted' })
     })
 
     it('overwrites the settings of one kind on the rows of that kind only', () => {
       const document = apply(shaped(), { kind: 'update-folder-appearance', path: ['F'], appearance: folderLook, overwrite: ['vector'] })
       const drawn = drawnAppearances(document, kinds)
-      // The vector takes the folder's stroke style and size, and keeps its colour.
+      // The vector takes the folder's stroke style and size, and keeps its color.
       expect(drawn.b).toMatchObject({ style: 'red-4', strokeStyle: 'dashed', pointSizeSource: '9' })
       // The line keeps its own, though the folder's stroke style is shared.
       expect(drawn.c).toEqual(shaped().appearance.c)
@@ -544,7 +544,7 @@ describe('folder appearance', () => {
       document = apply(document, { kind: 'update-folder-appearance', path: ['F', 'G'], appearance: { style: 'teal-3' }, overwrite: ['line', 'color', 'color'] })
       expect(document.folders?.[1].overwrite).toEqual(['color', 'line'])
       const drawn = drawnAppearances(document, kinds)
-      // The line's colour comes from G; its width from G too, which leaves it at the default; F sets the vector's whole look.
+      // The line's color comes from G; its width from G too, which leaves it at the default; F sets the vector's whole look.
       expect(drawn.c).toMatchObject({ style: 'teal-3', strokeStyle: undefined, strokeWidthSource: undefined })
       expect(drawn.b).toMatchObject({ style: 'purple-3', strokeStyle: 'dashed', pointSizeSource: '9' })
       // Clearing every section removes the field.
@@ -552,13 +552,13 @@ describe('folder appearance', () => {
       expect(document.folders?.[1]).not.toHaveProperty('overwrite')
     })
 
-    it('names the folders that set a row, and gives no row menu only when both its colour and its kind are set', () => {
+    it('names the folders that set a row, and gives no row menu only when both its color and its kind are set', () => {
       let document = apply(shaped(), { kind: 'update-folder-appearance', path: ['F'], overwrite: ['color'] })
       const [, b, c] = document.items
       expect(rowOverwrite(document, b, 'Vector')).toMatchObject({ color: { path: ['F'] }, style: null, whole: null })
       expect(overwritingFolder(document, b, 'Vector')).toBeNull()
       document = apply(document, { kind: 'update-folder-appearance', path: ['F', 'G'], overwrite: ['line'] })
-      // c: its colour from F, its line settings from G, the nearer.
+      // c: its color from F, its line settings from G, the nearer.
       expect(overwritingFolder(document, c, 'Line')?.path).toEqual(['F', 'G'])
       expect(overwritingFolder(document, b, 'Vector')).toBeNull()
       document = apply(document, { kind: 'update-folder-appearance', path: ['F'], overwrite: [...FOLDER_OVERWRITE_SECTIONS] })

@@ -295,7 +295,7 @@ function evaluateExpressionUnchecked(
       if (isColorFunction(expression.name)) {
         throw new ExpressionEvaluationError(
           'LANG_COLOR_VALUE',
-          `“${expression.name}” gives a colour, which is the value of a row: write it alone, as in C = ${expression.name}(…), not inside an expression.`,
+          `“${expression.name}” gives a color, which is the value of a row: write it alone, as in C = ${expression.name}(…), not inside an expression.`,
           expression.origin,
         )
       }

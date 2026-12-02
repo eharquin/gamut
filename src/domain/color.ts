@@ -1,5 +1,5 @@
 /**
- * A colour value (#381): red, green and blue on the 0–1 scale of the
+ * A color value (#381): red, green and blue on the 0–1 scale of the
  * language, whatever space it was written in. It belongs to no algebra and
  * has no arithmetic; a row's value can be one.
  */
@@ -10,8 +10,8 @@ export type OwnedColor = Readonly<{
   blue: number
 }>
 
-/** The colour spaces of the language, by function name. */
-export const COLOR_FUNCTIONS = ['colorrgb', 'colorhsv', 'colorhsl'] as const
+/** The color spaces of the language, by function name. */
+export const COLOR_FUNCTIONS = ['rgb', 'hsv', 'hsl'] as const
 export type ColorFunctionName = (typeof COLOR_FUNCTIONS)[number]
 
 export const isColorFunction = (name: string): name is ColorFunctionName =>
@@ -30,35 +30,35 @@ function ownedColor(red: number, green: number, blue: number): OwnedColor {
 }
 
 /**
- * The colour that `colorrgb`, `colorhsv` or `colorhsl` builds from its three
+ * The color that `rgb`, `hsv` or `hsl` builds from its three
  * components. Every component but the hue ranges from 0 to 1, and one
  * outside is an error that says so; the hue is in radians and wraps.
  */
 export function colorFrom(name: ColorFunctionName, components: readonly number[]): ColorResult {
   for (let index = 0; index < components.length; index += 1) {
     if (!Number.isFinite(components[index])) {
-      return { ok: false, component: index, message: 'A colour component must be finite.' }
+      return { ok: false, component: index, message: 'A color component must be finite.' }
     }
   }
-  const ranged = name === 'colorrgb' ? [0, 1, 2] : [1, 2]
+  const ranged = name === 'rgb' ? [0, 1, 2] : [1, 2]
   for (const index of ranged) {
     const value = components[index]
     if (value < 0 || value > 1) {
       return {
         ok: false,
         component: index,
-        message: value > 1 && name === 'colorrgb'
-          ? `Colour components range from 0 to 1, but this one is ${value}: divide by 255 for a component written from 0 to 255.`
-          : `Colour components range from 0 to 1, but this one is ${value}.`,
+        message: value > 1 && name === 'rgb'
+          ? `Color components range from 0 to 1, but this one is ${value}: divide by 255 for a component written from 0 to 255.`
+          : `Color components range from 0 to 1, but this one is ${value}.`,
       }
     }
   }
   const [first, second, third] = components
-  if (name === 'colorrgb') return { ok: true, color: ownedColor(first, second, third) }
+  if (name === 'rgb') return { ok: true, color: ownedColor(first, second, third) }
   // The hue in radians, as the trigonometric functions take angles, wrapped
   // to one turn and read in sixths of it.
   const sector = (((first % TAU) + TAU) % TAU) / TAU * 6
-  const [red, green, blue] = name === 'colorhsv'
+  const [red, green, blue] = name === 'hsv'
     ? hsvToRgb(sector, second, third)
     : hslToRgb(sector, second, third)
   return { ok: true, color: ownedColor(red, green, blue) }
@@ -90,13 +90,50 @@ function withChroma(sector: number, chroma: number, offset: number): readonly [n
   return [clamp(red), clamp(green), clamp(blue)]
 }
 
-/** A colour as the language writes it: `rgb(1, 0.5, 0)`, each component formatted by `format`. */
+/** A color as the language writes it: `rgb(1, 0.5, 0)`, each component formatted by `format`. */
 export function inspectColor(color: OwnedColor, format: (value: number) => string = String): string {
   return `rgb(${format(color.red)}, ${format(color.green)}, ${format(color.blue)})`
 }
 
-/** A colour for CSS, on the 0–255 scale. */
+/** The color of a CSS hexadecimal `#rrggbb` or `#rgb`, such as a palette swatch, or null. */
+export function colorFromHex(hex: string): OwnedColor | null {
+  const digits = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1]
+  if (!digits) return null
+  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits
+  const byte = (index: number) => parseInt(full.slice(index, index + 2), 16) / 255
+  return ownedColor(byte(0), byte(2), byte(4))
+}
+
+/** Whether two colors show the same, on the 0–255 scale of CSS. */
+export function sameDisplayedColor(a: OwnedColor, b: OwnedColor): boolean {
+  const byte = (component: number) => Math.round(component * 255)
+  return byte(a.red) === byte(b.red) && byte(a.green) === byte(b.green) && byte(a.blue) === byte(b.blue)
+}
+
+/** A color for CSS, on the 0–255 scale. */
 export function cssColor(color: OwnedColor): string {
   const byte = (component: number) => Math.round(component * 255)
   return `rgb(${byte(color.red)} ${byte(color.green)} ${byte(color.blue)})`
+}
+
+/**
+ * The three components of a color in a space, as `rgb`, `hsv` or `hsl`
+ * takes them: the hue in radians from 0 to 2π, every other component from
+ * 0 to 1. Building the color back from them gives it again, to rounding.
+ */
+export function colorComponents(color: OwnedColor, space: ColorFunctionName): readonly [number, number, number] {
+  const { red, green, blue } = color
+  if (space === 'rgb') return [red, green, blue]
+  const max = Math.max(red, green, blue)
+  const min = Math.min(red, green, blue)
+  const chroma = max - min
+  const sector = chroma === 0 ? 0
+    : max === red ? (((green - blue) / chroma) % 6 + 6) % 6
+      : max === green ? (blue - red) / chroma + 2
+        : (red - green) / chroma + 4
+  const hue = unit((sector / 6) * TAU % TAU)
+  if (space === 'hsv') return [hue, unit(max === 0 ? 0 : chroma / max), max]
+  const lightness = (max + min) / 2
+  const saturation = chroma === 0 ? 0 : chroma / (1 - Math.abs(2 * lightness - 1))
+  return [hue, unit(Math.min(1, saturation)), lightness]
 }

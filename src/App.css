@@ -231,7 +231,7 @@
   position: relative;
 }
 
-/* Unsaved changes: a small dot in the text colour, in the free top-right corner of the floppy disk. */
+/* Unsaved changes: a small dot in the text color, in the free top-right corner of the floppy disk. */
 .unsaved-dot {
   position: absolute;
   top: 3px;
@@ -1104,6 +1104,14 @@ body.reordering-items .reorder-handle {
   transition: transform 100ms ease;
 }
 
+/* A color row's swatch is its color, a rounded square rather than the round
+   swatch of a style (#381); the thin border keeps a color close to the
+   background visible in both themes. */
+.appearance-swatch-fill.is-color-value {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
 .appearance-swatch:hover .appearance-swatch-fill {
   transform: scale(1.12);
 }
@@ -1432,19 +1440,6 @@ body.reordering-items .reorder-handle {
   gap: 5px;
 }
 
-/* The swatch of a colour row (#381), before its components; the border keeps a
-   colour close to the background visible in both themes. */
-.color-swatch {
-  display: inline-block;
-  flex: none;
-  width: 0.9em;
-  height: 0.9em;
-  margin-right: 0.35em;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  vertical-align: -0.1em;
-}
-
 .normalize-toggle {
   min-height: 18px;
   transition: color 120ms ease, background 120ms ease, border-color 120ms ease, opacity 120ms ease;
@@ -1651,7 +1646,7 @@ body.reordering-items .reorder-handle {
   appearance: none;
 }
 
-/* The track and the aura take the object's colour at 20 %. The thumb is the
+/* The track and the aura take the object's color at 20 %. The thumb is the
    canvas base point at the default object scale (--slider-scale, fixed so the
    Object size setting leaves it alone): a point of
    radius 4.5 inside an aura of radius 10. Dot and aura are painted inside
@@ -1709,7 +1704,7 @@ body.reordering-items .reorder-handle {
   transition: --slider-ring 350ms ease;
 }
 
-/* Hovering or dragging grows the coloured ring to fill the aura, as on the
+/* Hovering or dragging grows the colored ring to fill the aura, as on the
    canvas; the white centre keeps its size. */
 .scalar-slider-row input[type="range"]:not(:disabled)::-webkit-slider-thumb:hover,
 .scalar-slider-row input[type="range"]:not(:disabled):active::-webkit-slider-thumb {
@@ -2433,8 +2428,8 @@ span.object-kind {
   transform: scale(1.14, 1.3);
 }
 
-/* The document's colour rows (#416), after the ramps: one swatch each, apart,
-   bordered so that a colour close to the background stays visible. */
+/* The document's color rows (#416), after the ramps: one swatch each, apart,
+   bordered so that a color close to the background stays visible. */
 .appearance-color-rows {
   display: flex;
   flex-wrap: wrap;
@@ -2464,6 +2459,191 @@ span.object-kind {
   gap: 8px;
   font-size: 0.78rem;
   color: var(--muted);
+}
+
+/* The menu of a color row (#381): its color, its components, read only,
+   and the space it is written in. */
+.appearance-color-value {
+  display: grid;
+  gap: 8px;
+}
+
+.appearance-color-value-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.appearance-color-value-swatch {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.appearance-color-components {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+  flex: 1;
+}
+
+.appearance-color-components dt {
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.appearance-color-components dd {
+  margin: 0;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.78rem;
+}
+
+.appearance-color-spaces button {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.78rem;
+}
+
+.appearance-color-spaces button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.appearance-color-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+/* The hues, shades and color rows of a Color section, in a fieldset that
+   disables them together for a color row they cannot write. It adds no box. */
+.appearance-palette {
+  display: contents;
+}
+
+.appearance-palette:disabled button {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* The picker of a color row (#381): an area of saturation and value or
+   lightness for hsv and hsl, then one slider per component, each on a track
+   of the colors it reaches. */
+.color-picker {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.color-picker:disabled {
+  opacity: 0.45;
+}
+
+.color-picker-area {
+  position: relative;
+  height: 96px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.color-picker:disabled .color-picker-area {
+  cursor: default;
+}
+
+.color-picker-area canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+}
+
+.color-picker-marker {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.color-picker-channel {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.color-picker-channel input[type="range"] {
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.color-picker:disabled .color-picker-channel input[type="range"] {
+  cursor: default;
+}
+
+.color-picker-channel input[type="range"]::-webkit-slider-runnable-track {
+  height: 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--color-picker-track);
+}
+
+.color-picker-channel input[type="range"]::-moz-range-track {
+  height: 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--color-picker-track);
+}
+
+.color-picker-channel input[type="range"]::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -3px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45);
+  appearance: none;
+}
+
+.color-picker-channel input[type="range"]::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45);
+}
+
+.color-picker-channel input[type="range"]:focus-visible {
+  outline: none;
+}
+
+.color-picker-channel input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.color-picker-channel input[type="range"]:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .appearance-segmented {
@@ -4183,7 +4363,7 @@ line.manipulation-focus-ring {
   cursor: pointer;
 }
 
-/* The surface colour on the strong text colour reads at 4.5:1 or more in both themes. */
+/* The surface color on the strong text color reads at 4.5:1 or more in both themes. */
 .library-new {
   color: var(--surface);
   background: var(--text-strong);
@@ -4494,7 +4674,7 @@ html.is-embedded body {
 }
 
 /* bg= in the link: the page and the canvas take that background; the grid,
-   axes, and objects keep the colours of the theme. */
+   axes, and objects keep the colors of the theme. */
 html.has-embed-background,
 html.has-embed-background .canvas-frame {
   background: var(--embed-background);
@@ -4589,7 +4769,7 @@ html.has-embed-background .canvas-frame {
 }
 
 /* Expression and library folders (DOC-013, STORE-016). */
-/* The indent of a row inside a folder is filled with the colour of the folder header. */
+/* The indent of a row inside a folder is filled with the color of the folder header. */
 .folder-member {
   --folder-indent: 14px;
   border-inline-start: calc(var(--folder-depth, 0) * var(--folder-indent)) solid var(--surface-soft);
@@ -4820,7 +5000,7 @@ body.reordering-items .folder-handle {
   height: 24px;
 }
 
-/* A folder that does not overwrite its rows shows its colour faintly. */
+/* A folder that does not overwrite its rows shows its color faintly. */
 .folder-swatch.is-inactive .appearance-swatch-fill {
   opacity: 0.35;
 }

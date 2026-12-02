@@ -7,8 +7,8 @@ export type ExpressionAppearance = Readonly<{
   visible?: boolean
   style?: string
   /**
-   * The item identity of a colour row whose colour overrides `style` (#416);
-   * null or absent, the object takes the colour of its style.
+   * The item identity of a color row whose color overrides `style` (#416);
+   * null or absent, the object takes the color of its style.
    */
   colorItemId?: string | null
   labelVisible?: boolean
@@ -115,7 +115,7 @@ export type ExpressionItem = Readonly<{
 
 /**
  * The sections of a folder's appearance that it may overwrite on its rows
- * (#376), in canonical order: its colour and opacity on every row, and the
+ * (#376), in canonical order: its color and opacity on every row, and the
  * settings of one kind of object on the rows of that kind. A folder that
  * overwrites every section overwrites the whole appearance of every row.
  */

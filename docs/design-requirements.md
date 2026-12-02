@@ -263,7 +263,7 @@ They are stored in canonical format version 8.
   The folder's menu shows a **Color** section and a section for each kind of
   object it holds, each with a switch at the end of its title, off by
   default, that overwrites that section on the items (#376): **Color** draws
-  every item of the folder with the folder's colour and opacity, and a kind
+  every item of the folder with the folder's color and opacity, and a kind
   section, such as **Vectors**, draws the items of that kind with the
   folder's settings for it, other kinds keeping theirs. The **Overwrite
   appearance** switch above them turns every section on or off, and is mixed
@@ -275,7 +275,7 @@ They are stored in canonical format version 8.
   nearest overwriting folder wins, and the items' own settings come back
   when a section is turned off; labels stay those of each item. An item's
   menu shows the sections a folder overwrites disabled, naming that folder,
-  and the item has no menu of its own when both its colour and its kind are
+  and the item has no menu of its own when both its color and its kind are
   overwritten. Removing a folder keeps its
   items at the folder's position in its parent; deleting a folder with its
   rows, after a one-second hold like clearing every expression, from
@@ -382,10 +382,10 @@ explicitly include configurable display settings.
 - **APP-008:** Canonical appearance shall reference a registered semantic style
   identifier rather than a concrete color value. Unknown identifiers shall fail
   canonical validation; renderers may use an explicit defensive fallback only
-  before validation. An appearance may also refer to a colour row by item
+  before validation. An appearance may also refer to a color row by item
   identity (`colorItemId`, [#416](https://github.com/eharquin/gamut/issues/416)):
-  the colour the row computes replaces the style, and a row that is missing or
-  not a colour falls back to the style with a diagnostic. A computed colour
+  the color the row computes replaces the style, and a row that is missing or
+  not a color falls back to the style with a diagnostic. A computed color
   carries no legibility guarantee, unlike the registered styles.
 - **APP-009:** A non-spatial value may use its style in textual presentation,
   but shall not expose object-visibility or visualizer-label controls when it

@@ -1,9 +1,9 @@
 import type { ColorRowChoice } from '../application/colorRows'
-import { cssColor, inspectColor } from '../domain/color'
+import { COLOR_FUNCTIONS, colorFromHex, cssColor, inspectColor, sameDisplayedColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
-import { paletteEntry, RAMP_ORDER, STUDIO_COLORS, studioColor } from './appearancePalette'
+import { paletteEntry, RAMP_ORDER, STUDIO_COLORS, studioColor, type PaletteEntry } from './appearancePalette'
 import { keptPopoverTop, popoverPosition } from './popoverPosition'
 import {
   FOLDER_OVERWRITE_SECTIONS,
@@ -25,6 +25,7 @@ import {
 import { DEFAULT_FILL_OPACITY, DEFAULT_POINT_SIZE, DEFAULT_STROKE_WIDTHS, POINT_OUTER_SCALE } from '../visualization/stroke'
 import { PointShape } from '../visualization/PointShape'
 import { DEFAULT_LABEL_DISTANCE, DEFAULT_LABEL_SIZE } from '../visualization/labels'
+import { ColorPicker } from './ColorPicker'
 
 const POPOVER_WIDTH = 272
 /** Height assumed before the menu is measured, and where layout is unavailable. */
@@ -82,21 +83,47 @@ type AppearancePopoverProps = Readonly<{
   }>
   control?: ExpressionControl
   /**
-   * In a row's menu, the folders that overwrite its colour and the settings
+   * In a row's menu, the folders that overwrite its color and the settings
    * of its kind (#376), by name: those sections are disabled.
    */
   locked?: Readonly<{ color?: string; style?: string }>
   reducedMotion?: boolean
   anchorRef: RefObject<HTMLButtonElement | null>
-  /** The colour drawn, when a colour row gives it (#416); the style's otherwise. */
+  /** The color drawn, when a color row gives it (#416); the style's otherwise. */
   color?: string
-  /** The document's colour rows, offered after the ramps (#416). */
+  /** The document's color rows, offered after the ramps (#416). */
   colorRows?: readonly ColorRowChoice[]
-  /** The colour row the object takes its colour from, or null. */
+  /** The color row the object takes its color from, or null. */
   colorItemId?: string | null
-  /** Why the object falls back from its colour row to its style. */
+  /** Why the object falls back from its color row to its style. */
   colorError?: string | null
   onColorRowChange?(itemId: string): void
+  /**
+   * The menu of a color row (#381): its color and components, read only,
+   * and the space it is written in, which it may rewrite.
+   */
+  colorValue?: Readonly<{
+    color: string
+    space: ColorFunctionName
+    components: readonly Readonly<{ name: string; text: string }>[]
+    /** Why the space cannot be changed here, or null when it can. */
+    fixedBecause: string | null
+    /** The tooltip of the button of each space. */
+    spaceTitle(space: ColorFunctionName): string
+    onSpaceChange(space: ColorFunctionName): void
+    /** The color of the row, which the palette shows as chosen when it holds it. */
+    value: OwnedColor
+    /** Writes the row as this color, in its space: the palette and the color rows choose one. */
+    setColor(color: OwnedColor): void
+    /** The picker of the color in its space, which writes numbers. */
+    picker: Readonly<{
+      components: readonly [number, number, number]
+      names: readonly [string, string, string]
+      /** Why the picker cannot write the row, or null when it can. */
+      disabledBecause: string | null
+      onChange(components: readonly [number, number, number]): void
+    }>
+  }>
   onStyleChange(style: string): void
   onVisibleChange(visible: boolean): void
   onLabelVisibleChange(visible: boolean): void
@@ -124,6 +151,7 @@ export const FOLDER_STYLE_KINDS = ['Point', 'Ideal point', 'Vector', 'Line', 'Bi
 export function AppearancePopover({
   kind,
   styleId,
+  colorValue,
   color,
   colorRows,
   colorItemId = null,
@@ -264,6 +292,73 @@ export function AppearancePopover({
   const list = kind.startsWith('List')
   const selected = paletteEntry(styleId) ?? paletteEntry('blue-4')!
   const shade = Number(selected.id.slice(selected.ramp.length + 1))
+  // A color row shows the palette color it holds; otherwise the hue last chosen.
+  const heldEntry = colorValue
+    ? STUDIO_COLORS.find((candidate) => { const color = colorFromHex(candidate.hex); return color !== null && sameDisplayedColor(color, colorValue.value) })
+    : undefined
+  const [colorRamp, setColorRamp] = useState(selected.ramp)
+  /**
+   * The hues, the shades of the chosen hue, and, given `pickRow`, the
+   * document's color rows, as every object's Color section shows them: an
+   * object takes the color as its style, a color row as its value.
+   */
+  const palette = (choice: Readonly<{
+    ramp: string
+    shade: number
+    huePressed(ramp: string): boolean
+    shadePressed(entry: PaletteEntry): boolean
+    pick(entry: PaletteEntry): void
+    rowPressed(row: ColorRowChoice): boolean
+    pickRow?(row: ColorRowChoice): void
+    disabledBecause?: string | null
+  }>) => (
+    <fieldset className="appearance-palette" disabled={Boolean(choice.disabledBecause)} title={choice.disabledBecause ?? undefined}>
+      <div className="appearance-hues" role="group" aria-label="Hue">
+        {RAMP_ORDER.map((ramp) => (
+          <button
+            key={ramp}
+            type="button"
+            className="appearance-hue"
+            style={{ backgroundColor: hueSwatch(ramp, choice.shade) }}
+            aria-label={capitalized(ramp)}
+            title={capitalized(ramp)}
+            aria-pressed={choice.huePressed(ramp)}
+            onClick={() => choice.pick(paletteEntry(`${ramp}-${choice.shade}`)!)}
+          />
+        ))}
+      </div>
+      <div className="appearance-shades" role="group" aria-label={`${capitalized(choice.ramp)} shade`}>
+        {STUDIO_COLORS.filter((candidate) => candidate.ramp === choice.ramp).map((candidate) => (
+          <button
+            key={candidate.id}
+            type="button"
+            className="appearance-shade"
+            style={{ backgroundColor: candidate.hex }}
+            title={candidate.hex}
+            aria-label={`Use color ${candidate.name}`}
+            aria-pressed={choice.shadePressed(candidate)}
+            onClick={() => choice.pick(candidate)}
+          />
+        ))}
+      </div>
+      {choice.pickRow && colorRows && colorRows.length > 0 && (
+        <div className="appearance-color-rows" role="group" aria-label="Color rows">
+          {colorRows.map((row) => (
+            <button
+              key={row.id}
+              type="button"
+              className="appearance-shade appearance-color-row"
+              style={{ backgroundColor: cssColor(row.color) }}
+              title={`${row.name}: ${inspectColor(row.color)}`}
+              aria-label={`Use the color of row ${row.name}`}
+              aria-pressed={choice.rowPressed(row)}
+              onClick={() => choice.pickRow?.(row)}
+            />
+          ))}
+        </div>
+      )}
+    </fieldset>
+  )
   const animated = control?.mode === 'slider' && control.animation !== null
   const connected = pointListDisplayAvailable && pointListDisplay !== 'none'
   const change = (update: ExpressionAppearance, coalesceKey?: string) => onAppearanceChange?.(update, coalesceKey)
@@ -469,52 +564,56 @@ export function AppearancePopover({
           </label>
         </div>
       )}
-      {section('Color', lockedBody(locked?.color, <>
-        <div className="appearance-hues" role="group" aria-label="Hue">
-          {RAMP_ORDER.map((ramp) => (
-            <button
-              key={ramp}
-              type="button"
-              className="appearance-hue"
-              style={{ backgroundColor: hueSwatch(ramp, shade) }}
-              aria-label={capitalized(ramp)}
-              title={capitalized(ramp)}
-              aria-pressed={ramp === selected.ramp && !colorItemId}
-              onClick={() => onStyleChange(`${ramp}-${shade}`)}
-            />
-          ))}
-        </div>
-        <div className="appearance-shades" role="group" aria-label={`${capitalized(selected.ramp)} shade`}>
-          {STUDIO_COLORS.filter((candidate) => candidate.ramp === selected.ramp).map((candidate) => (
-            <button
-              key={candidate.id}
-              type="button"
-              className="appearance-shade"
-              style={{ backgroundColor: candidate.hex }}
-              title={candidate.hex}
-              aria-label={`Use color ${candidate.name}`}
-              // A colour row overrides the style (#416): no shade is chosen then.
-              aria-pressed={candidate.id === styleId && !colorItemId}
-              onClick={() => onStyleChange(candidate.id)}
-            />
-          ))}
-        </div>
-        {onColorRowChange && colorRows && colorRows.length > 0 && (
-          <div className="appearance-color-rows" role="group" aria-label="Colour rows">
-            {colorRows.map((row) => (
+      {colorValue ? section('Color', (
+        <div className="appearance-color-value">
+          {palette({
+            ramp: heldEntry?.ramp ?? colorRamp,
+            shade: heldEntry ? Number(heldEntry.id.slice(heldEntry.ramp.length + 1)) : shade,
+            huePressed: (ramp) => ramp === heldEntry?.ramp,
+            shadePressed: (entry) => entry.id === heldEntry?.id,
+            pick: (entry) => {
+              setColorRamp(entry.ramp)
+              const color = colorFromHex(entry.hex)
+              if (color) colorValue.setColor(color)
+            },
+            // A color row offers the palette only, not the other color rows.
+            rowPressed: () => false,
+            disabledBecause: colorValue.picker.disabledBecause,
+          })}
+          <div className="appearance-color-value-row">
+            <span className="appearance-color-value-swatch" style={{ backgroundColor: colorValue.color }} aria-hidden="true" />
+            <dl className="appearance-color-components">
+              {colorValue.components.map(({ name, text }) => (
+                <div key={name}><dt>{name}</dt><dd>{text}</dd></div>
+              ))}
+            </dl>
+          </div>
+          <div className="appearance-segmented appearance-color-spaces" role="group" aria-label="Color space">
+            {COLOR_FUNCTIONS.map((space) => (
               <button
-                key={row.id}
+                key={space}
                 type="button"
-                className="appearance-shade appearance-color-row"
-                style={{ backgroundColor: cssColor(row.color) }}
-                title={`${row.name}: ${inspectColor(row.color)}`}
-                aria-label={`Use the colour of row ${row.name}`}
-                aria-pressed={row.id === colorItemId}
-                onClick={() => onColorRowChange(row.id)}
-              />
+                aria-pressed={space === colorValue.space}
+                disabled={colorValue.fixedBecause !== null && space !== colorValue.space}
+                title={colorValue.fixedBecause ?? colorValue.spaceTitle(space)}
+                onClick={() => { if (space !== colorValue.space) colorValue.onSpaceChange(space) }}
+              >{space}</button>
             ))}
           </div>
-        )}
+          {colorValue.fixedBecause && <p className="appearance-color-note">{colorValue.fixedBecause}</p>}
+          <ColorPicker space={colorValue.space} {...colorValue.picker} />
+        </div>
+      )) : section('Color', lockedBody(locked?.color, <>
+        {palette({
+          ramp: selected.ramp,
+          shade,
+          huePressed: (ramp) => ramp === selected.ramp && !colorItemId,
+          // A color row overrides the style (#416): no shade is chosen then.
+          shadePressed: (entry) => entry.id === styleId && !colorItemId,
+          pick: (entry) => onStyleChange(entry.id),
+          rowPressed: (row) => row.id === colorItemId,
+          pickRow: onColorRowChange && ((row) => onColorRowChange(row.id)),
+        })}
         {colorError && <p className="appearance-color-error" role="status">{colorError}</p>}
         {!colorOnly && onAppearanceChange && <SourceFields className="appearance-opacity" fields={[{
           setting: 'opacity',

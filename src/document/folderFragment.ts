@@ -249,7 +249,7 @@ export function pasteFolderFragment(
     return refused(`The pasted folder would be nested more than ${MAX_FOLDER_DEPTH} levels deep; nothing was changed.`)
 
   const ids = new Map(fragment.items.map((item, index) => [item.id, itemIds[index]]))
-  // A colour row copied with the folder keeps colouring its objects under its
+  // A color row copied with the folder keeps coloring its objects under its
   // new identity; one left in the other graph is no row here, so the object
   // falls back to its style (#416).
   const withColorRow = (value: ExpressionAppearance): ExpressionAppearance =>
