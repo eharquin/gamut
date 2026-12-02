@@ -217,6 +217,15 @@ export function elementPath(value: OwnedList, index: number): readonly number[] 
   return [index]
 }
 
+/**
+ * The name of element `index` of a list named `name`: `name[i]`, or
+ * `name[i][j]` in a list of lists (#360).
+ */
+export function elementName(name: string, value: OwnedList, index: number): string {
+  if (!value.groups) return `${name}[${index}]`
+  return `${name}${elementPath(value, index).map((part) => `[${part}]`).join('')}`
+}
+
 /** A list with the same elements' grouping as `like`, for a list rebuilt element by element. */
 export function regroupedList(like: OwnedList, elements: readonly ListElement[]): OwnedList {
   return ownedList(elements, like.groups)
