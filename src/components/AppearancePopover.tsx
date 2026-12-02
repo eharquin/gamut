@@ -585,10 +585,6 @@ export function AppearancePopover({
       {colorList ? section('Colors', (
         <div className="appearance-color-value">
           <span className="appearance-color-list-strip" style={{ background: colorList.strip }} aria-hidden="true" />
-          <p className="appearance-color-note">
-            {colorList.colors.length === 1 ? 'One color' : `${colorList.colors.length} colors`}, from its elements: change
-            them in the row, or in the rows it names.
-          </p>
           <ol className="appearance-color-list" start={0}>
             {colorList.colors.slice(0, COLOR_LIST_SHOWN).map(({ color, text }, index) => (
               <li key={index}>
