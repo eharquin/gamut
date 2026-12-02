@@ -319,11 +319,17 @@ whose value is a list of colors
 ([#415](https://github.com/eharquin/gamut/issues/415)) colors a list object
 element by element: one color colors every element, and a list of as many
 colors as the object has elements pairs them in order, every element of a
-list of lists counted in order across its inner lists. A point takes the
-color of its element, the link from element `i` to the next takes the color
-of element `i`, and a fill keeps the color of `style`. Any other length, or
-a list of several colors on an object that is not a list, gives back the
-color of `style` with a diagnostic naming both lengths. Lengths are checked
+list of lists counted in order across its inner lists. Fewer colors than
+elements spread along them as a gradient: the colors are stops spaced
+evenly, the first on the first element and the last on the last, and an
+element between two stops takes a color mixed between them in RGB. A point
+takes the color of its element, the link from element `i` to the next takes
+the color of element `i`, and a fill keeps the color of `style`. A list of
+more than 64 elements is drawn in 64 colors: its elements fall in 64 runs of
+consecutive elements, each drawn in the color of the element at its middle,
+so that each run draws as one path. More colors than elements, or a list of
+several colors on an object that is not a list, gives back the color of
+`style` with a diagnostic naming both lengths. Lengths are checked
 at each evaluation, and nothing is stored but the identity. The
 row is referred to by identity, so it may be unnamed and renaming it
 changes nothing. Any non-empty identity is valid: a row that no longer

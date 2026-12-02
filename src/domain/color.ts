@@ -157,8 +157,52 @@ export function inspectColorList(list: OwnedColorList, format: (value: number) =
   return `[${list.colors.map((color) => inspectColor(color, format)).join(', ')}]`
 }
 
-/** The most swatches a strip shows; a longer list shows colors taken evenly along it. */
+/**
+ * The most swatches a strip shows, and the most colors a list object is drawn
+ * in (#415): a longer list shows colors taken evenly along it.
+ */
 export const COLOR_STRIP_BANDS = 64
+
+/** The color a fraction `t` of the way from `a` to `b`, mixed in RGB. */
+export function mixColors(a: OwnedColor, b: OwnedColor, t: number): OwnedColor {
+  return ownedColor(
+    a.red + (b.red - a.red) * t,
+    a.green + (b.green - a.green) * t,
+    a.blue + (b.blue - a.blue) * t,
+  )
+}
+
+/**
+ * The colors of `count` elements from a list of colors (#415): one each when
+ * the lengths match; fewer colors are stops spaced evenly along the
+ * elements, the first on the first element and the last on the last, and the
+ * elements between two stops take a color mixed between them in RGB.
+ */
+export function spreadColors(colors: readonly OwnedColor[], count: number): readonly OwnedColor[] {
+  if (colors.length === count) return colors
+  if (count === 1) return [colors[0]]
+  return Array.from({ length: count }, (_, index) => {
+    const at = index * (colors.length - 1) / (count - 1)
+    const stop = Math.min(Math.floor(at), colors.length - 2)
+    return mixColors(colors[stop], colors[stop + 1], at - stop)
+  })
+}
+
+/**
+ * The colors of a list drawn in at most `bands` colors (#415): beyond, the
+ * elements fall in `bands` runs of consecutive elements, each drawn in the
+ * color of the element at its middle. A run of one color draws as one path,
+ * which keeps a long list fast to draw; the eye does not tell 64 steps of a
+ * gradient from a continuous one.
+ */
+export function bandColors<T>(colors: readonly T[], bands = COLOR_STRIP_BANDS): readonly T[] {
+  const count = colors.length
+  if (count <= bands) return colors
+  return colors.map((_, index) => {
+    const band = Math.floor(index * bands / count)
+    return colors[Math.min(count - 1, Math.floor((band + 0.5) * count / bands))]
+  })
+}
 
 /**
  * A CSS background image showing a list of colors as a strip of equal

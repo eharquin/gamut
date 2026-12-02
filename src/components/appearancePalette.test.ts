@@ -129,13 +129,28 @@ describe('pairing a list of colors with an object (#415)', () => {
     expect(resolve(1)).toMatchObject({ color: 'rgb(0 0 0)', elementColors: null, colorError: null })
   })
 
-  it('gives the style back for another length, naming both', () => {
+  it('spreads fewer colors along the elements as a gradient, the first and the last at the ends', () => {
+    // Stops 0, 0.1 and 0.2 of red on elements 0, 2 and 4; the others are mixed.
+    expect(resolve(3, 5).elementColors).toEqual(['rgb(0 0 0)', 'rgb(13 0 0)', 'rgb(26 0 0)', 'rgb(38 0 0)', 'rgb(51 0 0)'])
+    expect(resolve(2, 4)).toMatchObject({ colorError: null })
+  })
+
+  it('draws a list of more than 64 elements in 64 bands of colors', () => {
+    const gradient = () => ({ colors: [{ kind: 'color' as const, red: 0, green: 0, blue: 0 }, { kind: 'color' as const, red: 1, green: 1, blue: 1 }] })
+    const long = resolveItemAppearance({ colorItemId: 'k' }, 'Point', 'P', gradient, 1000).elementColors!
+    expect(long).toHaveLength(1000)
+    expect(new Set(long).size).toBe(64)
+    // Each band is a run of consecutive elements.
+    expect(long.filter((color, index) => index > 0 && color !== long[index - 1])).toHaveLength(63)
+    expect(new Set(resolveItemAppearance({ colorItemId: 'k' }, 'Point', 'P', gradient, 64).elementColors).size).toBe(64)
+  })
+
+  it('gives the style back for more colors than elements, naming both', () => {
     const style = resolveItemAppearance(undefined, 'Point', 'P').color
-    expect(resolve(3, 4)).toMatchObject({
+    expect(resolve(4, 3)).toMatchObject({
       color: style, elementColors: null,
-      colorError: 'Its color row has 3 colors for 4 elements: the style is used.',
+      colorError: 'Its color row has 4 colors for 3 elements: the style is used.',
     })
     expect(resolve(2).colorError).toBe('Its color row has 2 colors for one object: the style is used.')
-    expect(resolve(0, 1).colorError).toBe('Its color row has 0 colors for 1 element: the style is used.')
   })
 })

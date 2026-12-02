@@ -1,5 +1,5 @@
 import type { ColorRowLookup } from '../application/colorRows'
-import { cssColor, type OwnedColor } from '../domain/color'
+import { bandColors, cssColor, spreadColors, type OwnedColor } from '../domain/color'
 import type { ExpressionAppearance, LabelAnchor, PointListDisplay, PointStyle, StrokeStyle } from '../document/expressionDocument'
 
 // Hue order of the palette: the registry, the swatches, and the reference
@@ -138,8 +138,10 @@ export function defaultOrientationVisible(kind: string): boolean {
 /**
  * Pairs a list of colors with an object (#415): one color colors the whole
  * object; a list object takes one color per element when the lengths match,
- * every element of a list of lists counted in order; any other length gives
- * the style back, with the reason naming both lengths.
+ * every element of a list of lists counted in order, and fewer colors spread
+ * along its elements as a gradient. More colors than elements give the style
+ * back, with the reason naming both lengths. A list of more than 64 elements
+ * is drawn in 64 bands of colors.
  */
 function pairColors(
   colors: readonly OwnedColor[],
@@ -150,12 +152,12 @@ function pairColors(
   if (elementCount === undefined) {
     return { error: `Its color row has ${count(colors.length)} for one object: the style is used.` }
   }
-  if (colors.length !== elementCount) {
+  if (colors.length > elementCount) {
     return {
       error: `Its color row has ${count(colors.length)} for ${elementCount} ${elementCount === 1 ? 'element' : 'elements'}: the style is used.`,
     }
   }
-  return { elementColors: colors.map(cssColor) }
+  return { elementColors: bandColors(spreadColors(colors, elementCount).map(cssColor)) }
 }
 
 /**

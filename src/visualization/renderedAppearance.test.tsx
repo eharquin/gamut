@@ -430,13 +430,29 @@ describe('a list colored element by element (#415)', () => {
     expect(connections.map(({ id, color }) => [id, color])).toEqual([['p', red]])
   })
 
-  it('gives the style back for another length', () => {
+  it('gives the style back for more colors than elements', () => {
     const style = rendered([points], {}).rendered[0].color
     const { rendered: elements } = rendered(
-      [['k', 'K = rgb([1, 0, 0], [0, 1, 0], [0, 0, 1])'], points],
+      [['k', 'K = rgb([1, 0, 0, 0, 1], [0, 1, 0, 0, 1], [0, 0, 1, 1, 1])'], points],
       { p: { colorItemId: 'k' } },
     )
     expect(new Set(elements.map((element) => element.color))).toEqual(new Set([style]))
+  })
+
+  it('spreads fewer colors along the elements as a gradient', () => {
+    const { rendered: elements } = rendered(
+      [['k', 'K = [rgb(1, 0, 0), rgb(0, 0, 1)]'], points],
+      { p: { colorItemId: 'k' } },
+    )
+    expect(elements.map((element) => element.color)).toEqual([red, 'rgb(170 0 85)', 'rgb(85 0 170)', blue])
+  })
+
+  it('draws a long list in 64 runs of colors, one path each', () => {
+    const { connections } = rendered(
+      [['k', 'K = [rgb(1, 0, 0), rgb(0, 0, 1)]'], ['p', 'P = point([0...999], 0)']],
+      { p: { colorItemId: 'k', primitiveStyles: { points: { connection: 'open-polyline' } } } },
+    )
+    expect(connections).toHaveLength(64)
   })
 
   it('pairs the colors with every element of a list of lists, in order', () => {
