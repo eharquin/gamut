@@ -16,7 +16,8 @@ import type {
 } from '../document/expressionDocument'
 import type { AnyInterpretation } from '../geometry/interpretation'
 import { colorRowChoices, colorRowLookup } from '../application/colorRows'
-import { cssColor } from '../domain/color'
+import { colorRowSource } from '../application/colorSpace'
+import { colorComponents, cssColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
 import { declaredName } from '../language/declaredName'
 import { directScalarEdit } from '../language/directScalarEdit'
 import {
@@ -82,6 +83,38 @@ export type ExpressionRowActions = Readonly<{
   closeNormalizationChoice(): void
   toggleListExpanded(itemId: string): void
 }>
+
+const COMPONENT_NAMES: Readonly<Record<ColorFunctionName, readonly [string, string, string]>> = {
+  rgb: ['Red', 'Green', 'Blue'],
+  hsv: ['Hue (rad)', 'Saturation', 'Value'],
+  hsl: ['Hue (rad)', 'Saturation', 'Lightness'],
+}
+
+/**
+ * What the appearance menu of a colour row shows (#381): its colour, its
+ * components in the space it is written in, read only, and that space, which
+ * the menu may rewrite only when the components are numbers.
+ */
+function colorValueMenu(source: string, value: OwnedColor, decimalPlaces: number, writeSource: (source: string) => void) {
+  const written = colorRowSource(source)
+  const space = written.kind === 'other' ? 'rgb' : written.space
+  const components = colorComponents(value, space)
+  return {
+    color: cssColor(value),
+    space,
+    components: COMPONENT_NAMES[space].map((name, index) => ({
+      name, text: formatDisplayNumber(components[index], decimalPlaces),
+    })),
+    fixedBecause: written.kind === 'numbers'
+      ? null
+      : written.kind === 'expressions'
+        ? 'Its components are expressions, which converting would turn into numbers: change its space in the expression.'
+        : 'It names another colour row: change the space of that row.',
+    onSpaceChange: (target: ColorFunctionName) => {
+      if (written.kind === 'numbers') writeSource(written.rewrite(target, value, decimalPlaces))
+    },
+  }
+}
 
 type ExpressionRowProps = Readonly<{
   entry: EvaluatedDocumentItem
@@ -313,10 +346,15 @@ export function ExpressionRow({
   // one, such as a list of hundreds of points, gets its title on hover only,
   // not on every frame of a drag (#390).
   const inlineTitle = displayedValue.length <= VALUE_TITLE_INLINE_LIMIT
-  // A colour shows its swatch before its components (#381), even with values hidden.
-  const swatch = evaluation?.status === 'valid' && evaluation.valueType === 'color' && (
-    <span className="color-swatch" style={{ backgroundColor: cssColor(evaluation.value) }} aria-hidden="true" />
-  )
+  // A colour row's swatch is its colour, in a rounded square instead of the
+  // round swatch of its style (#381).
+  const colorValue = evaluation?.status === 'valid' && evaluation.valueType === 'color'
+    ? cssColor(evaluation.value)
+    : null
+  const swatchFill = {
+    className: `appearance-swatch-fill${colorValue ? ' is-color-value' : ''}`,
+    style: { backgroundColor: colorValue ?? color },
+  }
   const valueOutput = evaluation?.status === 'valid' && (display.valuesVisible ? (
     <output
       title={inlineTitle ? displayedValue : undefined}
@@ -386,7 +424,6 @@ export function ExpressionRow({
           ) : (
             kindLabel
           )}
-          {swatch}
           {valueOutput}
           {normControl}
           </div>
@@ -498,12 +535,12 @@ export function ExpressionRow({
               // Appearance is kept in the document but dormant
               // without a canvas: the swatch only shows the color.
               <span className="appearance-swatch is-dormant" aria-hidden="true">
-                <span className="appearance-swatch-fill" style={{ backgroundColor: color }} />
+                <span {...swatchFill} />
               </span>
           ) : valid && appearanceSetBy !== undefined ? (
               // The folder overwrites the appearance: it is changed in the folder's menu.
               <span className="appearance-swatch is-dormant" title={`Appearance set by the folder ${appearanceSetBy}`}>
-                <span className="appearance-swatch-fill" style={{ backgroundColor: color }} />
+                <span {...swatchFill} />
                 <span className="visually-hidden">Appearance set by the folder {appearanceSetBy}</span>
               </span>
           ) : valid ? (
@@ -522,11 +559,7 @@ export function ExpressionRow({
                   toggleAppearance(item.id)
                 }}
               >
-                <span
-                  className="appearance-swatch-fill"
-                  style={{ backgroundColor: color }}
-                  aria-hidden="true"
-                />
+                <span {...swatchFill} aria-hidden="true" />
               </button>
           ) : evaluation?.status === 'function' ? (
             // A declared function is valid but draws nothing: no swatch, no error.
@@ -872,6 +905,11 @@ export function ExpressionRow({
           locked={appearanceLocks}
           reducedMotion={reducedMotion}
           anchorRef={appearanceAnchorRef}
+          colorValue={evaluation.valueType === 'color'
+            ? colorValueMenu(item.source, evaluation.value, display.decimalPlaces, (source) => executeCommand({
+              kind: 'update-source', itemId: item.id, source,
+            }))
+            : undefined}
           color={color}
           // A row does not take its own colour (#416).
           colorRows={colorRowChoices(evaluatedItems).filter((row) => row.id !== item.id)}

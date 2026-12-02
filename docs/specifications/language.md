@@ -9,8 +9,8 @@ active algebra (#180); the language version does not change (section 15).
 2026-11-24, sections 8, 10, 13 and 15: language version 2 writes the
 operations on a value as functions, `norm(A)` instead of `A.norm`, and adds
 `normalize` and `inormalize` (#342). 2026-12-02, sections 2, 10 and 15:
-language version 3 adds colour values, built by `colorrgb`, `colorhsv` and
-`colorhsl` (#381)
+language version 3 adds colour values, built by `rgb`, `hsv` and
+`hsl` (#381)
 **License:** MIT
 
 ## 1. Purpose and authority
@@ -78,10 +78,10 @@ supported in the initial language scope.
 
 A **colour** is the one value that is not a multivector (#381). It belongs to
 no algebra and has no arithmetic. It is only the value of a row: a row whose
-expression is `colorrgb(…)`, `colorhsv(…)` or `colorhsl(…)` (section 10), or
+expression is `rgb(…)`, `hsv(…)` or `hsl(…)` (section 10), or
 a row that names a colour row alone, as the alias `D = C`. Any other use is a
 `LANG_COLOR_VALUE` diagnostic: a colour inside an expression (`C + 1`,
-`f(C)`, `if(c, C1, C2)`), a colour call inside one (`2 * colorrgb(1, 0, 0)`),
+`f(C)`, `if(c, C1, C2)`), a colour call inside one (`2 * rgb(1, 0, 0)`),
 or a colour as a slider bound. A colour row draws nothing and has no
 position. It is written `rgb(r, g, b)` on the 0–1 scale, with the display's
 decimal places, in the expression panel next to its swatch and in a label
@@ -515,13 +515,13 @@ number of arguments is a syntax diagnostic. A call to one the active algebra
 does not provide, such as `inorm` in VGA(2), is an unsupported-function
 diagnostic.
 
-The colour functions `colorrgb(r, g, b)`, `colorhsv(h, s, v)` and
-`colorhsl(h, s, l)` (#381) are reserved in every algebra too, and take three
+The colour functions `rgb(r, g, b)`, `hsv(h, s, v)` and
+`hsl(h, s, l)` (#381) are reserved in every algebra too, and take three
 arguments. Each argument shall be one number: a multivector that is not a
 pure scalar, or a list, is a `LANG_COLOR_COMPONENT` diagnostic. Red, green,
 blue, saturation, value and lightness range from 0 to 1; a component outside
 that range, or a non-finite one, is a `LANG_COLOR_COMPONENT` diagnostic on
-that argument, which for `colorrgb` reminds that components above 1 may have
+that argument, which for `rgb` reminds that components above 1 may have
 been written from 0 to 255. The hue is in radians, like the trigonometric
 functions, and wraps modulo 2π. HSV and HSL convert to RGB with the usual
 formulas, the hue read in sixths of a turn. `color` itself is not reserved.
@@ -872,7 +872,7 @@ migration are explicit and deterministic.
 
 The current version is 3. A document of a later version is refused. A
 document of version 2 is migrated on load by its version alone: version 3
-reserves `colorrgb`, `colorhsv` and `colorhsl` (#381) and rewrites nothing,
+reserves `rgb`, `hsv` and `hsl` (#381) and rewrites nothing,
 so a version 2 item declared with one of them becomes a diagnostic. A
 document of version 1 is migrated on load: in every expression source (item
 sources, positions, slider bounds, appearance sources and the `${…}`

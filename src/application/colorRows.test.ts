@@ -21,8 +21,8 @@ function document(colorItemId: string | null = 'c'): ExpressionDocument {
   return expressionDocument(
     [
       { id: 't', source: 't = 0.5' },
-      { id: 'c', source: 'C = colorrgb(t, 1, 0.4)' },
-      { id: 'u', source: 'colorhsl(0, 1, 0.5)' },
+      { id: 'c', source: 'C = rgb(t, 1, 0.4)' },
+      { id: 'u', source: 'hsl(0, 1, 0.5)' },
       { id: 'n', source: 'n = 2' },
       { id: 'e', source: 'E = e1' },
     ],
@@ -44,7 +44,7 @@ describe('an object coloured by a colour row (#416)', () => {
   })
 
   it('keeps its row when the row is renamed or loses its name, since it refers to it by identity', () => {
-    for (const source of ['D = colorrgb(t, 1, 0.4)', 'colorrgb(t, 1, 0.4)']) {
+    for (const source of ['D = rgb(t, 1, 0.4)', 'rgb(t, 1, 0.4)']) {
       const renamed = { ...document(), items: document().items.map((item) => item.id === 'c' ? { ...item, source } : item) }
       expect(drawnColor(renamed)).toBe('rgb(128 255 102)')
     }
@@ -62,7 +62,7 @@ describe('an object coloured by a colour row (#416)', () => {
         color: studioColor('red-3'), colorItemId, colorError: error,
       })
     }
-    const broken = { ...document(), items: document().items.map((item) => item.id === 'c' ? { ...item, source: 'C = colorrgb(2, 0, 0)' } : item) }
+    const broken = { ...document(), items: document().items.map((item) => item.id === 'c' ? { ...item, source: 'C = rgb(2, 0, 0)' } : item) }
     const lookup = colorRowLookup(evaluateDocument(broken, context))
     expect(resolveItemAppearance(broken.appearance.e, 'Vector', 'E', lookup).colorError)
       .toBe('Its colour row is invalid: the style is used.')
@@ -145,8 +145,8 @@ describe('copying a folder with colour rows (#416)', () => {
   const folderDocument = (): ExpressionDocument => ({
     ...expressionDocument(
       [
-        { id: 'outside', source: 'O = colorrgb(1, 0, 0)' },
-        { id: 'inside', source: 'I = colorrgb(0, 0, 1)', folder: ['F'] },
+        { id: 'outside', source: 'O = rgb(1, 0, 0)' },
+        { id: 'inside', source: 'I = rgb(0, 0, 1)', folder: ['F'] },
         { id: 'p', source: 'P = e1', folder: ['F'] },
         { id: 'q', source: 'Q = e2', folder: ['F'] },
       ],

@@ -459,7 +459,7 @@ export function analyseDocument(
 }
 
 /**
- * A row whose expression is `colorrgb(…)`, `colorhsv(…)` or `colorhsl(…)`
+ * A row whose expression is `rgb(…)`, `hsv(…)` or `hsl(…)`
  * (#381): each argument shall be one number, within the range the colour
  * space gives it.
  */

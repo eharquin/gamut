@@ -244,13 +244,13 @@ describe('canonical document format', () => {
 
   it('opens language version 2 as version 3, which only reserves the colour functions (#381)', () => {
     const current = toCanonicalDocument(expressionDocument([
-      { id: 'a', source: 'colorrgb = 1' },
+      { id: 'a', source: 'rgb = 1' },
       { id: 'b', source: 'A = norm(e1)' },
     ]), 'system')
     const version2 = parseCanonicalDocument(JSON.stringify({ ...current, languageVersion: 2 }))
     expect(version2.languageVersion).toBe(3)
     // Nothing is rewritten: a row that declares a reserved name keeps its text.
-    expect(version2.items.map((item) => item.source)).toEqual(['colorrgb = 1', 'A = norm(e1)'])
+    expect(version2.items.map((item) => item.source)).toEqual(['rgb = 1', 'A = norm(e1)'])
     expect(version2).toEqual(current)
   })
 

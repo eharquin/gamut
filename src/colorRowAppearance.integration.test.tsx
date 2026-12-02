@@ -10,7 +10,7 @@ function open() {
   const document = expressionDocument(
     [
       { id: 't', source: 't = 0.5' },
-      { id: 'c', source: 'C = colorrgb(t, 1, 0.4)' },
+      { id: 'c', source: 'C = rgb(t, 1, 0.4)' },
       { id: 'e', source: 'E = e1 + e2' },
     ],
     {},
@@ -47,7 +47,7 @@ describe('an object coloured by a colour row (#416)', () => {
     expect(drawn()).toBe('rgb(0, 255, 102)')
 
     // Renaming the colour row keeps it: the appearance refers to its identity.
-    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), { target: { value: 'D = colorrgb(t, 1, 0.4)' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), { target: { value: 'D = rgb(t, 1, 0.4)' } })
     expect(drawn()).toBe('rgb(0, 255, 102)')
   })
 

@@ -11,7 +11,7 @@ export type OwnedColor = Readonly<{
 }>
 
 /** The colour spaces of the language, by function name. */
-export const COLOR_FUNCTIONS = ['colorrgb', 'colorhsv', 'colorhsl'] as const
+export const COLOR_FUNCTIONS = ['rgb', 'hsv', 'hsl'] as const
 export type ColorFunctionName = (typeof COLOR_FUNCTIONS)[number]
 
 export const isColorFunction = (name: string): name is ColorFunctionName =>
@@ -30,7 +30,7 @@ function ownedColor(red: number, green: number, blue: number): OwnedColor {
 }
 
 /**
- * The colour that `colorrgb`, `colorhsv` or `colorhsl` builds from its three
+ * The colour that `rgb`, `hsv` or `hsl` builds from its three
  * components. Every component but the hue ranges from 0 to 1, and one
  * outside is an error that says so; the hue is in radians and wraps.
  */
@@ -40,25 +40,25 @@ export function colorFrom(name: ColorFunctionName, components: readonly number[]
       return { ok: false, component: index, message: 'A colour component must be finite.' }
     }
   }
-  const ranged = name === 'colorrgb' ? [0, 1, 2] : [1, 2]
+  const ranged = name === 'rgb' ? [0, 1, 2] : [1, 2]
   for (const index of ranged) {
     const value = components[index]
     if (value < 0 || value > 1) {
       return {
         ok: false,
         component: index,
-        message: value > 1 && name === 'colorrgb'
+        message: value > 1 && name === 'rgb'
           ? `Colour components range from 0 to 1, but this one is ${value}: divide by 255 for a component written from 0 to 255.`
           : `Colour components range from 0 to 1, but this one is ${value}.`,
       }
     }
   }
   const [first, second, third] = components
-  if (name === 'colorrgb') return { ok: true, color: ownedColor(first, second, third) }
+  if (name === 'rgb') return { ok: true, color: ownedColor(first, second, third) }
   // The hue in radians, as the trigonometric functions take angles, wrapped
   // to one turn and read in sixths of it.
   const sector = (((first % TAU) + TAU) % TAU) / TAU * 6
-  const [red, green, blue] = name === 'colorhsv'
+  const [red, green, blue] = name === 'hsv'
     ? hsvToRgb(sector, second, third)
     : hslToRgb(sector, second, third)
   return { ok: true, color: ownedColor(red, green, blue) }
@@ -99,4 +99,26 @@ export function inspectColor(color: OwnedColor, format: (value: number) => strin
 export function cssColor(color: OwnedColor): string {
   const byte = (component: number) => Math.round(component * 255)
   return `rgb(${byte(color.red)} ${byte(color.green)} ${byte(color.blue)})`
+}
+
+/**
+ * The three components of a colour in a space, as `rgb`, `hsv` or `hsl`
+ * takes them: the hue in radians from 0 to 2π, every other component from
+ * 0 to 1. Building the colour back from them gives it again, to rounding.
+ */
+export function colorComponents(color: OwnedColor, space: ColorFunctionName): readonly [number, number, number] {
+  const { red, green, blue } = color
+  if (space === 'rgb') return [red, green, blue]
+  const max = Math.max(red, green, blue)
+  const min = Math.min(red, green, blue)
+  const chroma = max - min
+  const sector = chroma === 0 ? 0
+    : max === red ? (((green - blue) / chroma) % 6 + 6) % 6
+      : max === green ? (blue - red) / chroma + 2
+        : (red - green) / chroma + 4
+  const hue = unit((sector / 6) * TAU % TAU)
+  if (space === 'hsv') return [hue, unit(max === 0 ? 0 : chroma / max), max]
+  const lightness = (max + min) / 2
+  const saturation = chroma === 0 ? 0 : chroma / (1 - Math.abs(2 * lightness - 1))
+  return [hue, unit(Math.min(1, saturation)), lightness]
 }

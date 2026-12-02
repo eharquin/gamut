@@ -34,7 +34,7 @@ Make a change cost what it changes, and let documents compute their colours.
 - An anchor is validated without evaluating the document.
 
 **Colours.**
-- A document writes `colorrgb`, `colorhsv` and `colorhsl`.
+- A document writes `rgb`, `hsv` and `hsl`.
 - An object takes its colour from a colour row.
 - A list object is coloured element by element.
 
@@ -63,7 +63,7 @@ A user, without developer tools, shall be able to do the following:
   such as `pga-point-lists`, markedly more fluidly than in 0.5.0.
 - **Drag a base near anchors.** Drag the base of a vector across a heavy
   graph without a stall near any anchor.
-- **Compute a colour.** Write `colorrgb(t, 1, 0.4)`, see its swatch, choose
+- **Compute a colour.** Write `rgb(t, 1, 0.4)`, see its swatch, choose
   that row as the colour of an object, and recolour the object with a
   slider.
 - **Colour a list.** Colour a sampled curve element by element with a list
@@ -137,7 +137,7 @@ Excluded from this milestone:
   ([#417](https://github.com/eharquin/gamut/issues/417),
   [#418](https://github.com/eharquin/gamut/issues/418))
 - **IEC-008 — Colour values:**
-  - `colorrgb`, `colorhsv` and `colorhsl` make an algebra-independent colour
+  - `rgb`, `hsv` and `hsl` make an algebra-independent colour
     value under language §2 and §10, reserved in language version 3.
   - A colour is a row's value, or an alias `D = C`; any other use is a
     diagnostic.

@@ -82,13 +82,14 @@ To be completed on every browser in the table above, on the release build.
   anchor, and the same anchors are offered and accepted as in 0.5.0.
 - [ ] Labels, appearances and positions of list elements (`P[0]`,
   `B[0][0]`) are those of 0.5.0.
-- [ ] Write `t` as a slider and `colorrgb(t, 1, 0.4)`. Choose that row as the
+- [ ] Write `t` as a slider and `rgb(t, 1, 0.4)`. Choose that row as the
   colour of `E = point(1, 1)`, then move `t`: `E` changes colour. Rename and
   unname the row: `E` keeps it. Delete it: `E` falls back with a diagnostic.
 - [ ] Colour a list of points with a list of colours of the same length, of
   length one, and of another length. Draw the Bézier gradient of #381.
-- [ ] Write `colorrgb(255, 0, 0)` and read the clamping warning. Write
-  `colorrgb(1, 0, 0) + colorrgb(0, 1, 0)` and read the diagnostic.
+- [ ] Write `rgb(255, 0, 0)` and read the diagnostic that reminds of the
+  0 to 1 range. Write
+  `rgb(1, 0, 0) + rgb(0, 1, 0)` and read the diagnostic.
 - [ ] Turn on a folder's **Color** section over rows that use a colour row,
   and copy that folder into a graph without the row.
 - [ ] Open the 0.1.0 to 0.5.0 regression documents and a 0.5.0 scene link

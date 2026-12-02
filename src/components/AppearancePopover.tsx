@@ -1,5 +1,5 @@
 import type { ColorRowChoice } from '../application/colorRows'
-import { cssColor, inspectColor } from '../domain/color'
+import { COLOR_FUNCTIONS, cssColor, inspectColor, type ColorFunctionName } from '../domain/color'
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
@@ -97,6 +97,18 @@ type AppearancePopoverProps = Readonly<{
   /** Why the object falls back from its colour row to its style. */
   colorError?: string | null
   onColorRowChange?(itemId: string): void
+  /**
+   * The menu of a colour row (#381): its colour and components, read only,
+   * and the space it is written in, which it may rewrite.
+   */
+  colorValue?: Readonly<{
+    color: string
+    space: ColorFunctionName
+    components: readonly Readonly<{ name: string; text: string }>[]
+    /** Why the space cannot be changed here, or null when it can. */
+    fixedBecause: string | null
+    onSpaceChange(space: ColorFunctionName): void
+  }>
   onStyleChange(style: string): void
   onVisibleChange(visible: boolean): void
   onLabelVisibleChange(visible: boolean): void
@@ -124,6 +136,7 @@ export const FOLDER_STYLE_KINDS = ['Point', 'Ideal point', 'Vector', 'Line', 'Bi
 export function AppearancePopover({
   kind,
   styleId,
+  colorValue,
   color,
   colorRows,
   colorItemId = null,
@@ -469,7 +482,31 @@ export function AppearancePopover({
           </label>
         </div>
       )}
-      {section('Color', lockedBody(locked?.color, <>
+      {colorValue ? section('Colour', (
+        <div className="appearance-color-value">
+          <div className="appearance-color-value-row">
+            <span className="appearance-color-value-swatch" style={{ backgroundColor: colorValue.color }} aria-hidden="true" />
+            <dl className="appearance-color-components">
+              {colorValue.components.map(({ name, text }) => (
+                <div key={name}><dt>{name}</dt><dd>{text}</dd></div>
+              ))}
+            </dl>
+          </div>
+          <div className="appearance-segmented appearance-color-spaces" role="group" aria-label="Colour space">
+            {COLOR_FUNCTIONS.map((space) => (
+              <button
+                key={space}
+                type="button"
+                aria-pressed={space === colorValue.space}
+                disabled={colorValue.fixedBecause !== null && space !== colorValue.space}
+                title={colorValue.fixedBecause ?? `Write the colour as ${space}(…)`}
+                onClick={() => { if (space !== colorValue.space) colorValue.onSpaceChange(space) }}
+              >{space}</button>
+            ))}
+          </div>
+          {colorValue.fixedBecause && <p className="appearance-color-note">{colorValue.fixedBecause}</p>}
+        </div>
+      )) : section('Color', lockedBody(locked?.color, <>
         <div className="appearance-hues" role="group" aria-label="Hue">
           {RAMP_ORDER.map((ramp) => (
             <button
