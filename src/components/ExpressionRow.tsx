@@ -305,6 +305,7 @@ export function ExpressionRow({
     kind,
     declaredName(item.source),
     colorRowLookup(evaluatedItems),
+    evaluation?.status === 'valid' && evaluation.valueType === 'list' ? evaluation.value.elements.length : undefined,
   )
   // A label with `${…}` insertions is named by the text it shows.
   const labelText = appearanceSources.label
@@ -951,7 +952,9 @@ export function ExpressionRow({
             : undefined}
           color={color}
           // A row does not take its own color (#416).
-          colorRows={colorRowChoices(evaluatedItems).filter((row) => row.id !== item.id)}
+          // Only a list object takes a list of colors, one per element (#415).
+          colorRows={colorRowChoices(evaluatedItems).filter((row) => row.id !== item.id &&
+            (!row.colors || (evaluation?.status === 'valid' && evaluation.valueType === 'list')))}
           colorItemId={colorItemId}
           colorError={colorError}
           onColorRowChange={(nextColorItemId) => executeCommand({

@@ -1,5 +1,5 @@
 import type { ColorRowLookup } from '../application/colorRows'
-import { cssColor } from '../domain/color'
+import { cssColor, type OwnedColor } from '../domain/color'
 import type { ExpressionAppearance, LabelAnchor, PointListDisplay, PointStyle, StrokeStyle } from '../document/expressionDocument'
 
 // Hue order of the palette: the registry, the swatches, and the reference
@@ -86,6 +86,11 @@ export type ResolvedAppearance = Readonly<{
   color: string
   /** The color row the object takes its color from, or null. */
   colorItemId: string | null
+  /**
+   * The color of each element of a list object, from a row of as many colors
+   * (#415); null when one color, `color`, draws every element.
+   */
+  elementColors: readonly string[] | null
   /** Why the object falls back from its color row to its style, or null. */
   colorError: string | null
   labelVisible: boolean
@@ -131,6 +136,29 @@ export function defaultOrientationVisible(kind: string): boolean {
 }
 
 /**
+ * Pairs a list of colors with an object (#415): one color colors the whole
+ * object; a list object takes one color per element when the lengths match,
+ * every element of a list of lists counted in order; any other length gives
+ * the style back, with the reason naming both lengths.
+ */
+function pairColors(
+  colors: readonly OwnedColor[],
+  elementCount: number | undefined,
+): Readonly<{ color: string }> | Readonly<{ elementColors: readonly string[] }> | Readonly<{ error: string }> {
+  if (colors.length === 1) return { color: cssColor(colors[0]) }
+  const count = (n: number) => `${n} ${n === 1 ? 'color' : 'colors'}`
+  if (elementCount === undefined) {
+    return { error: `Its color row has ${count(colors.length)} for one object: the style is used.` }
+  }
+  if (colors.length !== elementCount) {
+    return {
+      error: `Its color row has ${count(colors.length)} for ${elementCount} ${elementCount === 1 ? 'element' : 'elements'}: the style is used.`,
+    }
+  }
+  return { elementColors: colors.map(cssColor) }
+}
+
+/**
  * Applies the renderer-side defaults required by APP-003 to one stored
  * appearance record. Both the expression row and the visualizer resolve through
  * this function so an item cannot be described one way and drawn another.
@@ -141,17 +169,28 @@ export function resolveItemAppearance(
   declaredName: string | null,
   /** The document's color rows; without them, the style gives the color. */
   colorRows?: ColorRowLookup,
+  /**
+   * The number of elements of a list object, every element of a list of lists
+   * counted in order (#415); absent for an object that is not a list.
+   */
+  elementCount?: number,
 ): ResolvedAppearance {
   const styleId = appearance?.style ?? defaultStyleForKind(kind)
   const label = appearance?.label ?? ''
   const colorItemId = appearance?.colorItemId ?? null
   const row = colorItemId !== null && colorRows ? colorRows(colorItemId) : null
+  const paired = row && 'colors' in row ? pairColors(row.colors, elementCount) : null
   return {
     visible: appearance?.visible ?? true,
     styleId,
-    color: row && 'color' in row ? cssColor(row.color) : studioColor(styleId),
+    color: row && 'color' in row ? cssColor(row.color)
+      : paired && 'color' in paired ? paired.color
+        : studioColor(styleId),
     colorItemId,
-    colorError: row && 'error' in row ? row.error : null,
+    elementColors: paired && 'elementColors' in paired ? paired.elementColors : null,
+    colorError: row && 'error' in row ? row.error
+      : paired && 'error' in paired ? paired.error
+        : null,
     labelVisible: appearance?.labelVisible ?? false,
     label,
     displayLabel: label || declaredName,

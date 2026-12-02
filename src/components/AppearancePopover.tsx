@@ -360,8 +360,14 @@ export function AppearancePopover({
               key={row.id}
               type="button"
               className="appearance-shade appearance-color-row"
-              style={{ backgroundColor: cssColor(row.color) }}
-              title={`${row.name}: ${inspectColor(row.color)}`}
+              // A list of colors shows them as a strip, one color per element (#415).
+              style={row.colors
+                ? { background: `linear-gradient(to right, ${row.colors.map((color, index) =>
+                  `${cssColor(color)} ${(index / row.colors!.length * 100).toFixed(2)}% ${((index + 1) / row.colors!.length * 100).toFixed(2)}%`).join(', ')})` }
+                : { backgroundColor: cssColor(row.color) }}
+              title={row.colors
+                ? `${row.name}: ${row.colors.length} ${row.colors.length === 1 ? 'color' : 'colors'}, one per element`
+                : `${row.name}: ${inspectColor(row.color)}`}
               aria-label={`Use the color of row ${row.name}`}
               aria-pressed={choice.rowPressed(row)}
               onClick={() => choice.pickRow?.(row)}

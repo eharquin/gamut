@@ -137,13 +137,25 @@ export function pointListSegments(
   vertices: readonly PointListVertex[],
   display: PointListDisplay,
 ): readonly PointListLink[] {
+  return pointListLinks(vertices, display).map(({ link }) => link)
+}
+
+/**
+ * The links of `pointListSegments`, each with the index of the vertex it
+ * starts from, which gives it its color in a list colored element by element
+ * (#415): the link from `i` to `i + 1`, and the closing link from the last.
+ */
+export function pointListLinks(
+  vertices: readonly PointListVertex[],
+  display: PointListDisplay,
+): readonly Readonly<{ link: PointListLink; from: number }>[] {
   if (display === 'none') return []
-  const pairs = vertices.slice(1).map((end, index) => [vertices[index], end] as const)
+  const pairs = vertices.slice(1).map((end, index) => [index, vertices[index], end] as const)
   if (display === 'closed-loop' && vertices.length >= 3)
-    pairs.push([vertices[vertices.length - 1], vertices[0]])
-  return pairs.flatMap(([from, to]) => {
-    const link = joinVertices(from, to)
-    return link ? [link] : []
+    pairs.push([vertices.length - 1, vertices[vertices.length - 1], vertices[0]])
+  return pairs.flatMap(([from, start, end]) => {
+    const link = joinVertices(start, end)
+    return link ? [{ link, from }] : []
   })
 }
 
@@ -261,7 +273,7 @@ export function collectRenderedPrimitives(
       ? `List (${evaluated.evaluation.value.elements.length})`
       : interpretation.describe(evaluated.evaluation.entity)
     const {
-      visible, color, labelVisible: ownLabelVisible, displayLabel, borderVisible, orientationVisible, bivectorShape,
+      visible, color, elementColors, labelVisible: ownLabelVisible, displayLabel, borderVisible, orientationVisible, bivectorShape,
       idealPointDisplay, pointListDisplay, pointMarkersVisible, pointListFilled, linesVisible, strokeStyle,
       lineStrokeStyle, linesOrientationVisible, pointStyle, listPointStyle, connectionStrokeStyle, labelAnchor, labelOnly: ownLabelOnly,
     } = resolveItemAppearance(
@@ -269,6 +281,8 @@ export function collectRenderedPrimitives(
       kind,
       declaredName(evaluated.item.source),
       colorRows,
+      // A list pairs a list of colors with its elements, a list of lists with all of them in order (#415).
+      evaluated.evaluation.valueType === 'list' ? evaluated.evaluation.value.elements.length : undefined,
     )
     if (!visible) return []
     const labelVisible = labelsVisible && ownLabelVisible
@@ -284,8 +298,9 @@ export function collectRenderedPrimitives(
     // A label with `${…}` insertions shows their values.
     const baseLabel = sources.label?.text ?? displayLabel
     if (evaluated.evaluation.valueType === 'list') {
+      // Each drawn element keeps its index in the list, which picks its color (#415).
       const elements = limitRenderedListElements(
-        evaluated.evaluation.elements.filter((element) => element.primitive),
+        evaluated.evaluation.elements.flatMap((element, index) => element.primitive ? [{ element, index }] : []),
       ).visible
       // Eligibility is decided on the whole list, so that a mixed list whose
       // other entities have no primitive is never connected.
@@ -305,21 +320,43 @@ export function collectRenderedPrimitives(
         const own = shownVertices && (!listGroups || start + length <= shownVertices.length)
           ? shownVertices.slice(start, start + length)
           : null
+        const first = start
         start += length
-        const segments = own ? pointListSegments(own, pointListDisplay) : []
         const fill = own ? pointListFill(own, pointListFilled) : null
-        if (segments.length > 0 || fill) connections.push({
-          id: listGroups ? `${evaluated.item.id}:${group}` : evaluated.item.id,
-          color, opacity, segments, fill,
+        const id = listGroups ? `${evaluated.item.id}:${group}` : evaluated.item.id
+        const connection = (
+          suffix: string,
+          runColor: string,
+          segments: readonly PointListLink[],
+          runFill: readonly Point2d[] | null,
+        ): RenderedPointListConnection => ({
+          id: id + suffix,
+          color: runColor, opacity, segments, fill: runFill,
           fillOpacity: (sources.points.fillOpacity.value ?? DEFAULT_FILL_OPACITY) / 100,
           strokeStyle: connectionStrokeStyle, strokeWidth: sources.points.strokeWidth.value,
         })
+        if (!elementColors) {
+          const segments = own ? pointListSegments(own, pointListDisplay) : []
+          if (segments.length > 0 || fill) connections.push(connection('', color, segments, fill))
+          return
+        }
+        // Colored element by element (#415): the link from element i takes its
+        // color, and each run of one color is one path; the fill keeps the style.
+        if (fill) connections.push(connection(':fill', color, [], fill))
+        const runs: { color: string; segments: PointListLink[] }[] = []
+        for (const { link, from } of own ? pointListLinks(own, pointListDisplay) : []) {
+          const linkColor = elementColors[first + from] ?? color
+          const last = runs[runs.length - 1]
+          if (last && last.color === linkColor) last.segments.push(link)
+          else runs.push({ color: linkColor, segments: [link] })
+        }
+        runs.forEach((run, index) => connections.push(connection(`:run-${index}`, run.color, run.segments, null)))
       })
       const markerVisible = vertices === null || pointMarkersVisible
       // Hidden lines are skipped in place, so the other elements keep their index.
       // Each primitive type has its own style: lines take the list's line
       // style, and no other element inherits the item's stroke.
-      return elements.flatMap((element, elementIndex) => {
+      return elements.flatMap(({ element, index }, elementIndex) => {
         if (!element.primitive) return []
         const line = LINE_PRIMITIVES.has(element.primitive.kind)
         if (line && !linesVisible) return []
@@ -328,7 +365,7 @@ export function collectRenderedPrimitives(
             ownerId: evaluated.item.id,
             entity: element.entity,
             primitive: element.primitive,
-            color,
+            color: elementColors?.[index] ?? color,
             borderVisible,
             orientationVisible: line ? linesOrientationVisible : orientationVisible,
             bivectorShape,

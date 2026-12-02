@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createPga2Engine } from '../algebra/pgaEngine'
 import { evaluateDocument } from '../application/evaluateDocument'
-import { expressionDocument, type PointStyle } from '../document/expressionDocument'
+import { expressionDocument, type ExpressionAppearance, type PointStyle } from '../document/expressionDocument'
 import { PGA_2D_INTERPRETATION } from '../geometry/pga2Interpretation'
 import type { HandleController } from './glyphs'
 import { collectRenderedPrimitives } from './layout'
@@ -15,9 +15,12 @@ import type { Viewport2d } from './viewport'
 const engine = createPga2Engine()
 const viewport: Viewport2d = { width: 400, height: 300, centerX: 0, centerY: 0, pixelsPerUnit: 50 }
 
-function sceneOf(sources: readonly (readonly [string, string])[]): SceneLayout {
+function sceneOf(
+  sources: readonly (readonly [string, string])[],
+  appearance: Readonly<Record<string, ExpressionAppearance>> = {},
+): SceneLayout {
   const document = {
-    ...expressionDocument(sources.map(([id, source]) => ({ id, source }))),
+    ...expressionDocument(sources.map(([id, source]) => ({ id, source })), appearance),
     algebra: { algebraId: 'org.multivector.pga', definitionVersion: 1, conventionVersion: 1, parameters: { dimension: 2 } },
   }
   const evaluated = evaluateDocument(document, { engine, interpretation: PGA_2D_INTERPRETATION })
@@ -53,6 +56,20 @@ describe('the markers of a long point list, as one path (#394)', () => {
     expect(html).not.toContain('aria-label="S[0]"')
     // The free point keeps its own marker and handle.
     expect(html).toContain('aria-label="A"')
+  })
+
+  it('draws one path per color of a list colored element by element (#415)', () => {
+    const count = GROUPED_POINT_LIST_MINIMUM * 2
+    const html = markup(sceneOf([
+      ['i', `i = [0...${count - 1}]`],
+      ['k', `K = rgb(if(i < ${count / 2}, 1, 0), 0, if(i < ${count / 2}, 0, 1))`],
+      ['s', listOf(count)],
+    ], { s: { colorItemId: 'k' } }))
+    // Each path sits in a group that gives it its color.
+    const groups = [...html.matchAll(/<g style="color:([^"]*)"><path[^>]*class="point-marker point-list-markers"[^>]*d="([^"]*)"/g)]
+    expect(groups.map(([, color, d]) => [color, d.match(/M/g)?.length])).toEqual([
+      ['rgb(255 0 0)', count / 2], ['rgb(0 0 255)', count / 2],
+    ])
   })
 
   it('keeps a node and an accessible name per point in a shorter list', () => {

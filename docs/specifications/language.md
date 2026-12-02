@@ -97,7 +97,8 @@ function (section 10). A row may index a list of colors, as in `colors[1]`
 for one color or `colors[[1, 0]]` for a list, from 0 like any list, and
 name one alone, as in `D = colors`. Any other use is a `LANG_COLOR_VALUE`
 diagnostic, as for one color. It is written `[rgb(…), …]` and shown as a
-strip of swatches.
+strip of swatches. An object takes it as its color row (document format,
+section 2.2): a list object takes one color per element.
 
 Operations such as list indexing, range generation, slider configuration, and
 animation that require a real or integer number accept only a pure grade-zero
