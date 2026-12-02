@@ -22,8 +22,15 @@ type FolderRowProps = Readonly<{
   entryNoun: readonly [string, string]
   /** Opens the name field, for a folder just created. */
   renaming: boolean
+  /** The name field opens with the caret after the name instead of the name selected. */
+  caretAtEnd?: boolean
   onRenamingChange(renaming: boolean): void
   onToggle(): void
+  /**
+   * Up or Down on the header or in the name field, without a modifier: focus
+   * the row above or below it. In the name field, the name is kept first.
+   */
+  onStep?(up: boolean): void
   /** Absent for a read-only folder. Returns why a name is refused, or null. */
   onRename?(name: string): string | null
   /**
@@ -77,8 +84,8 @@ let focusOnMount: string | null = null
  * action, shown while the row is hovered or holds focus. The name is plain text.
  */
 export function FolderRow({
-  path, name, level, expanded, entryCount, entryNoun, renaming, onRenamingChange,
-  onToggle, onRename, onNameEntered, onNameBackspace, onDelete, onDeleteWithContents, handle, display, className, rowRef, children,
+  path, name, level, expanded, entryCount, entryNoun, renaming, caretAtEnd = false, onRenamingChange,
+  onToggle, onStep, onRename, onNameEntered, onNameBackspace, onDelete, onDeleteWithContents, handle, display, className, rowRef, children,
 }: FolderRowProps) {
   const [draft, setDraft] = useState(name)
   const [error, setError] = useState<string | null>(null)
@@ -94,9 +101,11 @@ export function FolderRow({
     ended.current = false
     setDraft(name)
     setError(null)
-    inputRef.current?.focus()
-    inputRef.current?.select()
-  }, [renaming, name])
+    const input = inputRef.current
+    input?.focus()
+    if (caretAtEnd) input?.setSelectionRange(name.length, name.length)
+    else input?.select()
+  }, [renaming, name, caretAtEnd])
 
   // The key of a mounted row never changes, so this runs once: the row that a
   // rename just created takes focus.
@@ -107,7 +116,8 @@ export function FolderRow({
     toggleRef.current?.focus()
   }, [key])
 
-  const finish = (commit: boolean, entered = false) => {
+  /** `refocus` returns focus to the toggle; leaving with an arrow sends it elsewhere instead. */
+  const finish = (commit: boolean, entered = false, refocus = true) => {
     if (ended.current) return
     if (commit && onRename) {
       const problem = onRename(draft)
@@ -119,7 +129,8 @@ export function FolderRow({
       const renamed = draft.trim()
       // Enter goes on to the content of the folder when there is some.
       const inside = entered && (onNameEntered?.(renamed === '' ? name : renamed) ?? false)
-      focusOnMount = inside || renamed === name ? null : folderKey([...path.slice(0, -1), renamed])
+      // Leaving with an arrow takes the focus elsewhere: the renamed row does not take it back.
+      focusOnMount = inside || renamed === name || !refocus ? null : folderKey([...path.slice(0, -1), renamed])
       if (inside) {
         ended.current = true
         setError(null)
@@ -130,7 +141,7 @@ export function FolderRow({
     ended.current = true
     setError(null)
     onRenamingChange(false)
-    requestAnimationFrame(() => toggleRef.current?.focus())
+    if (refocus) requestAnimationFrame(() => toggleRef.current?.focus())
   }
 
   const count = `${entryCount} ${entryCount === 1 ? entryNoun[0] : entryNoun[1]}`
@@ -142,6 +153,11 @@ export function FolderRow({
     if (event.key === 'F2' && onRename) { event.preventDefault(); onRenamingChange(true) }
     else if (event.key === 'ArrowRight' && !expanded) { event.preventDefault(); onToggle() }
     else if (event.key === 'ArrowLeft' && expanded) { event.preventDefault(); onToggle() }
+    else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && onStep &&
+      !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault()
+      onStep(event.key === 'ArrowUp')
+    }
   }
   return (
     <div
@@ -185,7 +201,20 @@ export function FolderRow({
             maxLength={512}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') { event.preventDefault(); finish(true, true) }
+              const plainKey = !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey
+              // A collapsed folder opens on Enter, and its name field keeps the focus.
+              if (event.key === 'Enter' && !expanded && plainKey && draft.trim() === name) {
+                event.preventDefault()
+                onToggle()
+              }
+              else if (event.key === 'Enter') { event.preventDefault(); finish(true, true) }
+              else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && onStep && plainKey) {
+                event.preventDefault()
+                const up = event.key === 'ArrowUp'
+                finish(true, false, false)
+                // A refused name keeps the field open with its message.
+                if (ended.current) onStep(up)
+              }
               else if (event.key === 'Backspace' && onNameBackspace &&
                 event.currentTarget.selectionStart === 0 && event.currentTarget.selectionEnd === 0) {
                 if (!onNameBackspace(draft)) return

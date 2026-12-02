@@ -109,6 +109,76 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     expect(visibleSources()).toEqual(['A = 1', 'B = 2', 'C = A + B'])
   })
 
+  it('moves the focus through the name fields of folders with Up and Down, skipping the rows of a collapsed folder', () => {
+    open({
+      ...flat(),
+      items: [...flat().items, { id: 'item-4', source: 'D = 4' }]
+        .map((item, index) => index === 1 ? { ...item, folder: ['Sums'] } : index === 2 ? { ...item, folder: ['Closed'] } : item),
+      folders: [{ path: ['Sums'], collapsed: false }, { path: ['Closed'], collapsed: true }],
+    })
+    const nameField = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name: `Name of folder ${name}` })
+    editorOf('A = 1').focus()
+    const down = () => fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    const up = () => fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+    down()
+    // A folder is reached on its name field, the caret after the name.
+    expect(nameField('Sums')).toHaveFocus()
+    expect(nameField('Sums').selectionStart).toBe(4)
+    expect(nameField('Sums').selectionEnd).toBe(4)
+    down()
+    expect(editorOf('B = 2')).toHaveFocus()
+    expect(screen.queryByRole('textbox', { name: 'Name of folder Sums' })).not.toBeInTheDocument()
+    down()
+    expect(nameField('Closed')).toHaveFocus()
+    // The row of the collapsed folder is skipped.
+    down()
+    expect(editorOf('D = 4')).toHaveFocus()
+    down()
+    expect(editorOf('D = 4')).toHaveFocus()
+    up()
+    expect(nameField('Closed')).toHaveFocus()
+    up()
+    expect(editorOf('B = 2')).toHaveFocus()
+    up()
+    expect(nameField('Sums')).toHaveFocus()
+    up()
+    expect(editorOf('A = 1')).toHaveFocus()
+  })
+
+  it('opens a collapsed folder with Enter in its name field, which keeps the focus', () => {
+    open({
+      ...flat(),
+      items: flat().items.map((item, index) => index === 1 ? { ...item, folder: ['Closed'] } : item),
+      folders: [{ path: ['Closed'], collapsed: true }],
+    })
+    editorOf('A = 1').focus()
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    const field = screen.getByRole('textbox', { name: 'Name of folder Closed' })
+    expect(field).toHaveFocus()
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(folderButton('Closed')).toHaveAttribute('aria-expanded', 'true')
+    expect(field).toHaveFocus()
+    // Nothing is added: the folder only opened, and Down enters it.
+    expect(visibleSources()).toEqual(['A = 1', 'B = 2', 'C = A + B'])
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
+    expect(editorOf('B = 2')).toHaveFocus()
+  })
+
+  it('keeps a name typed in the field when an arrow leaves it, and the focus goes on', () => {
+    open({
+      ...flat(),
+      items: flat().items.map((item, index) => index === 1 ? { ...item, folder: ['Sums'] } : item),
+      folders: [{ path: ['Sums'], collapsed: false }],
+    })
+    editorOf('A = 1').focus()
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    const field = screen.getByRole('textbox', { name: 'Name of folder Sums' })
+    fireEvent.change(field, { target: { value: 'Totals' } })
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
+    expect(folderButton('Totals')).toBeInTheDocument()
+    expect(editorOf('B = 2')).toHaveFocus()
+  })
+
   it('refuses an empty or duplicate name, and removing a folder keeps its rows', () => {
     open({
       ...flat(),

@@ -1339,6 +1339,24 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     if (!folders.moveStep(itemId, step)) pendingHistoryFocus.current = null
   }
 
+  /**
+   * Focuses the visible row above or below a row, through folder headers as
+   * well as expressions; the rows of a collapsed folder are skipped. A folder
+   * is reached on its name field, the caret after the name. Returns whether a
+   * row was found.
+   */
+  const focusNeighbourRow = (from: Readonly<{ itemId: string } | { path: FolderPath }>, up: boolean): boolean => {
+    const rows = expressionRows(expressionDoc)
+    const index = rows.findIndex((row) => 'itemId' in from
+      ? row.kind === 'entry' && row.entry.id === from.itemId
+      : row.kind === 'folder' && samePath(row.path, from.path))
+    const neighbour = index < 0 ? undefined : rows[index + (up ? -1 : 1)]
+    if (!neighbour) return false
+    if (neighbour.kind === 'entry') inputRefs.current.get(neighbour.entry.id)?.focus()
+    else folders.editFolderName(folderKey(neighbour.path))
+    return true
+  }
+
   const handleItemKeyDown = (
     event: KeyboardEvent<SourceEditor>,
     item: ExpressionItem,
@@ -1357,12 +1375,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         moveItemFromEditor(event.currentTarget, item.id, up ? 'up' : 'down')
         return
       }
-      // Focus moves through the visible rows: those of a collapsed folder are skipped.
-      const visible = expressionRows(expressionDoc).flatMap((row) => row.kind === 'entry' ? [row.entry.id] : [])
-      const neighbor = visible[visible.indexOf(item.id) + (up ? -1 : 1)]
-      if (neighbor === undefined) return
-      event.preventDefault()
-      inputRefs.current.get(neighbor)?.focus()
+      // Focus moves through the visible rows, folder headers included.
+      if (focusNeighbourRow({ itemId: item.id }, up)) event.preventDefault()
     }
   }
 
@@ -1687,7 +1701,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
           <div className="expression-list">
             <ExpressionTree document={expressionDoc} folders={folders} folderActions={renderFolderActions}
               // Without a visualizer there is no appearance menu, which holds the deletion.
-              deleteContentsOnRow={noViz} onEnterFolder={enterFolder} onFolderToRow={folderToRow} renderItem={(itemId) => {
+              deleteContentsOnRow={noViz} onEnterFolder={enterFolder} onFolderToRow={folderToRow}
+              onFolderStep={(path, up) => { focusNeighbourRow({ path }, up) }} renderItem={(itemId) => {
               const index = evaluatedItems.findIndex((candidate) => candidate.item.id === itemId)
               const entry = evaluatedItems[index]
               if (!entry) return null

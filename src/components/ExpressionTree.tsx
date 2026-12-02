@@ -21,6 +21,8 @@ type ExpressionTreeProps = Readonly<{
   onFolderToRow?(path: FolderPath, source: string): void
   /** The actions of a folder before its remove button, such as its eye and its appearance. */
   folderActions?(path: FolderPath, plainName: string): ReactNode
+  /** Up or Down on a folder header: focus the visible row above or below it. */
+  onFolderStep?(path: FolderPath, up: boolean): void
   /**
    * Whether a folder's row holds the trash that deletes it with its contents;
    * otherwise its appearance menu does.
@@ -48,7 +50,7 @@ const indent = (depth: number): CSSProperties | undefined =>
  * flat, so that a row moved between folders keeps its element and its focus;
  * the rows of a collapsed folder are hidden, not removed.
  */
-export function ExpressionTree({ document, folders, renderItem, folderActions, onEnterFolder, onFolderToRow, deleteContentsOnRow = false }: ExpressionTreeProps) {
+export function ExpressionTree({ document, folders, renderItem, folderActions, onFolderStep, onEnterFolder, onFolderToRow, deleteContentsOnRow = false }: ExpressionTreeProps) {
   const target = folders.dropTarget
   const rows = treeRows(document)
   const kindOf = (itemId: string) => document.items.find((item) => item.id === itemId)?.kind === 'annotation' ? 'note' : 'expression'
@@ -100,8 +102,10 @@ export function ExpressionTree({ document, folders, renderItem, folderActions, o
             plainName: folderPlainName(row.name),
           }}
           renaming={folders.renamingKey === key}
+          caretAtEnd={folders.renamingCaretAtEnd}
           onRenamingChange={(renaming) => folders.setRenamingKey(renaming ? key : null)}
           onToggle={() => folders.toggleFolder(row.path)}
+          onStep={onFolderStep && ((up) => onFolderStep(row.path, up))}
           onRename={(name) => folders.renameFolder(row.path, name)}
           onNameEntered={(name) => {
             if (!onEnterFolder) return false

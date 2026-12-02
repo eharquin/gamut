@@ -318,8 +318,12 @@ describe('interface scenarios', () => {
 
   it('opens a row in a folder with Enter after its name, whether the folder is empty, collapsed, or holds rows', async () => {
     open(doc(['A = 1', 'B = 2'], [{ path: ['Full'], collapsed: true }], { 1: ['Full'] }))
-    // A folder with rows, collapsed: it opens, and a new first row takes the focus.
+    // A folder with rows, collapsed: Enter opens it and its name keeps the focus;
+    // a second Enter adds a first row, which takes the focus.
     fireEvent.click(screen.getByRole('button', { name: 'Rename folder Full' }))
+    key(screen.getByRole('textbox', { name: 'Name of folder Full' }), 'Enter')
+    expect(panel()).toEqual(['A = 1', '[Full]', '  B = 2'])
+    expect(screen.getByRole('textbox', { name: 'Name of folder Full' })).toHaveFocus()
     key(screen.getByRole('textbox', { name: 'Name of folder Full' }), 'Enter')
     expect(panel()).toEqual(['A = 1', '[Full]', '  ', '  B = 2'])
     await waitFor(() => expect(editor('')).toHaveFocus())

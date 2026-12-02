@@ -54,6 +54,10 @@ export type ExpressionFolders = Readonly<{
   /** The folder whose name field opens for renaming once it renders, by key. */
   renamingKey: string | null
   setRenamingKey(key: string | null): void
+  /** Whether that field opens with its caret after the name, as Up and Down reach it, rather than the name selected. */
+  renamingCaretAtEnd: boolean
+  /** Opens the name field of a folder with the caret after the name: the arrows reach a folder this way. */
+  editFolderName(key: string): void
   dropTarget: DropTarget | null
   folderRowRefs: RefObject<Map<string, HTMLElement>>
   createFolder(): void
@@ -112,7 +116,10 @@ function rowName(document: ExpressionDocument, itemId: string): string {
 export function useExpressionFolders({
   document, executeCommand, dispatchHistory, rowElements, announce, forgetRows, focusRow,
 }: Options): ExpressionFolders {
-  const [renamingKey, setRenamingKey] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState<Readonly<{ key: string | null; caretAtEnd: boolean }>>({ key: null, caretAtEnd: false })
+  const renamingKey = renaming.key
+  const setRenamingKey = useCallback((key: string | null) => setRenaming({ key, caretAtEnd: false }), [])
+  const editFolderName = useCallback((key: string) => setRenaming({ key, caretAtEnd: true }), [])
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
   const folderRowRefs = useRef(new Map<string, HTMLElement>())
   const drag = useRef<Readonly<{
@@ -192,7 +199,7 @@ export function useExpressionFolders({
     executeCommand({ kind: 'create-folder', path })
     setRenamingKey(folderKey(path))
     announce(`Folder ${path[0]} created at the end of the top level.`)
-  }, [document, executeCommand, announce])
+  }, [document, executeCommand, announce, setRenamingKey])
 
   const convertRowToFolder = useCallback((itemId: string, rawName: string) => {
     const item = document.items.find((candidate) => candidate.id === itemId)
@@ -235,7 +242,7 @@ export function useExpressionFolders({
     dispatchHistory({ type: 'commit-transaction' })
     setRenamingKey(folderKey(path))
     announce(`Row turned into the folder ${folderPlainName(path[0])}.`)
-  }, [document, executeCommand, dispatchHistory, announce])
+  }, [document, executeCommand, dispatchHistory, announce, setRenamingKey])
 
   const renameFolder = useCallback((path: FolderPath, rawName: string): string | null => {
     const name = rawName.trim()
@@ -421,7 +428,7 @@ export function useExpressionFolders({
   }, [folderMoveStep])
 
   return {
-    renamingKey, setRenamingKey, dropTarget, folderRowRefs,
+    renamingKey, setRenamingKey, renamingCaretAtEnd: renaming.caretAtEnd, editFolderName, dropTarget, folderRowRefs,
     createFolder, convertRowToFolder, renameFolder, deleteFolder, deleteFolderWithContents, toggleFolder, moveStep,
     beginRowReorder, reorderRowWithKeyboard, beginFolderReorder, reorderFolderWithKeyboard,
   }
