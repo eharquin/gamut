@@ -300,6 +300,7 @@ export function ExpressionRow({
     sliderInCanvas,
     colorItemId,
     colorError,
+    elementColors,
   } = resolveItemAppearance(
     appearance,
     kind,
@@ -350,8 +351,11 @@ export function ExpressionRow({
   const colorStrip = evaluation?.status === 'valid' && evaluation.valueType === 'colors'
     ? cssColorStrip(evaluation.value.colors)
     : null
+  // A list object colored element by element shows its colors in its
+  // swatch, as a strip across it (#415).
+  const elementStrip = elementColors ? cssColorStrip(elementColors) : null
   const kindLabel = (
-    <span className="object-kind" style={{ color: colorStrip ? undefined : colorValue ?? color }}>
+    <span className="object-kind" style={{ color: colorStrip || elementStrip ? undefined : colorValue ?? color }}>
       {kind}
       {/* The description ("at (1, 2)", "direction (0, 1)") is read out, not shown. */}
       {evaluation?.status === 'valid' && evaluation.valueType === 'single' &&
@@ -384,7 +388,7 @@ export function ExpressionRow({
   const inlineTitle = displayedValue.length <= VALUE_TITLE_INLINE_LIMIT
   const swatchFill = {
     className: `appearance-swatch-fill${colorValue ? ' is-color-value' : ''}${colorStrip ? ' is-color-list' : ''}`,
-    style: colorStrip ? { backgroundImage: colorStrip } : { backgroundColor: colorValue ?? color },
+    style: colorStrip ?? elementStrip ? { backgroundImage: colorStrip ?? elementStrip! } : { backgroundColor: colorValue ?? color },
   }
   const valueOutput = evaluation?.status === 'valid' && (display.valuesVisible ? (
     <output

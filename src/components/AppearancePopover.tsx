@@ -1,5 +1,5 @@
 import type { ColorRowChoice } from '../application/colorRows'
-import { COLOR_FUNCTIONS, colorFromHex, cssColor, inspectColor, sameDisplayedColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
+import { COLOR_FUNCTIONS, colorFromHex, cssColor, cssColorStrip, inspectColor, sameDisplayedColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
@@ -362,8 +362,7 @@ export function AppearancePopover({
               className="appearance-shade appearance-color-row"
               // A list of colors shows them as a strip, one color per element (#415).
               style={row.colors
-                ? { background: `linear-gradient(to right, ${row.colors.map((color, index) =>
-                  `${cssColor(color)} ${(index / row.colors!.length * 100).toFixed(2)}% ${((index + 1) / row.colors!.length * 100).toFixed(2)}%`).join(', ')})` }
+                ? { backgroundImage: cssColorStrip(row.colors) }
                 : { backgroundColor: cssColor(row.color) }}
               title={row.colors
                 ? `${row.name}: ${row.colors.length} ${row.colors.length === 1 ? 'color' : 'colors'}, one per element`

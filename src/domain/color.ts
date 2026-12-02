@@ -162,15 +162,16 @@ export const COLOR_STRIP_BANDS = 64
 
 /**
  * A CSS background image showing a list of colors as a strip of equal
- * swatches, side by side, or `none` for an empty list.
+ * swatches, side by side, or `none` for an empty list. A color may be given
+ * as a CSS color already.
  */
-export function cssColorStrip(colors: readonly OwnedColor[]): string {
+export function cssColorStrip(colors: readonly (OwnedColor | string)[]): string {
   if (colors.length === 0) return 'none'
   const bands = Math.min(colors.length, COLOR_STRIP_BANDS)
   const width = 100 / bands
   const stops = Array.from({ length: bands }, (_, band) => {
     const color = colors[Math.floor(band * colors.length / bands)]
-    return `${cssColor(color)} ${Number((band * width).toFixed(3))}% ${Number(((band + 1) * width).toFixed(3))}%`
+    return `${typeof color === 'string' ? color : cssColor(color)} ${Number((band * width).toFixed(3))}% ${Number(((band + 1) * width).toFixed(3))}%`
   })
   return `linear-gradient(to right, ${stops.join(', ')})`
 }

@@ -108,6 +108,11 @@ describe('a list colored by a list of colors (#415)', () => {
     fireEvent.click(within(menu).getByRole('button', { name: 'Use the color of row K' }))
     expect(drawnColor('P[0]')).toBe('rgb(255, 0, 0)')
     expect(drawnColor('P[1]')).toBe('rgb(0, 0, 255)')
+    // Its swatch shows its colors, as a strip across it.
+    const swatch = row('Expression 2').querySelector<HTMLElement>('.appearance-swatch-fill')!
+    expect(swatch.style.backgroundImage).toContain('linear-gradient')
+    expect(swatch.style.backgroundImage).toBe('linear-gradient(to right, rgb(255, 0, 0) 0% 50%, rgb(0, 0, 255) 50% 100%)')
+    expect(swatch).not.toHaveClass('is-color-list')
   })
 
   it('gives the style back, and says why, for another length', () => {
@@ -118,5 +123,8 @@ describe('a list colored by a list of colors (#415)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'K = rgb([1, 0, 0], 0, 0)' } })
     expect(within(row('Expression 2')).getByText('Its color row has 3 colors for 2 elements: the style is used.')).toBeInTheDocument()
     expect(drawnColor('P[0]')).not.toBe('rgb(255, 0, 0)')
+    // Its swatch shows its style again.
+    const swatch = row('Expression 2').querySelector<HTMLElement>('.appearance-swatch-fill')!
+    expect(swatch.style.backgroundImage).toBe('')
   })
 })
