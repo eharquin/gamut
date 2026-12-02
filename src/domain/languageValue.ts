@@ -14,10 +14,17 @@ export class ElementIdentity {
   readonly index: number | null
   readonly parents: readonly ElementIdentity[]
 
+  #alone: readonly ElementIdentity[] | null = null
+
   constructor(owner: string, index: number | null = null, parents: readonly ElementIdentity[] = NO_PARENTS) {
     this.owner = owner
     this.index = index
     this.parents = parents
+  }
+
+  /** The lineage of a value that is this element: `[this]`, made once. */
+  alone(): readonly ElementIdentity[] {
+    return this.#alone ??= Object.freeze([this])
   }
 }
 
@@ -86,14 +93,61 @@ export function retainOperationSources(
   value: OwnedMultivector,
   sources: readonly ElementIdentity[],
 ): OwnedMultivector {
-  if (sources.length > 0) operationSources.set(value, Object.freeze([...new Set(sources)]))
+  return retainLineage(value, combinedLineage([sources]))
+}
+
+/**
+ * Records a lineage already combined by `combinedLineage` on a single value.
+ * The lineage is kept as given, so it must not be changed afterwards.
+ */
+export function retainLineage(
+  value: OwnedMultivector,
+  lineage: readonly ElementIdentity[],
+): OwnedMultivector {
+  if (lineage.length > 0) operationSources.set(value, lineage)
   return value
+}
+
+const NO_LINEAGE: readonly ElementIdentity[] = Object.freeze([])
+
+/**
+ * The lineages of several operands as one: each identity once, in the order
+ * it first appears (#393). The position a value inherits is that of its
+ * first source, so the order is kept. When one operand alone has a lineage,
+ * or all share the same one, it is reused as it is, with no new array.
+ */
+export function combinedLineage(
+  lineages: readonly (readonly ElementIdentity[])[],
+): readonly ElementIdentity[] {
+  let only: readonly ElementIdentity[] | null = null
+  let distinct = false
+  for (const lineage of lineages) {
+    if (lineage.length === 0 || lineage === only) continue
+    if (only === null) only = lineage
+    else distinct = true
+  }
+  if (only === null) return NO_LINEAGE
+  // A frozen lineage is one this module made (by `alone` or below), with
+  // each identity once; an array from elsewhere is merged, to remove repeats.
+  if (!distinct && Object.isFrozen(only)) return only
+  let total = 0
+  for (const lineage of lineages) total += lineage.length
+  // A short lineage is searched in place; a long one, such as a reduction's
+  // over a whole list, through a set.
+  if (total > 16) return Object.freeze([...new Set(lineages.flat())])
+  const merged: ElementIdentity[] = []
+  for (const lineage of lineages) {
+    for (const identity of lineage) {
+      if (!merged.includes(identity)) merged.push(identity)
+    }
+  }
+  return Object.freeze(merged)
 }
 
 /** The identities a value stands for: its own identity, else its operands'. */
 export function valueLineage(value: OwnedMultivector): readonly ElementIdentity[] {
   const identity = elementIdentity(value)
-  return identity ? [identity] : operationSources.get(value) ?? []
+  return identity ? identity.alone() : operationSources.get(value) ?? NO_LINEAGE
 }
 
 const outerConstructions = new WeakMap<

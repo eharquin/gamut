@@ -11,6 +11,8 @@ import {
   outerConstruction,
   ownedList,
   retainElementIdentity,
+  combinedLineage,
+  retainLineage,
   retainOperationSources,
   retainOuterConstruction,
   TRUE_IDENTITY,
@@ -934,7 +936,7 @@ function withLineage(
   operands: readonly OwnedMultivector[],
 ): OwnedMultivector {
   if (operands.includes(result)) return result
-  return retainOperationSources(result, operands.flatMap(valueLineage))
+  return retainLineage(result, combinedLineage(operands.map(valueLineage)))
 }
 
 function unary(
