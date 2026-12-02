@@ -89,7 +89,10 @@ export function interpretVga2(
   value: OwnedMultivector,
   policy: ClassificationPolicy = STANDARD_VGA2_CLASSIFICATION_POLICY,
 ): StandardVga2Entity {
-  return classifyVga2(value, policy).entity
+  // As in PGA(2): a kept classification is reused, a new one is not kept;
+  // only the values the panel shows need their residue (#393).
+  return (policy === STANDARD_VGA2_CLASSIFICATION_POLICY && standardClassifications.get(value)?.entity) ||
+    computeClassifyVga2(value, policy).entity
 }
 
 /**
@@ -107,8 +110,10 @@ export function vga2Residue(
 
 /**
  * Classifications under the standard policy, by value (#390): owned values are
- * frozen, so the panel's residue reuses what interpretation computed instead
- * of classifying every element a second time.
+ * frozen, so the residue of a value the panel shows is classified once across
+ * renders. Interpretation reads it but does not fill it (#393): keeping a
+ * classification for every element of a long list cost more than classifying
+ * the few shown values a second time.
  */
 const standardClassifications = new WeakMap<OwnedMultivector, Readonly<{ entity: StandardVga2Entity; ignored: readonly boolean[] }>>()
 

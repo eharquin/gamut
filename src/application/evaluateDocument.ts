@@ -11,7 +11,7 @@ import {
 import {
   ElementIdentity,
   elementIdentity,
-  elementPath,
+  elementName,
   inspectLanguageValue,
   outerConstruction,
   ownedList,
@@ -479,6 +479,8 @@ type DocumentMemory = Readonly<{
 }>
 
 const memories = new WeakMap<readonly EvaluatedDocumentItem[], DocumentMemory>()
+
+const NOT_INHERITED = Object.freeze({ position: null, conflict: false })
 
 const isLimit = (state: EvaluationState | null | undefined) =>
   state?.status === 'invalid' && state.diagnostic.code.startsWith('LIMIT_')
@@ -988,17 +990,11 @@ function evaluateWith(
   }
 
   type Point = Readonly<{ x: number; y: number }>
-  const lineage = new Map<ElementIdentity, readonly ElementIdentity[]>()
   const explicitPositions = new Map<ElementIdentity, Point>()
   for (const node of nodes.values()) {
     if (node.property !== 'value') continue
     const valueResult = results.get(node.key)
     if (valueResult?.status !== 'valid') continue
-    if (valueResult.valueType === 'list') {
-      valueResult.value.elements.forEach((element) => {
-        lineage.set(element.id, element.sources ?? [])
-      })
-    }
     const positionResult = results.get(nodeKey(node.item.id, 'position'))
     if (positionResult?.status !== 'valid') continue
     if (valueResult.valueType === 'single') {
@@ -1017,15 +1013,35 @@ function evaluateWith(
     })
   }
 
+  // The sources of every list element, read only when some element has an
+  // explicit position to inherit (#393): a document without positions, such
+  // as a large sampled curve, never builds it.
+  let lineage: Map<ElementIdentity, readonly ElementIdentity[]> | null = null
+  const sourcesOf = (elementId: ElementIdentity): readonly ElementIdentity[] => {
+    if (!lineage) {
+      lineage = new Map()
+      for (const node of nodes.values()) {
+        if (node.property !== 'value') continue
+        const valueResult = results.get(node.key)
+        if (valueResult?.status !== 'valid' || valueResult.valueType !== 'list') continue
+        for (const element of valueResult.value.elements) lineage.set(element.id, element.sources ?? [])
+      }
+    }
+    return lineage.get(elementId) ?? []
+  }
+
   const resolveInheritedPosition = (
     elementId: ElementIdentity,
-    visiting = new Set<ElementIdentity>(),
+    visiting?: Set<ElementIdentity>,
   ): Readonly<{ position: Point | null; conflict: boolean }> => {
+    // Without an explicit position anywhere, nothing is inherited.
+    if (explicitPositions.size === 0) return NOT_INHERITED
     const explicit = explicitPositions.get(elementId)
     if (explicit) return { position: explicit, conflict: false }
+    visiting ??= new Set<ElementIdentity>()
     if (visiting.has(elementId)) return { position: null, conflict: false }
     visiting.add(elementId)
-    const inherited = (lineage.get(elementId) ?? [])
+    const inherited = sourcesOf(elementId)
       .map((source) => resolveInheritedPosition(source, visiting))
       .filter((result) => result.position !== null)
     visiting.delete(elementId)
@@ -1105,7 +1121,7 @@ function evaluateWith(
         const positionState = positionAt(elementIndex, element.id)
         const position = positionState.position ?? { x: 0, y: 0 }
         // `L[i][j]` in a list of lists (#360).
-        const name = `${listName}${elementPath(valueEvaluation.value, elementIndex).map((part) => `[${part}]`).join('')}`
+        const name = elementName(listName, valueEvaluation.value, elementIndex)
         return {
           ...element,
           position: positionState.position,

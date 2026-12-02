@@ -5,7 +5,7 @@ import {
   type OwnedMultivector,
 } from '../domain/multivector'
 import {
-  elementPath,
+  elementName,
   elementIdentity,
   type ElementIdentity,
   type LanguageValue,
@@ -163,7 +163,7 @@ export function presentEvaluation(
       elementId: null,
       elements: Object.freeze(value.elements.map((element, index) => {
         const entity = interpretation.interpret(element.value)
-        const name = `${accessibleName ?? 'List 1'}${elementPath(value, index).map((part) => `[${part}]`).join('')}`
+        const name = elementName(accessibleName ?? 'List 1', value, index)
         return Object.freeze({
           id: element.id,
           value: element.value,

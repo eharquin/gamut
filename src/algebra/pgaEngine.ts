@@ -208,11 +208,15 @@ export function createPga2Engine(): AlgebraEngine {
   const basis = PGA_2D_BASIS
   const one = finiteOwned(unitCoefficients(basis, 0))
   const scalar = (value: number) => finiteOwned([value, 0, 0, 0, 0, 0, 0, 0])
+  // Looked up once: a point list calls the constructor for every element.
+  const E12 = requireBladeIndex(basis, 'e12')
+  const E02 = requireBladeIndex(basis, 'e02')
+  const E01 = requireBladeIndex(basis, 'e01')
   const point = (x: number, y: number, w: number) => {
     const result = new Array(DIMENSION).fill(0)
-    result[requireBladeIndex(basis, 'e12')] = w
-    result[requireBladeIndex(basis, 'e02')] = -x
-    result[requireBladeIndex(basis, 'e01')] = y
+    result[E12] = w
+    result[E02] = -x
+    result[E01] = y
     return finiteOwned(result)
   }
   return {
