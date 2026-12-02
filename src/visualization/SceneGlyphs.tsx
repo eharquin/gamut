@@ -6,12 +6,14 @@ import {
   OrientedAreaGlyph,
   OrientedSegmentGlyph,
   PointListConnectionGlyph,
+  PointListMarkersGlyph,
   PointMarkerGlyph,
   UnboundedLineGlyph,
   type HandleController,
 } from './glyphs'
 import type { PlacedLabel } from './labels'
 import { layoutLineSelection, layoutPointListConnection, layoutPointListFill, lineOrientationTicks } from './layout'
+import { GROUPED_POINT_LIST_MINIMUM } from './pointShapePath'
 import { ownerOf, type SceneLayout } from './sceneLayout'
 import type { Viewport2d } from './viewport'
 
@@ -173,9 +175,25 @@ export function SceneGlyphs({
             strokeWidth={strokeWidth}
           />
         )),
-        ...scene.points.map(({ id, primitive, entity, point, color, markerVisible, opacity, labelOpacity, pointStyle, pointSize }) => {
+        ...scene.points.flatMap((entry, index) => {
+          const { id, primitive, entity, point, color, markerVisible, opacity, labelOpacity, pointStyle, pointSize } = entry
+          // A long list's plain markers are one path, drawn where its first point was.
+          const group = groupOf(scene.points, index)
+          if (group === 'skip') return []
+          if (group) {
+            return [<PointListMarkersGlyph
+              key={`${group.ownerId}:markers`}
+              id={group.ownerId}
+              points={group.points}
+              color={color}
+              scale={scale}
+              pointStyle={pointStyle}
+              pointSize={pointSize}
+              accessibleName={`${listName(primitive.accessibleName)}, ${group.points.length} points`}
+            />]
+          }
           const present = movability.present(id)
-          return <PointMarkerGlyph
+          return [<PointMarkerGlyph
             key={id}
             id={id}
             primitive={primitive}
@@ -191,8 +209,62 @@ export function SceneGlyphs({
             labelOpacity={labelOpacity}
             pointStyle={pointStyle}
             pointSize={pointSize}
-          />
+          />]
         }),
       ])
   }</>
 }
+
+type ScenePoint = SceneLayout['points'][number]
+
+const plainListMarker = (entry: ScenePoint) =>
+  entry.ownerId !== entry.id && entry.markerVisible !== false &&
+  (entry.opacity === null || entry.opacity === undefined || entry.opacity === 1)
+
+const groupCache = new WeakMap<readonly ScenePoint[], ReadonlySet<string>>()
+
+/** The lists whose points are drawn as one path, by owner. */
+function groupedOwners(points: readonly ScenePoint[]): ReadonlySet<string> {
+  const cached = groupCache.get(points)
+  if (cached) return cached
+  const counts = new Map<string, number>()
+  for (const entry of points) {
+    if (plainListMarker(entry)) counts.set(entry.ownerId, (counts.get(entry.ownerId) ?? 0) + 1)
+  }
+  const owners = new Set([...counts].flatMap(([owner, count]) => count >= GROUPED_POINT_LIST_MINIMUM ? [owner] : []))
+  groupCache.set(points, owners)
+  return owners
+}
+
+const groupsCache = new WeakMap<readonly ScenePoint[], ReadonlyMap<number, Readonly<{ ownerId: string; points: readonly Point2d[] }> | 'skip'>>()
+
+/**
+ * For the point at `index`: the group it starts, `'skip'` if an earlier
+ * point already drew its group, or null if it is drawn on its own.
+ */
+function groupOf(points: readonly ScenePoint[], index: number) {
+  let groups = groupsCache.get(points)
+  if (!groups) {
+    const owners = groupedOwners(points)
+    const starts = new Map<string, { ownerId: string; points: Point2d[] }>()
+    const byIndex = new Map<number, Readonly<{ ownerId: string; points: readonly Point2d[] }> | 'skip'>()
+    points.forEach((entry, at) => {
+      if (!plainListMarker(entry) || !owners.has(entry.ownerId)) return
+      const group = starts.get(entry.ownerId)
+      if (group) {
+        group.points.push(entry.point)
+        byIndex.set(at, 'skip')
+      } else {
+        const started = { ownerId: entry.ownerId, points: [entry.point] }
+        starts.set(entry.ownerId, started)
+        byIndex.set(at, started)
+      }
+    })
+    groups = byIndex
+    groupsCache.set(points, groups)
+  }
+  return groups.get(index) ?? null
+}
+
+/** `P` from an element's accessible name `P[3]` or `P[1][2]`. */
+const listName = (elementName: string) => elementName.replace(/(\[\d+\])+$/, '')

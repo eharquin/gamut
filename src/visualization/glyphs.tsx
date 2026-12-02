@@ -7,6 +7,7 @@ import type {
 import type { PointStyle, StrokeStyle } from '../document/expressionDocument'
 import type { PlacedLabel } from './labels'
 import { PointShape } from './PointShape'
+import { pointShapePath, pointShapeStrokeWidth, STROKED_POINT_STYLES } from './pointShapePath'
 import { DEFAULT_POINT_SIZE, DEFAULT_STROKE_WIDTHS, POINT_OUTER_SCALE, segmentSizeFactor, strokePattern } from './stroke'
 import type { Point2d } from '../geometry/interpretation'
 import type { AreaLayout, DirectionLayout, InfinityLayout, LineLayout, SegmentLayout } from './layout'
@@ -439,6 +440,43 @@ export function PointMarkerGlyph({
       pointSize={pointSize}
     />}
     {label && <Marks opacity={labelOpacity}><ObjectLabel label={label} /></Marks>}
+  </g>
+}
+
+export type PointListMarkersGlyphProps = Readonly<{
+  /** The list item, whose elements these points are. */
+  id: string
+  points: readonly Point2d[]
+  color: string
+  scale: number
+  pointStyle?: PointStyle
+  pointSize?: number | null
+  /** The list's name and the number of points, for assistive technology. */
+  accessibleName: string
+}>
+
+/**
+ * The markers of a long list of points that cannot be dragged or labelled
+ * one by one, as a single path of one subpath per point (#394), instead of a
+ * node per point. Each subpath has the geometry of `PointShape`.
+ */
+export function PointListMarkersGlyph({
+  id, points, color, scale, pointStyle = 'dot', pointSize = null, accessibleName,
+}: PointListMarkersGlyphProps) {
+  const radius = pointSize === null ? 4.5 * scale : pointSize * scale
+  const d = points.map(({ x, y }) => pointShapePath(pointStyle, x, y, radius)).join('')
+  const style: CSSProperties = STROKED_POINT_STYLES.has(pointStyle)
+    ? { fill: 'none', stroke: 'currentColor', strokeWidth: pointShapeStrokeWidth(pointStyle, radius), strokeLinecap: 'round' }
+    : {}
+  return <g style={{ color }}>
+    <path
+      className="point-marker point-list-markers"
+      data-list-id={id}
+      d={d}
+      style={style}
+      role="img"
+      aria-label={accessibleName}
+    />
   </g>
 }
 
