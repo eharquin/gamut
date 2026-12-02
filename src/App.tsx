@@ -820,7 +820,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         ? evaluation.valueType === 'list'
           ? 'List'
           : evaluation.valueType === 'color'
-            ? 'Colour'
+            ? 'Color'
             : interpretation.describe(evaluation.entity)
         : 'Object'
       return [item.id, resolveItemAppearance(expressionDoc.appearance[item.id], kind, declaredName(item.source))] as const

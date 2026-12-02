@@ -280,7 +280,9 @@ describe('stroke, width and opacity settings', () => {
     const opacity = within(dialog).getByRole('textbox', { name: 'Opacity' })
     expect(opacity).toHaveAttribute('placeholder', '100')
     expect(opacity.parentElement).toHaveTextContent('%')
-    expect(dialog.querySelector('.appearance-shades')!.nextElementSibling).toContainElement(opacity)
+    // The shades end the palette, which adds no box: Opacity comes right after it.
+    expect(dialog.querySelector('.appearance-palette')!.lastElementChild).toHaveClass('appearance-shades')
+    expect(dialog.querySelector('.appearance-palette')!.nextElementSibling).toContainElement(opacity)
     fireEvent.change(opacity, { target: { value: '40' } })
     expect(onAppearanceChange).toHaveBeenCalledWith({ opacitySource: '40' }, 'opacity')
     cleanup()

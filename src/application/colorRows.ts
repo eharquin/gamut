@@ -39,14 +39,14 @@ const choices = new WeakMap<readonly EvaluatedDocumentItem[], readonly ColorRowC
 
 /**
  * The document's colour rows, in document order, named by their declared
- * name, or `Colour row n` by their rank when unnamed (#416).
+ * name, or `Color row n` by their rank when unnamed (#416).
  */
 export function colorRowChoices(items: readonly EvaluatedDocumentItem[]): readonly ColorRowChoice[] {
   const known = choices.get(items)
   if (known) return known
   const found = items.flatMap((entry, index): ColorRowChoice[] =>
     entry.evaluation?.status === 'valid' && entry.evaluation.valueType === 'color'
-      ? [{ id: entry.item.id, name: declaredName(entry.item.source) ?? `Colour row ${index + 1}`, color: entry.evaluation.value }]
+      ? [{ id: entry.item.id, name: declaredName(entry.item.source) ?? `Color row ${index + 1}`, color: entry.evaluation.value }]
       : [])
   choices.set(items, found)
   return found

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { colorComponents, colorFrom, cssColor, inspectColor, type OwnedColor } from './color'
+import { colorComponents, colorFrom, colorFromHex, cssColor, inspectColor, sameDisplayedColor, type OwnedColor } from './color'
 
 const rgb = (result: ReturnType<typeof colorFrom>): readonly number[] => {
   if (!result.ok) throw new Error(result.message)
@@ -37,13 +37,13 @@ describe('colour values (#381)', () => {
   it('refuses a component outside 0 to 1, naming it, and reminds of 255 for rgb', () => {
     expect(colorFrom('rgb', [255, 0, 0])).toEqual({
       ok: false, component: 0,
-      message: 'Colour components range from 0 to 1, but this one is 255: divide by 255 for a component written from 0 to 255.',
+      message: 'Color components range from 0 to 1, but this one is 255: divide by 255 for a component written from 0 to 255.',
     })
     expect(colorFrom('rgb', [0, -0.1, 0])).toEqual({
-      ok: false, component: 1, message: 'Colour components range from 0 to 1, but this one is -0.1.',
+      ok: false, component: 1, message: 'Color components range from 0 to 1, but this one is -0.1.',
     })
     expect(colorFrom('hsv', [100, 1.5, 1])).toEqual({
-      ok: false, component: 1, message: 'Colour components range from 0 to 1, but this one is 1.5.',
+      ok: false, component: 1, message: 'Color components range from 0 to 1, but this one is 1.5.',
     })
     expect(colorFrom('hsl', [0, 1, 2])).toMatchObject({ ok: false, component: 2 })
     expect(colorFrom('hsv', [Number.NaN, 1, 1])).toEqual({
@@ -84,5 +84,15 @@ describe('the components of a colour in a space (#381)', () => {
 
   it('gives red, green and blue as they are', () => {
     expect(colorComponents(colors[0], 'rgb')).toEqual([1, 0.5, 0])
+  })
+
+  it('reads a palette hexadecimal, and compares colours as they show (#381)', () => {
+    expect(colorFromHex('#ff8000')).toEqual({ kind: 'color', red: 1, green: 128 / 255, blue: 0 })
+    expect(colorFromHex('#F80')).toEqual(colorFromHex('#ff8800'))
+    expect(colorFromHex('ff8000')).toBeNull()
+    expect(colorFromHex('#ff80')).toBeNull()
+    const orange = colorFromHex('#ff8000')!
+    expect(sameDisplayedColor(orange, { kind: 'color', red: 1, green: 0.501, blue: 0.001 })).toBe(true)
+    expect(sameDisplayedColor(orange, { kind: 'color', red: 1, green: 0.6, blue: 0 })).toBe(false)
   })
 })

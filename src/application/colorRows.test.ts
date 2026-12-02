@@ -80,7 +80,7 @@ describe('an object coloured by a colour row (#416)', () => {
 
   it('offers the colour rows of the document, by name or by rank', () => {
     expect(colorRowChoices(evaluateDocument(document(), context)).map(({ id, name }) => [id, name]))
-      .toEqual([['c', 'C'], ['u', 'Colour row 3']])
+      .toEqual([['c', 'C'], ['u', 'Color row 3']])
   })
 
   it('takes the colour row of a folder whose Color section overwrites its rows', () => {

@@ -14,7 +14,7 @@ function open() {
       { id: 'e', source: 'E = e1 + e2' },
     ],
     {},
-    { id: 'colour-row-appearance', title: 'Colour row appearance' },
+    { id: 'colour-row-appearance', title: 'Color row appearance' },
   )
   window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
   vi.stubEnv('MODE', 'development')

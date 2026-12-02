@@ -48,8 +48,8 @@ export function colorFrom(name: ColorFunctionName, components: readonly number[]
         ok: false,
         component: index,
         message: value > 1 && name === 'rgb'
-          ? `Colour components range from 0 to 1, but this one is ${value}: divide by 255 for a component written from 0 to 255.`
-          : `Colour components range from 0 to 1, but this one is ${value}.`,
+          ? `Color components range from 0 to 1, but this one is ${value}: divide by 255 for a component written from 0 to 255.`
+          : `Color components range from 0 to 1, but this one is ${value}.`,
       }
     }
   }
@@ -93,6 +93,21 @@ function withChroma(sector: number, chroma: number, offset: number): readonly [n
 /** A colour as the language writes it: `rgb(1, 0.5, 0)`, each component formatted by `format`. */
 export function inspectColor(color: OwnedColor, format: (value: number) => string = String): string {
   return `rgb(${format(color.red)}, ${format(color.green)}, ${format(color.blue)})`
+}
+
+/** The colour of a CSS hexadecimal `#rrggbb` or `#rgb`, such as a palette swatch, or null. */
+export function colorFromHex(hex: string): OwnedColor | null {
+  const digits = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1]
+  if (!digits) return null
+  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits
+  const byte = (index: number) => parseInt(full.slice(index, index + 2), 16) / 255
+  return ownedColor(byte(0), byte(2), byte(4))
+}
+
+/** Whether two colours show the same, on the 0–255 scale of CSS. */
+export function sameDisplayedColor(a: OwnedColor, b: OwnedColor): boolean {
+  const byte = (component: number) => Math.round(component * 255)
+  return byte(a.red) === byte(b.red) && byte(a.green) === byte(b.green) && byte(a.blue) === byte(b.blue)
 }
 
 /** A colour for CSS, on the 0–255 scale. */

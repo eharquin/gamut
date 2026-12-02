@@ -14,6 +14,15 @@ describe('rewriting a colour row in another space (#381)', () => {
     expect(written.rewrite('rgb', orange, 4)).toBe('C = rgb(1, 0.5, 0)')
   })
 
+  it('reads the numbers as written, and writes others in the same space for the picker', () => {
+    const written = colorRowSource('C = hsv(-1, 0, 0.25)')
+    if (written.kind !== 'numbers') throw new Error('expected numbers')
+    // The hue of a grey is kept as written, not read back from the colour.
+    expect(written.components).toEqual([-1, 0, 0.25])
+    expect(written.write([-1, 0.123456, 1], 4)).toBe('C = hsv(-1, 0.1235, 1)')
+    expect(written.write([6.283185, 1, -0], 2)).toBe('C = hsv(6.28, 1, 0)')
+  })
+
   it('keeps the colour, to the display rounding', () => {
     const written = colorRowSource('hsl(-1, 0.3, 0.7)')
     if (written.kind !== 'numbers') throw new Error('expected numbers')
@@ -27,8 +36,19 @@ describe('rewriting a colour row in another space (#381)', () => {
     expect(components[2]).toBeCloseTo(color.color.blue, 4)
   })
 
-  it('refuses to convert components that are expressions, and anything that is not a colour call', () => {
-    expect(colorRowSource('C = rgb(t, 1, 0.4)')).toEqual({ kind: 'expressions', space: 'rgb' })
+  it('renames the function of components that are expressions, keeping them as written', () => {
+    const written = colorRowSource('C = rgb(1, t, 1 - t)')
+    if (written.kind !== 'expressions') throw new Error('expected expressions')
+    expect(written.space).toBe('rgb')
+    expect(written.rename('hsv')).toBe('C = hsv(1, t, 1 - t)')
+    expect(written.rename('hsl')).toBe('C = hsl(1, t, 1 - t)')
+    expect(colorRowSource('  hsl( a , 0.5,b)').kind).toBe('expressions')
+    const spaced = colorRowSource('  hsl( a , 0.5,b)')
+    if (spaced.kind !== 'expressions') throw new Error('expected expressions')
+    expect(spaced.rename('rgb')).toBe('  rgb( a , 0.5,b)')
+  })
+
+  it('rewrites nothing that is not a colour call', () => {
     expect(colorRowSource('D = C')).toEqual({ kind: 'other' })
     expect(colorRowSource('f(x) = rgb(x, 0, 0)')).toEqual({ kind: 'other' })
     expect(colorRowSource('rgb(1, 0')).toEqual({ kind: 'other' })

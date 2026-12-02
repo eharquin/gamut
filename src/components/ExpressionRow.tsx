@@ -93,9 +93,16 @@ const COMPONENT_NAMES: Readonly<Record<ColorFunctionName, readonly [string, stri
 /**
  * What the appearance menu of a colour row shows (#381): its colour, its
  * components in the space it is written in, read only, and that space, which
- * the menu may rewrite only when the components are numbers.
+ * the menu may rewrite. Numbers are converted, keeping the colour; expressions
+ * are kept and only the function is renamed, so that they stay live.
  */
-function colorValueMenu(source: string, value: OwnedColor, decimalPlaces: number, writeSource: (source: string) => void) {
+function colorValueMenu(
+  source: string,
+  value: OwnedColor,
+  decimalPlaces: number,
+  /** `coalesce` merges the writes of one picker gesture into one undo entry. */
+  writeSource: (source: string, coalesce?: boolean) => void,
+) {
   const written = colorRowSource(source)
   const space = written.kind === 'other' ? 'rgb' : written.space
   const components = colorComponents(value, space)
@@ -105,13 +112,30 @@ function colorValueMenu(source: string, value: OwnedColor, decimalPlaces: number
     components: COMPONENT_NAMES[space].map((name, index) => ({
       name, text: formatDisplayNumber(components[index], decimalPlaces),
     })),
-    fixedBecause: written.kind === 'numbers'
-      ? null
-      : written.kind === 'expressions'
-        ? 'Its components are expressions, which converting would turn into numbers: change its space in the expression.'
-        : 'It names another colour row: change the space of that row.',
+    fixedBecause: written.kind === 'other' ? 'It names another colour row: change the space of that row.' : null,
+    spaceTitle: (target: ColorFunctionName) => written.kind === 'expressions'
+      ? `Keep the components and read them as ${target}(…)`
+      : `Write the colour as ${target}(…)`,
     onSpaceChange: (target: ColorFunctionName) => {
       if (written.kind === 'numbers') writeSource(written.rewrite(target, value, decimalPlaces))
+      else if (written.kind === 'expressions') writeSource(written.rename(target))
+    },
+    value,
+    // The palette and the picker write numbers in the same space; they would
+    // erase expressions, and an alias has none.
+    setColor: (color: OwnedColor) => {
+      if (written.kind === 'numbers') writeSource(written.rewrite(space, color, decimalPlaces))
+    },
+    picker: {
+      components: written.kind === 'numbers' ? written.components : components,
+      names: COMPONENT_NAMES[space],
+      disabledBecause: written.kind === 'numbers' ? null
+        : written.kind === 'expressions'
+          ? 'Its components are expressions: edit them in the expression.'
+          : 'It names another colour row: pick the colour of that row.',
+      onChange: (next: readonly [number, number, number]) => {
+        if (written.kind === 'numbers') writeSource(written.write(next, decimalPlaces), true)
+      },
     },
   }
 }
@@ -256,7 +280,7 @@ export function ExpressionRow({
         ? `List (${evaluation.value.groups.length} ${evaluation.value.groups.length === 1 ? 'list' : 'lists'}, ${evaluation.value.elements.length} ${evaluation.value.elements.length === 1 ? 'element' : 'elements'})`
         : `List (${evaluation.value.elements.length})`
       : evaluation.valueType === 'color'
-        ? 'Colour'
+        ? 'Color'
         : interpretation.describe(evaluation.entity)
     : 'Object'
   const drawable = evaluation?.status === 'valid' &&
@@ -314,8 +338,13 @@ export function ExpressionRow({
 
   // A slider row shows its kind and value first, then the slider under them.
   const sliderShown = Boolean(scalar && effectiveControl?.mode === 'slider' && controlEvaluation)
+  // A colour row's swatch and kind are its colour; its swatch is a rounded
+  // square instead of the round swatch of its style (#381).
+  const colorValue = evaluation?.status === 'valid' && evaluation.valueType === 'color'
+    ? cssColor(evaluation.value)
+    : null
   const kindLabel = (
-    <span className="object-kind" style={{ color }}>
+    <span className="object-kind" style={{ color: colorValue ?? color }}>
       {kind}
       {/* The description ("at (1, 2)", "direction (0, 1)") is read out, not shown. */}
       {evaluation?.status === 'valid' && evaluation.valueType === 'single' &&
@@ -346,11 +375,6 @@ export function ExpressionRow({
   // one, such as a list of hundreds of points, gets its title on hover only,
   // not on every frame of a drag (#390).
   const inlineTitle = displayedValue.length <= VALUE_TITLE_INLINE_LIMIT
-  // A colour row's swatch is its colour, in a rounded square instead of the
-  // round swatch of its style (#381).
-  const colorValue = evaluation?.status === 'valid' && evaluation.valueType === 'color'
-    ? cssColor(evaluation.value)
-    : null
   const swatchFill = {
     className: `appearance-swatch-fill${colorValue ? ' is-color-value' : ''}`,
     style: { backgroundColor: colorValue ?? color },
@@ -906,9 +930,9 @@ export function ExpressionRow({
           reducedMotion={reducedMotion}
           anchorRef={appearanceAnchorRef}
           colorValue={evaluation.valueType === 'color'
-            ? colorValueMenu(item.source, evaluation.value, display.decimalPlaces, (source) => executeCommand({
+            ? colorValueMenu(item.source, evaluation.value, display.decimalPlaces, (source, coalesce) => executeCommand({
               kind: 'update-source', itemId: item.id, source,
-            }))
+            }, coalesce ? `color-picker:${item.id}` : undefined))
             : undefined}
           color={color}
           // A row does not take its own colour (#416).

@@ -69,7 +69,7 @@ describe('colour rows (#381)', () => {
     ])
     expect(results[0]).toMatchObject({ status: 'invalid', diagnostic: {
       code: 'LANG_COLOR_COMPONENT', span: { start: 4, end: 7 },
-      message: 'Colour components range from 0 to 1, but this one is 255: divide by 255 for a component written from 0 to 255.',
+      message: 'Color components range from 0 to 1, but this one is 255: divide by 255 for a component written from 0 to 255.',
     } })
     expect(results[1]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_COMPONENT', span: { start: 10, end: 14 } } })
     expect(results[2]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_COMPONENT', message: 'A component of “rgb” must be a number.' } })
