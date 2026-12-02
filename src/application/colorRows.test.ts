@@ -167,3 +167,24 @@ describe('copying a folder with color rows (#416)', () => {
     expect(pasted.document.folders?.find((folder) => folder.path[0] === pasted.path[0])?.appearance?.colorItemId).toBe('n1')
   })
 })
+
+describe('a row of colors as a color row (#415)', () => {
+  const rows = () => evaluateDocument(expressionDocument([
+    { id: 'c', source: 'C = rgb(1, 0, 0)' },
+    { id: 'k', source: 'K = rgb([1, 0], 0, [0, 1])' },
+    { id: 'z', source: 'Z = rgb([], [], [])' },
+  ]), context)
+
+  it('gives its colors to the lookup', () => {
+    expect(colorRowLookup(rows())('k')).toEqual({ colors: [
+      { kind: 'color', red: 1, green: 0, blue: 0 },
+      { kind: 'color', red: 0, green: 0, blue: 1 },
+    ] })
+  })
+
+  it('is offered with its colors, unless it has none', () => {
+    const offered = colorRowChoices(rows())
+    expect(offered.map(({ id, colors }) => [id, colors?.length ?? null])).toEqual([['c', null], ['k', 2]])
+    expect(offered[1].color).toEqual({ kind: 'color', red: 1, green: 0, blue: 0 })
+  })
+})

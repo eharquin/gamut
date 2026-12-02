@@ -1112,6 +1112,13 @@ body.reordering-items .reorder-handle {
   border-radius: 5px;
 }
 
+/* A row of colors shows them side by side, as a strip of swatches (#415). */
+.appearance-swatch-fill.is-color-list {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background-color: var(--surface, transparent);
+}
+
 .appearance-swatch:hover .appearance-swatch-fill {
   transform: scale(1.12);
 }
@@ -2480,6 +2487,39 @@ span.object-kind {
   flex: none;
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+.appearance-color-list-strip {
+  display: block;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.appearance-color-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 180px;
+  overflow-y: auto;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+}
+
+.appearance-color-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.appearance-color-list-swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
 }
 
 .appearance-color-components {

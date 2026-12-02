@@ -17,7 +17,7 @@ import type {
 import type { AnyInterpretation } from '../geometry/interpretation'
 import { colorRowChoices, colorRowLookup } from '../application/colorRows'
 import { colorRowSource } from '../application/colorSpace'
-import { colorComponents, cssColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
+import { colorComponents, cssColor, cssColorStrip, inspectColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
 import { declaredName } from '../language/declaredName'
 import { directScalarEdit } from '../language/directScalarEdit'
 import {
@@ -281,7 +281,9 @@ export function ExpressionRow({
         : `List (${evaluation.value.elements.length})`
       : evaluation.valueType === 'color'
         ? 'Color'
-        : interpretation.describe(evaluation.entity)
+        : evaluation.valueType === 'colors'
+          ? `Colors (${evaluation.value.colors.length})`
+          : interpretation.describe(evaluation.entity)
     : 'Object'
   const drawable = evaluation?.status === 'valid' &&
     (evaluation.valueType === 'list'
@@ -298,11 +300,13 @@ export function ExpressionRow({
     sliderInCanvas,
     colorItemId,
     colorError,
+    elementColors,
   } = resolveItemAppearance(
     appearance,
     kind,
     declaredName(item.source),
     colorRowLookup(evaluatedItems),
+    evaluation?.status === 'valid' && evaluation.valueType === 'list' ? evaluation.value.elements.length : undefined,
   )
   // A label with `${…}` insertions is named by the text it shows.
   const labelText = appearanceSources.label
@@ -343,8 +347,15 @@ export function ExpressionRow({
   const colorValue = evaluation?.status === 'valid' && evaluation.valueType === 'color'
     ? cssColor(evaluation.value)
     : null
+  // A list of colors shows them as a strip of swatches (#415).
+  const colorStrip = evaluation?.status === 'valid' && evaluation.valueType === 'colors'
+    ? cssColorStrip(evaluation.value.colors)
+    : null
+  // A list object colored element by element shows its colors in its
+  // swatch, as a strip across it (#415).
+  const elementStrip = elementColors ? cssColorStrip(elementColors) : null
   const kindLabel = (
-    <span className="object-kind" style={{ color: colorValue ?? color }}>
+    <span className="object-kind" style={{ color: colorStrip || elementStrip ? undefined : colorValue ?? color }}>
       {kind}
       {/* The description ("at (1, 2)", "direction (0, 1)") is read out, not shown. */}
       {evaluation?.status === 'valid' && evaluation.valueType === 'single' &&
@@ -376,8 +387,8 @@ export function ExpressionRow({
   // not on every frame of a drag (#390).
   const inlineTitle = displayedValue.length <= VALUE_TITLE_INLINE_LIMIT
   const swatchFill = {
-    className: `appearance-swatch-fill${colorValue ? ' is-color-value' : ''}`,
-    style: { backgroundColor: colorValue ?? color },
+    className: `appearance-swatch-fill${colorValue ? ' is-color-value' : ''}${colorStrip ? ' is-color-list' : ''}`,
+    style: colorStrip ?? elementStrip ? { backgroundImage: colorStrip ?? elementStrip! } : { backgroundColor: colorValue ?? color },
   }
   const valueOutput = evaluation?.status === 'valid' && (display.valuesVisible ? (
     <output
@@ -934,9 +945,20 @@ export function ExpressionRow({
               kind: 'update-source', itemId: item.id, source,
             }, coalesce ? `color-picker:${item.id}` : undefined))
             : undefined}
+          colorList={evaluation.valueType === 'colors'
+            ? {
+                strip: cssColorStrip(evaluation.value.colors),
+                colors: evaluation.value.colors.map((entry) => ({
+                  color: cssColor(entry),
+                  text: inspectColor(entry, (component) => formatDisplayNumber(component, display.decimalPlaces)),
+                })),
+              }
+            : undefined}
           color={color}
           // A row does not take its own color (#416).
-          colorRows={colorRowChoices(evaluatedItems).filter((row) => row.id !== item.id)}
+          // Only a list object takes a list of colors, one per element (#415).
+          colorRows={colorRowChoices(evaluatedItems).filter((row) => row.id !== item.id &&
+            (!row.colors || (evaluation?.status === 'valid' && evaluation.valueType === 'list')))}
           colorItemId={colorItemId}
           colorError={colorError}
           onColorRowChange={(nextColorItemId) => executeCommand({

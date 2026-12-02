@@ -1,5 +1,5 @@
 import type { ColorRowChoice } from '../application/colorRows'
-import { COLOR_FUNCTIONS, colorFromHex, cssColor, inspectColor, sameDisplayedColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
+import { COLOR_FUNCTIONS, colorFromHex, cssColor, cssColorStrip, inspectColor, sameDisplayedColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
@@ -124,6 +124,14 @@ type AppearancePopoverProps = Readonly<{
       onChange(components: readonly [number, number, number]): void
     }>
   }>
+  /**
+   * The menu of a row holding a list of colors (#415): the colors, read
+   * only, as a strip and one by one.
+   */
+  colorList?: Readonly<{
+    strip: string
+    colors: readonly Readonly<{ color: string; text: string }>[]
+  }>
   onStyleChange(style: string): void
   onVisibleChange(visible: boolean): void
   onLabelVisibleChange(visible: boolean): void
@@ -146,12 +154,16 @@ const FOLDER_SECTION_TITLES: Readonly<Record<string, string>> = {
 }
 
 /** The kinds whose style a folder menu shows, in this order. */
+
+/** How many colors of a list its menu writes out (#415). */
+const COLOR_LIST_SHOWN = 12
 export const FOLDER_STYLE_KINDS = ['Point', 'Ideal point', 'Vector', 'Line', 'Bivector'] as const
 
 export function AppearancePopover({
   kind,
   styleId,
   colorValue,
+  colorList,
   color,
   colorRows,
   colorItemId = null,
@@ -348,8 +360,13 @@ export function AppearancePopover({
               key={row.id}
               type="button"
               className="appearance-shade appearance-color-row"
-              style={{ backgroundColor: cssColor(row.color) }}
-              title={`${row.name}: ${inspectColor(row.color)}`}
+              // A list of colors shows them as a strip, one color per element (#415).
+              style={row.colors
+                ? { backgroundImage: cssColorStrip(row.colors) }
+                : { backgroundColor: cssColor(row.color) }}
+              title={row.colors
+                ? `${row.name}: ${row.colors.length} ${row.colors.length === 1 ? 'color' : 'colors'}, one per element`
+                : `${row.name}: ${inspectColor(row.color)}`}
               aria-label={`Use the color of row ${row.name}`}
               aria-pressed={choice.rowPressed(row)}
               onClick={() => choice.pickRow?.(row)}
@@ -564,7 +581,22 @@ export function AppearancePopover({
           </label>
         </div>
       )}
-      {colorValue ? section('Color', (
+      {colorList ? section('Colors', (
+        <div className="appearance-color-value">
+          <span className="appearance-color-list-strip" style={{ background: colorList.strip }} aria-hidden="true" />
+          <ol className="appearance-color-list" start={0}>
+            {colorList.colors.slice(0, COLOR_LIST_SHOWN).map(({ color, text }, index) => (
+              <li key={index}>
+                <span className="appearance-color-list-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
+                <span>{text}</span>
+              </li>
+            ))}
+          </ol>
+          {colorList.colors.length > COLOR_LIST_SHOWN && (
+            <p className="appearance-color-note">and {colorList.colors.length - COLOR_LIST_SHOWN} more.</p>
+          )}
+        </div>
+      )) : colorValue ? section('Color', (
         <div className="appearance-color-value">
           {palette({
             ramp: heldEntry?.ramp ?? colorRamp,

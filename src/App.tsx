@@ -819,7 +819,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       const kind = evaluation?.status === 'valid'
         ? evaluation.valueType === 'list'
           ? 'List'
-          : evaluation.valueType === 'color'
+          : evaluation.valueType === 'color' || evaluation.valueType === 'colors'
             ? 'Color'
             : interpretation.describe(evaluation.entity)
         : 'Object'

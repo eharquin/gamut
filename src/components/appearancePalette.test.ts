@@ -112,3 +112,30 @@ describe('list primitive styles', () => {
     expect(resolved.pointMarkersVisible).toBe(true)
   })
 })
+
+describe('pairing a list of colors with an object (#415)', () => {
+  const colors = (n: number) => Array.from({ length: n }, (_, index) => ({ kind: 'color' as const, red: index / 10, green: 0, blue: 0 }))
+  const resolve = (n: number, elementCount?: number) =>
+    resolveItemAppearance({ colorItemId: 'k' }, 'Point', 'P', () => ({ colors: colors(n) }), elementCount)
+
+  it('colors a list element by element when the lengths match', () => {
+    const resolved = resolve(3, 3)
+    expect(resolved.elementColors).toEqual(['rgb(0 0 0)', 'rgb(26 0 0)', 'rgb(51 0 0)'])
+    expect(resolved.colorError).toBeNull()
+  })
+
+  it('colors the whole object with one color, list or not', () => {
+    expect(resolve(1, 5)).toMatchObject({ color: 'rgb(0 0 0)', elementColors: null, colorError: null })
+    expect(resolve(1)).toMatchObject({ color: 'rgb(0 0 0)', elementColors: null, colorError: null })
+  })
+
+  it('gives the style back for another length, naming both', () => {
+    const style = resolveItemAppearance(undefined, 'Point', 'P').color
+    expect(resolve(3, 4)).toMatchObject({
+      color: style, elementColors: null,
+      colorError: 'Its color row has 3 colors for 4 elements: the style is used.',
+    })
+    expect(resolve(2).colorError).toBe('Its color row has 2 colors for one object: the style is used.')
+    expect(resolve(0, 1).colorError).toBe('Its color row has 0 colors for 1 element: the style is used.')
+  })
+})

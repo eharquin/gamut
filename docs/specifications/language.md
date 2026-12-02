@@ -87,6 +87,19 @@ position. It is written `rgb(r, g, b)` on the 0–1 scale, with the display's
 decimal places, in the expression panel next to its swatch and in a label
 `${C}`. It has no alpha: an object's opacity belongs to its appearance.
 
+A **list of colors** (#415) is a row's value too, and draws nothing. A row
+builds one by listing colors, as in `colors = [C0, C1, rgb(0, 0, 1)]`, each
+element a color row named alone or a color call that gives one color; an
+element that is not a color is a `LANG_COLOR_LIST` diagnostic, and one that
+is a list of colors a `LANG_NESTED_LIST` diagnostic. A color call whose
+components are lists of numbers gives a list of colors, broadcast like any
+function (section 10). A row may index a list of colors, as in `colors[1]`
+for one color or `colors[[1, 0]]` for a list, from 0 like any list, and
+name one alone, as in `D = colors`. Any other use is a `LANG_COLOR_VALUE`
+diagnostic, as for one color. It is written `[rgb(…), …]` and shown as a
+strip of swatches. An object takes it as its color row (document format,
+section 2.2): a list object takes one color per element.
+
 Operations such as list indexing, range generation, slider configuration, and
 animation that require a real or integer number accept only a pure grade-zero
 multivector and extract its scalar coefficient at that boundary.
@@ -517,8 +530,14 @@ diagnostic.
 
 The color functions `rgb(r, g, b)`, `hsv(h, s, v)` and
 `hsl(h, s, l)` (#381) are reserved in every algebra too, and take three
-arguments. Each argument shall be one number: a multivector that is not a
-pure scalar, or a list, is a `LANG_COLOR_COMPONENT` diagnostic. Red, green,
+arguments. Each argument shall be a number or a list of numbers: a
+multivector that is not a pure scalar is a `LANG_COLOR_COMPONENT`
+diagnostic. A list of lists, as `map` makes, counts all its elements in
+order, as a list of colors pairs with the elements of a list of lists. Lists broadcast (#415): lists of one
+length pair up, a number or a list of one applies to every element, other
+lengths are a `LANG_LIST_LENGTH` diagnostic naming them, and the call gives
+a list of colors, as in `rgb(0, N, 0.4)`. A component out of range in a list
+is reported with the index of its element. Red, green,
 blue, saturation, value and lightness range from 0 to 1; a component outside
 that range, or a non-finite one, is a `LANG_COLOR_COMPONENT` diagnostic on
 that argument, which for `rgb` reminds that components above 1 may have

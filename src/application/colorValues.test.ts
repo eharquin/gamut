@@ -59,7 +59,7 @@ describe('color rows (#381)', () => {
     expect(results[5]).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_COLOR_VALUE' } })
   })
 
-  it('names the component at fault: out of range, not a number, or a list', () => {
+  it('names the component at fault: out of range or not a number', () => {
     const results = evaluate([
       'rgb(255, 0, 0)',
       'hsv(0, 1, -0.5)',
@@ -73,9 +73,8 @@ describe('color rows (#381)', () => {
     } })
     expect(results[1]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_COMPONENT', span: { start: 10, end: 14 } } })
     expect(results[2]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_COMPONENT', message: 'A component of “rgb” must be a number.' } })
-    expect(results[3]).toMatchObject({ diagnostic: {
-      code: 'LANG_COLOR_COMPONENT', message: 'A component of “rgb” is a list; a color takes one number for each component.',
-    } })
+    // A list of numbers broadcasts into a list of colors (#415).
+    expect(results[3]).toMatchObject({ status: 'valid', valueType: 'colors' })
     // The division by zero fails first, with its own diagnostic.
     expect(results[4]).toMatchObject({ status: 'invalid', diagnostic: { code: 'ALG_SINGULAR' } })
   })
@@ -130,5 +129,76 @@ describe('color rows (#381)', () => {
       .get('v')?.label
     expect(label?.text).toBe('color rgb(1, 0.5, 0), twice ?')
     expect(label?.error).toContain('is a color')
+  })
+})
+
+describe('lists of colors (#415)', () => {
+  const red = { kind: 'color', red: 1, green: 0, blue: 0 }
+  const green = { kind: 'color', red: 0, green: 1, blue: 0 }
+
+  it('lists color rows and color calls, as in colors = [C0, C1, C2]', () => {
+    const [, , colors] = evaluate(['C0 = rgb(1, 0, 0)', 'C1 = hsv(tau / 3, 1, 1)', 'colors = [C0, C1, rgb(0, 0, 1)]'])
+    expect(colors).toMatchObject({
+      status: 'valid', valueType: 'colors', primitive: null,
+      value: { kind: 'colors', colors: [red, { green: 1 }, { blue: 1 }] },
+      inspection: expect.stringMatching(/^\[rgb\(1, 0, 0\), rgb\(.+\), rgb\(0, 0, 1\)\]$/),
+    })
+  })
+
+  it('broadcasts a color function over lists of numbers, a number applying to every element', () => {
+    const [, colors] = evaluate(['N = [0, 0.5, 1]', 'rgb(0, N, 0.4)'])
+    expect(colors).toMatchObject({ valueType: 'colors', value: { colors: [{ green: 0 }, { green: 0.5 }, { green: 1, blue: 0.4 }] } })
+    const [single] = evaluate(['rgb([1], 0, 0)'])
+    expect(single).toMatchObject({ valueType: 'colors', value: { colors: [red] } })
+  })
+
+  it('counts all the elements of a list of lists from map, in order', () => {
+    const [, , colors] = evaluate(['f(a) = a + [0, 0.25]', 'L = map(f, [0, 0.5])', 'rgb(L, 0, 0)'])
+    expect(colors).toMatchObject({ valueType: 'colors', value: { colors: [{ red: 0 }, { red: 0.25 }, { red: 0.5 }, { red: 0.75 }] } })
+  })
+
+  it('refuses lists of other lengths, and names the element out of range', () => {
+    const [lengths, range] = evaluate(['rgb([0, 1], [0, 0.5, 1], 0)', 'rgb([0, 2], 0, 0)'])
+    expect(lengths).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_LIST_LENGTH', message: 'List lengths 2 and 3 are incompatible.' } })
+    expect(range).toMatchObject({ status: 'invalid', diagnostic: {
+      code: 'LANG_COLOR_COMPONENT', span: { start: 4, end: 10 },
+      message: expect.stringMatching(/^List element 1: Color components range from 0 to 1, but this one is 2/),
+    } })
+  })
+
+  it('takes one color, or several, by index from 0', () => {
+    const [, one, two, out, alias] = evaluate([
+      'colors = [rgb(1, 0, 0), rgb(0, 1, 0)]', 'colors[1]', 'colors[[1, 0]]', 'colors[2]', 'D = colors',
+    ])
+    expect(one).toMatchObject({ status: 'valid', valueType: 'color', value: green })
+    expect(two).toMatchObject({ valueType: 'colors', value: { colors: [green, red] } })
+    expect(out).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_INDEX_RANGE' } })
+    expect(alias).toMatchObject({ valueType: 'colors', value: { colors: [red, green] } })
+  })
+
+  it('holds colors only, one by element, and is used nowhere else', () => {
+    const results = evaluate([
+      'C = rgb(1, 0, 0)',
+      'L = [C, rgb([0, 1], 0, 0)]',
+      '[C, e1]',
+      'M = [C, C]',
+      '[M, C]',
+      'M + 1',
+      'C[0]',
+      '2 * M[0]',
+    ])
+    expect(results[1]).toMatchObject({ diagnostic: { code: 'LANG_NESTED_LIST', message: 'List element 1 is a list of colors; nested lists are not supported.' } })
+    expect(results[2]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_LIST', span: { start: 4, end: 6 } } })
+    expect(results[3]).toMatchObject({ valueType: 'colors' })
+    expect(results[4]).toMatchObject({ diagnostic: { code: 'LANG_NESTED_LIST' } })
+    expect(results[5]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_VALUE' } })
+    expect(results[6]).toMatchObject({ diagnostic: { code: 'LANG_INDEX_TYPE' } })
+    expect(results[7]).toMatchObject({ diagnostic: { code: 'LANG_COLOR_VALUE' } })
+  })
+
+  it('is written as a list of rgb(…) with the display decimals', () => {
+    const [colors] = evaluate(['[rgb(1, 1 / 3, 0), rgb(0, 0, 1)]'])
+    if (colors?.status !== 'valid') throw new Error('expected colors')
+    expect(formatDisplayValue(colors.value, 2)).toBe('[rgb(1, 0.33, 0), rgb(0, 0, 1)]')
   })
 })

@@ -383,3 +383,69 @@ describe('lists of lists made by map (#360)', () => {
     expect(circles.connections.every((connection) => connection.segments.length === 73)).toBe(true)
   })
 })
+
+describe('a list colored element by element (#415)', () => {
+  const red = 'rgb(255 0 0)', green = 'rgb(0 255 0)', blue = 'rgb(0 0 255)'
+  const points = ['p', 'P = point([0, 1, 2, 3], [0, 0, 0, 0])'] as const
+  const fourColors = ['k', 'K = rgb([1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 1])'] as const
+
+  it('colors each element, each link with the color of its first element, one path per run', () => {
+    const { rendered: elements, connections } = rendered(
+      [fourColors, points],
+      { p: { colorItemId: 'k', primitiveStyles: { points: { connection: 'open-polyline' } } } },
+    )
+    expect(elements.map((element) => element.color)).toEqual([red, green, blue, blue])
+    // Links 0 → 1, 1 → 2 and 2 → 3: the last two are blue, one path.
+    expect(connections.map(({ id, color, segments }) => [id, color, segments.length])).toEqual([
+      ['p:run-0', red, 1], ['p:run-1', green, 1], ['p:run-2', blue, 1],
+    ])
+    const closed = rendered(
+      [fourColors, points],
+      { p: { colorItemId: 'k', primitiveStyles: { points: { connection: 'closed-loop' } } } },
+    ).connections
+    // The closing link starts from the last element, blue, and joins its run.
+    expect(closed.map(({ id, color, segments }) => [id, color, segments.length])).toEqual([
+      ['p:run-0', red, 1], ['p:run-1', green, 1], ['p:run-2', blue, 2],
+    ])
+  })
+
+  it('keeps the style for the fill', () => {
+    const { connections } = rendered(
+      [fourColors, ['p', 'P = point([0, 1, 1, 0], [0, 0, 1, 1])']],
+      { p: { colorItemId: 'k', style: 'yellow-4', primitiveStyles: { points: { connection: 'closed-loop', fill: true } } } },
+    )
+    const fill = connections.find((connection) => connection.id === 'p:fill')!
+    expect(fill.fill).toHaveLength(4)
+    expect(fill.segments).toEqual([])
+    expect(fill.color).not.toBe(red)
+    expect(connections.filter((connection) => connection.fill === null)).toHaveLength(3)
+  })
+
+  it('colors every element with a list of one color', () => {
+    const { rendered: elements, connections } = rendered(
+      [['k', 'K = [rgb(1, 0, 0)]'], points],
+      { p: { colorItemId: 'k', primitiveStyles: { points: { connection: 'open-polyline' } } } },
+    )
+    expect(new Set(elements.map((element) => element.color))).toEqual(new Set([red]))
+    expect(connections.map(({ id, color }) => [id, color])).toEqual([['p', red]])
+  })
+
+  it('gives the style back for another length', () => {
+    const style = rendered([points], {}).rendered[0].color
+    const { rendered: elements } = rendered(
+      [['k', 'K = rgb([1, 0, 0], [0, 1, 0], [0, 0, 1])'], points],
+      { p: { colorItemId: 'k' } },
+    )
+    expect(new Set(elements.map((element) => element.color))).toEqual(new Set([style]))
+  })
+
+  it('pairs the colors with every element of a list of lists, in order', () => {
+    const { rendered: elements, connections } = rendered(
+      [fourColors, ['f', 'f(y) = point([0, 1], [y, y])'], ['q', 'Q = map(f, [0, 1])']],
+      { q: { colorItemId: 'k', primitiveStyles: { points: { connection: 'open-polyline' } } } },
+    )
+    expect(elements.map((element) => element.color)).toEqual([red, green, blue, blue])
+    // Each inner list links its own elements: element 0 for the first, element 2 for the second.
+    expect(connections.map(({ id, color }) => [id, color])).toEqual([['q:0:run-0', red], ['q:1:run-0', blue]])
+  })
+})

@@ -170,3 +170,37 @@ describe('a color row in the expression panel (#381)', () => {
     expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveValue('C = rgb(t, 1, 0.4)')
   })
 })
+
+describe('a list of colors in the expression panel (#415)', () => {
+  function openList() {
+    const document = expressionDocument(
+      [
+        { id: 'a', source: 'C0 = rgb(1, 0, 0)' },
+        { id: 'b', source: 'C1 = rgb(0, 0, 1)' },
+        { id: 'l', source: 'colors = [C0, C1]' },
+      ],
+      {},
+      { id: 'color-lists', title: 'Color lists' },
+    )
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
+    vi.stubEnv('MODE', 'development')
+    render(<App />)
+  }
+
+  it('shows its kind, its colors as a strip of swatches, and its value', () => {
+    openList()
+    expect(screen.getByText('Colors (2)')).toBeInTheDocument()
+    expect(screen.getByText('[rgb(1, 0, 0), rgb(0, 0, 1)]')).toBeInTheDocument()
+    const strip = document.querySelector<HTMLElement>('.appearance-swatch-fill.is-color-list')!
+    expect(strip.style.backgroundImage).toContain('linear-gradient')
+  })
+
+  it('follows a color it names, and lists its colors in its menu', () => {
+    openList()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'C0 = rgb(0, 1, 0)' } })
+    expect(screen.getByText('[rgb(0, 1, 0), rgb(0, 0, 1)]')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open Colors (2) menu for colors' }))
+    const list = document.querySelector<HTMLElement>('.appearance-color-list')!
+    expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['rgb(0, 1, 0)', 'rgb(0, 0, 1)'])
+  })
+})

@@ -314,7 +314,17 @@ written for now, with a warning, and a later format version may read it
 differently. `style` is a registered non-empty, palette-independent style
 identifier. `colorItemId` is `null`, or the item identity of a color row
 ([#416](https://github.com/eharquin/gamut/issues/416)): a row whose value is a
-color (language §2) gives the object its color instead of `style`. The
+color (language §2) gives the object its color instead of `style`. A row
+whose value is a list of colors
+([#415](https://github.com/eharquin/gamut/issues/415)) colors a list object
+element by element: one color colors every element, and a list of as many
+colors as the object has elements pairs them in order, every element of a
+list of lists counted in order across its inner lists. A point takes the
+color of its element, the link from element `i` to the next takes the color
+of element `i`, and a fill keeps the color of `style`. Any other length, or
+a list of several colors on an object that is not a list, gives back the
+color of `style` with a diagnostic naming both lengths. Lengths are checked
+at each evaluation, and nothing is stored but the identity. The
 row is referred to by identity, so it may be unnamed and renaming it
 changes nothing. Any non-empty identity is valid: a row that no longer
 exists, is invalid, or is not a color gives back the color of `style`,

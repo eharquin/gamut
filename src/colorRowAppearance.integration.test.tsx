@@ -78,3 +78,53 @@ describe('an object colored by a color row (#416)', () => {
     expect(drawn()).not.toBe('rgb(128, 255, 102)')
   })
 })
+
+describe('a list colored by a list of colors (#415)', () => {
+  function openLists() {
+    const document = expressionDocument(
+      [
+        { id: 'k', source: 'K = rgb([1, 0], 0, [0, 1])' },
+        { id: 'p', source: 'P = [e1, e2]' },
+        { id: 'a', source: 'A = e1 + e2' },
+      ],
+      {},
+      { id: 'color-lists', title: 'Color lists' },
+    )
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
+    vi.stubEnv('MODE', 'development')
+    render(<App />)
+  }
+  const drawnColor = (name: string) => (screen.getByLabelText(name).closest('g[style]') as HTMLElement).style.color
+
+  it('is offered to a list, which takes one color per element, and not to one object', () => {
+    openLists()
+    fireEvent.click(screen.getByRole('button', { name: 'Open Vector menu for A' }))
+    expect(within(screen.getByRole('dialog', { name: 'Vector' })).queryByRole('button', { name: 'Use the color of row K' }))
+      .not.toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    fireEvent.click(screen.getByRole('button', { name: /^Open List \(2\) menu for P/ }))
+    const menu = screen.getByRole('dialog')
+    fireEvent.click(within(menu).getByRole('button', { name: 'Use the color of row K' }))
+    expect(drawnColor('P[0]')).toBe('rgb(255, 0, 0)')
+    expect(drawnColor('P[1]')).toBe('rgb(0, 0, 255)')
+    // Its swatch shows its colors, as a strip across it.
+    const swatch = row('Expression 2').querySelector<HTMLElement>('.appearance-swatch-fill')!
+    expect(swatch.style.backgroundImage).toContain('linear-gradient')
+    expect(swatch.style.backgroundImage).toBe('linear-gradient(to right, rgb(255, 0, 0) 0% 50%, rgb(0, 0, 255) 50% 100%)')
+    expect(swatch).not.toHaveClass('is-color-list')
+  })
+
+  it('gives the style back, and says why, for another length', () => {
+    openLists()
+    fireEvent.click(screen.getByRole('button', { name: /^Open List \(2\) menu for P/ }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Use the color of row K' }))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'K = rgb([1, 0, 0], 0, 0)' } })
+    expect(within(row('Expression 2')).getByText('Its color row has 3 colors for 2 elements: the style is used.')).toBeInTheDocument()
+    expect(drawnColor('P[0]')).not.toBe('rgb(255, 0, 0)')
+    // Its swatch shows its style again.
+    const swatch = row('Expression 2').querySelector<HTMLElement>('.appearance-swatch-fill')!
+    expect(swatch.style.backgroundImage).toBe('')
+  })
+})

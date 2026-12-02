@@ -182,7 +182,7 @@ export function SceneGlyphs({
           if (group === 'skip') return []
           if (group) {
             return [<PointListMarkersGlyph
-              key={`${group.ownerId}:markers`}
+              key={`${group.key}:markers`}
               id={group.ownerId}
               points={group.points}
               color={color}
@@ -236,27 +236,33 @@ function groupedOwners(points: readonly ScenePoint[]): ReadonlySet<string> {
   return owners
 }
 
-const groupsCache = new WeakMap<readonly ScenePoint[], ReadonlyMap<number, Readonly<{ ownerId: string; points: readonly Point2d[] }> | 'skip'>>()
+const groupsCache = new WeakMap<readonly ScenePoint[], ReadonlyMap<number, Readonly<{ ownerId: string; key: string; points: readonly Point2d[] }> | 'skip'>>()
 
 /**
  * For the point at `index`: the group it starts, `'skip'` if an earlier
- * point already drew its group, or null if it is drawn on its own.
+ * point already drew its group, or null if it is drawn on its own. A list
+ * colored element by element (#415) has one group per color.
  */
 function groupOf(points: readonly ScenePoint[], index: number) {
   let groups = groupsCache.get(points)
   if (!groups) {
     const owners = groupedOwners(points)
-    const starts = new Map<string, { ownerId: string; points: Point2d[] }>()
-    const byIndex = new Map<number, Readonly<{ ownerId: string; points: readonly Point2d[] }> | 'skip'>()
+    const starts = new Map<string, { ownerId: string; key: string; points: Point2d[] }>()
+    const byIndex = new Map<number, Readonly<{ ownerId: string; key: string; points: readonly Point2d[] }> | 'skip'>()
+    const colorsOf = new Map<string, number>()
     points.forEach((entry, at) => {
       if (!plainListMarker(entry) || !owners.has(entry.ownerId)) return
-      const group = starts.get(entry.ownerId)
+      const groupKey = `${entry.ownerId}\u0000${entry.color}`
+      const group = starts.get(groupKey)
       if (group) {
         group.points.push(entry.point)
         byIndex.set(at, 'skip')
       } else {
-        const started = { ownerId: entry.ownerId, points: [entry.point] }
-        starts.set(entry.ownerId, started)
+        // The first color of a list keeps the key it always had.
+        const rank = colorsOf.get(entry.ownerId) ?? 0
+        colorsOf.set(entry.ownerId, rank + 1)
+        const started = { ownerId: entry.ownerId, key: rank === 0 ? entry.ownerId : `${entry.ownerId}:${rank}`, points: [entry.point] }
+        starts.set(groupKey, started)
         byIndex.set(at, started)
       }
     })

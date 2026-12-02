@@ -137,3 +137,41 @@ export function colorComponents(color: OwnedColor, space: ColorFunctionName): re
   const saturation = chroma === 0 ? 0 : chroma / (1 - Math.abs(2 * lightness - 1))
   return [hue, unit(Math.min(1, saturation)), lightness]
 }
+
+/**
+ * A list of colors (#415): a row's value, built by a list of colors, by a
+ * color function over list components, or by indexing another list of
+ * colors. Like one color, it has no arithmetic.
+ */
+export type OwnedColorList = Readonly<{
+  kind: 'colors'
+  colors: readonly OwnedColor[]
+}>
+
+export function ownedColorList(colors: readonly OwnedColor[]): OwnedColorList {
+  return Object.freeze({ kind: 'colors' as const, colors: Object.freeze([...colors]) })
+}
+
+/** A list of colors as the language writes it: `[rgb(1, 0, 0), rgb(0, 1, 0)]`. */
+export function inspectColorList(list: OwnedColorList, format: (value: number) => string = String): string {
+  return `[${list.colors.map((color) => inspectColor(color, format)).join(', ')}]`
+}
+
+/** The most swatches a strip shows; a longer list shows colors taken evenly along it. */
+export const COLOR_STRIP_BANDS = 64
+
+/**
+ * A CSS background image showing a list of colors as a strip of equal
+ * swatches, side by side, or `none` for an empty list. A color may be given
+ * as a CSS color already.
+ */
+export function cssColorStrip(colors: readonly (OwnedColor | string)[]): string {
+  if (colors.length === 0) return 'none'
+  const bands = Math.min(colors.length, COLOR_STRIP_BANDS)
+  const width = 100 / bands
+  const stops = Array.from({ length: bands }, (_, band) => {
+    const color = colors[Math.floor(band * colors.length / bands)]
+    return `${typeof color === 'string' ? color : cssColor(color)} ${Number((band * width).toFixed(3))}% ${Number(((band + 1) * width).toFixed(3))}%`
+  })
+  return `linear-gradient(to right, ${stops.join(', ')})`
+}
