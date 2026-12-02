@@ -1,3 +1,5 @@
+import type { ColorRowChoice } from '../application/colorRows'
+import { cssColor, inspectColor } from '../domain/color'
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
@@ -86,6 +88,15 @@ type AppearancePopoverProps = Readonly<{
   locked?: Readonly<{ color?: string; style?: string }>
   reducedMotion?: boolean
   anchorRef: RefObject<HTMLButtonElement | null>
+  /** The colour drawn, when a colour row gives it (#416); the style's otherwise. */
+  color?: string
+  /** The document's colour rows, offered after the ramps (#416). */
+  colorRows?: readonly ColorRowChoice[]
+  /** The colour row the object takes its colour from, or null. */
+  colorItemId?: string | null
+  /** Why the object falls back from its colour row to its style. */
+  colorError?: string | null
+  onColorRowChange?(itemId: string): void
   onStyleChange(style: string): void
   onVisibleChange(visible: boolean): void
   onLabelVisibleChange(visible: boolean): void
@@ -113,6 +124,11 @@ export const FOLDER_STYLE_KINDS = ['Point', 'Ideal point', 'Vector', 'Line', 'Bi
 export function AppearancePopover({
   kind,
   styleId,
+  color,
+  colorRows,
+  colorItemId = null,
+  colorError = null,
+  onColorRowChange,
   visible,
   labelVisible,
   labelsDisabled = false,
@@ -381,7 +397,7 @@ export function AppearancePopover({
     >
       <header className="appearance-header">
         {/* The kind in the object's color; a folder keeps its name in the text color. */}
-        <strong style={folder ? undefined : { color: studioColor(styleId) }}>{title}</strong>
+        <strong style={folder ? undefined : { color: color ?? studioColor(styleId) }}>{title}</strong>
         {(!colorOnly || (onDraggableChange && draggable !== undefined)) && (
           // Under the kind: the same settings as the eye and the drag button of the expression row.
           <div className="appearance-header-toggles">
@@ -463,7 +479,7 @@ export function AppearancePopover({
               style={{ backgroundColor: hueSwatch(ramp, shade) }}
               aria-label={capitalized(ramp)}
               title={capitalized(ramp)}
-              aria-pressed={ramp === selected.ramp}
+              aria-pressed={ramp === selected.ramp && !colorItemId}
               onClick={() => onStyleChange(`${ramp}-${shade}`)}
             />
           ))}
@@ -477,11 +493,29 @@ export function AppearancePopover({
               style={{ backgroundColor: candidate.hex }}
               title={candidate.hex}
               aria-label={`Use color ${candidate.name}`}
-              aria-pressed={candidate.id === styleId}
+              // A colour row overrides the style (#416): no shade is chosen then.
+              aria-pressed={candidate.id === styleId && !colorItemId}
               onClick={() => onStyleChange(candidate.id)}
             />
           ))}
         </div>
+        {onColorRowChange && colorRows && colorRows.length > 0 && (
+          <div className="appearance-color-rows" role="group" aria-label="Colour rows">
+            {colorRows.map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                className="appearance-shade appearance-color-row"
+                style={{ backgroundColor: cssColor(row.color) }}
+                title={`${row.name}: ${inspectColor(row.color)}`}
+                aria-label={`Use the colour of row ${row.name}`}
+                aria-pressed={row.id === colorItemId}
+                onClick={() => onColorRowChange(row.id)}
+              />
+            ))}
+          </div>
+        )}
+        {colorError && <p className="appearance-color-error" role="status">{colorError}</p>}
         {!colorOnly && onAppearanceChange && <SourceFields className="appearance-opacity" fields={[{
           setting: 'opacity',
           label: 'Opacity',

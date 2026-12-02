@@ -276,7 +276,7 @@ export function foldersToReveal(document: ExpressionDocument, path: FolderPath):
  * row: a label names one row.
  */
 export const OVERWRITTEN_APPEARANCE_FIELDS = [
-  'style', 'opacitySource', 'strokeStyle', 'strokeWidthSource', 'pointStyle', 'pointSizeSource',
+  'style', 'colorItemId', 'opacitySource', 'strokeStyle', 'strokeWidthSource', 'pointStyle', 'pointSizeSource',
   'borderVisible', 'orientationVisible', 'bivectorShape', 'idealPointDisplay', 'primitiveStyles',
 ] as const satisfies readonly (keyof ExpressionAppearance)[]
 
@@ -288,7 +288,8 @@ type OverwrittenField = (typeof OVERWRITTEN_APPEARANCE_FIELDS)[number]
  * section applies them to the rows of its kind only.
  */
 export const FOLDER_SECTION_FIELDS: Readonly<Record<FolderOverwriteSection, readonly OverwrittenField[]>> = {
-  color: ['style', 'opacitySource'],
+  // A colour row is part of the colour (#416).
+  color: ['style', 'colorItemId', 'opacitySource'],
   point: ['pointStyle', 'pointSizeSource'],
   'ideal-point': ['idealPointDisplay', 'strokeStyle', 'strokeWidthSource', 'pointSizeSource'],
   vector: ['strokeStyle', 'strokeWidthSource', 'pointSizeSource'],

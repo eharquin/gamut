@@ -1,3 +1,5 @@
+import type { ColorRowLookup } from '../application/colorRows'
+import { cssColor } from '../domain/color'
 import type { ExpressionAppearance, LabelAnchor, PointListDisplay, PointStyle, StrokeStyle } from '../document/expressionDocument'
 
 // Hue order of the palette: the registry, the swatches, and the reference
@@ -80,7 +82,12 @@ export function defaultStyleForKind(kind: string): string {
 export type ResolvedAppearance = Readonly<{
   visible: boolean
   styleId: string
+  /** The colour drawn: the colour row's when it has one (#416), else the style's. */
   color: string
+  /** The colour row the object takes its colour from, or null. */
+  colorItemId: string | null
+  /** Why the object falls back from its colour row to its style, or null. */
+  colorError: string | null
   labelVisible: boolean
   /** Stored label text, authoritative for editing; empty selects the default. */
   label: string
@@ -132,13 +139,19 @@ export function resolveItemAppearance(
   appearance: ExpressionAppearance | undefined,
   kind: string,
   declaredName: string | null,
+  /** The document's colour rows; without them, the style gives the colour. */
+  colorRows?: ColorRowLookup,
 ): ResolvedAppearance {
   const styleId = appearance?.style ?? defaultStyleForKind(kind)
   const label = appearance?.label ?? ''
+  const colorItemId = appearance?.colorItemId ?? null
+  const row = colorItemId !== null && colorRows ? colorRows(colorItemId) : null
   return {
     visible: appearance?.visible ?? true,
     styleId,
-    color: studioColor(styleId),
+    color: row && 'color' in row ? cssColor(row.color) : studioColor(styleId),
+    colorItemId,
+    colorError: row && 'error' in row ? row.error : null,
     labelVisible: appearance?.labelVisible ?? false,
     label,
     displayLabel: label || declaredName,

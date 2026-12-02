@@ -2433,6 +2433,29 @@ span.object-kind {
   transform: scale(1.14, 1.3);
 }
 
+/* The document's colour rows (#416), after the ramps: one swatch each, apart,
+   bordered so that a colour close to the background stays visible. */
+.appearance-color-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.appearance-shade.appearance-color-row {
+  width: 22px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.appearance-color-error {
+  margin: 6px 0 0;
+  color: var(--error);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
 /* A named choice on one row: the name on the left, the buttons beside it. */
 .appearance-choice-row {
   display: grid;
