@@ -288,7 +288,7 @@ type OverwrittenField = (typeof OVERWRITTEN_APPEARANCE_FIELDS)[number]
  * section applies them to the rows of its kind only.
  */
 export const FOLDER_SECTION_FIELDS: Readonly<Record<FolderOverwriteSection, readonly OverwrittenField[]>> = {
-  // A colour row is part of the colour (#416).
+  // A color row is part of the color (#416).
   color: ['style', 'colorItemId', 'opacitySource'],
   point: ['pointStyle', 'pointSizeSource'],
   'ideal-point': ['idealPointDisplay', 'strokeStyle', 'strokeWidthSource', 'pointSizeSource'],
@@ -371,7 +371,7 @@ function enclosingFolders(document: ExpressionDocument, item: ExpressionItem): E
 
 /**
  * Which folders overwrite a row of `kind`, each the nearest that does, or null:
- * its colour, the settings of its kind, and its whole appearance.
+ * its color, the settings of its kind, and its whole appearance.
  */
 export type RowOverwrite = Readonly<{
   color: ExpressionFolder | null
@@ -396,7 +396,7 @@ export function rowOverwrite(document: ExpressionDocument, item: ExpressionItem,
 /**
  * The folder a row's whole appearance is set by, so that its own menu has
  * nothing left to change: one that overwrites everything, or folders that set
- * both its colour and the settings of its kind. The nearest of them, or null.
+ * both its color and the settings of its kind. The nearest of them, or null.
  */
 export function overwritingFolder(document: ExpressionDocument, item: ExpressionItem, kind: string | undefined): ExpressionFolder | null {
   return wholeAppearanceSetter(rowOverwrite(document, item, kind))

@@ -75,7 +75,7 @@ record: [Language Functions and Editing](docs/acceptance/language-functions-and-
 - A folder overwrites the appearance of its rows section by section (#376):
   each section of its menu, **Color**, **Points**, **Vectors** and the
   others, has a switch at the end of its title. **Color** alone gives every
-  row the folder's colour and opacity, each keeping its own stroke and size;
+  row the folder's color and opacity, each keeping its own stroke and size;
   a kind section applies to the rows of that kind only. **Overwrite
   appearance** turns every section on or off, and shows mixed while only
   some are on. A row's menu disables the sections a folder overwrites and
@@ -317,7 +317,7 @@ record: [Library and Expression Organization](docs/acceptance/library-and-expres
   `t = 3.5`, the slider and play, and drives the scalar like the row's
   slider. The interval is still edited in the row (#318).
 - A row shows its kind followed, on the same line, by its value as plain
-  text in a lighter colour; the **norm** button ends that line at its right
+  text in a lighter color; the **norm** button ends that line at its right
   edge. A value too long for the panel is cut short and shows in full on
   hover. The norm button shows while the row is hovered or focused, and
   always once a mode is on. The description after the kind (such as
@@ -408,7 +408,7 @@ record: [Library and Expression Organization](docs/acceptance/library-and-expres
   mathematics between `$…$`, rendered like a note but without links, and is
   edited as written. A folder is renamed by clicking its name (or F2),
   and collapsed or expanded by its chevron. The indent of the rows of a
-  folder is filled with the colour of its header. Rows move into, within, and out of folders by dragging
+  folder is filled with the color of its header. Rows move into, within, and out of folders by dragging
   their handle, or by Alt or Shift with the arrow keys, Home, and End on the
   handle, and by Alt with the up and down arrows in the editor; focus stays
   on the moved row and its new position and folder are announced. A folder
@@ -420,7 +420,7 @@ record: [Library and Expression Organization](docs/acceptance/library-and-expres
   A folder has an eye, which hides all its rows without changing their own
   eyes, and an appearance menu with an **Overwrite appearance** switch, off
   by default. While it is on, every row of the folder is drawn with the
-  folder's colour, opacity, and stroke, point, bivector, and ideal-point
+  folder's color, opacity, and stroke, point, bivector, and ideal-point
   settings; the menu shows a section for each kind of object the folder
   holds, the rows' own menus are replaced by a note, and their own settings
   come back when the switch is off. Labels stay those of each row. Stored in
@@ -447,7 +447,7 @@ record: [Library and Expression Organization](docs/acceptance/library-and-expres
   Embed mode reads and writes no browser storage. `embed=1` in the scene-link
   fragment forces it outside an iframe and `embed=0` turns it off inside one;
   `theme=light|dark`, `lock=1`, and `bg=transparent` or `bg=rrggbb` (a
-  background colour without `#`) are optional display options, and unknown
+  background color without `#`) are optional display options, and unknown
   options are ignored. Links already pasted in presentations work unchanged
   (#215).
 
@@ -457,12 +457,12 @@ record: [Library and Expression Organization](docs/acceptance/library-and-expres
   exactly as listed in **Examples**: each algebra definition names its
   showcase by identifier, the default algebra is an explicit choice, and the
   showcase rows that the definitions and the first-run document duplicated
-  are gone. A switch now also takes the colours, labels, and folders of the
+  are gone. A switch now also takes the colors, labels, and folders of the
   example (#217).
 
 - The library is a gallery: each graph of **My library** and each example is
   a card with a drawing of its scene (points, vectors, lines, areas, and
-  connected point lists in their colours, framed on the objects), its name,
+  connected point lists in their colors, framed on the objects), its name,
   and its actions; the cards of a folder sit under its header, two per row in
   the docked panel.
 - **Examples** has eight more scenes after the PGA(2) samples of ganja.js,
@@ -535,7 +535,7 @@ record: [Library and Expression Organization](docs/acceptance/library-and-expres
 ### Fixed
 
 - The grey separators between rows and sections show in both themes: in the
-  dark theme they had the colour of the panels themselves. The dark theme
+  dark theme they had the color of the panels themselves. The dark theme
   also gains contrast: darker page and canvas, panels that stand out, and
   lighter secondary and dim text (#324).
 - Dragging a row or a folder near the top or bottom of the expression panel
@@ -727,7 +727,7 @@ validation pending, #192).
   first time; in a shared-link session it saves a local copy. **Library**
   lists the graphs grouped by algebra with their last update, and offers New,
   Open, Rename, Duplicate, and Delete, with confirmations inside the menu. The
-  header shows the open graph's name, editable in place, and a small dot in the text colour on Save
+  header shows the open graph's name, editable in place, and a small dot in the text color on Save
   while the graph has unsaved changes; the browser tab shows the name too.
   Its buttons form three groups: the graph, the document file, the display.
   The previously saved document becomes the first graph of the library,
@@ -878,9 +878,9 @@ validation pending, #192).
   `[min] ≤ a ≤ [max] step [s]`, instead of an `INTERVAL` label followed by
   three fields; in a narrow panel the step wraps below the inequality.
 
-- Scalar sliders draw their track in the object's colour at 20 %, and their
+- Scalar sliders draw their track in the object's color at 20 %, and their
   thumb as the canvas base point, at the same size and object scale: a ring in
-  the object's colour with a white centre inside a 20 % aura. Hovering or
+  the object's color with a white centre inside a 20 % aura. Hovering or
   dragging grows the ring to fill the aura while the centre keeps its size,
   and keyboard focus rings the thumb; the look is the same in every browser.
 

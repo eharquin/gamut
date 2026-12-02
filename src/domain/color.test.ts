@@ -8,14 +8,14 @@ const rgb = (result: ReturnType<typeof colorFrom>): readonly number[] => {
 const close = (actual: readonly number[], expected: readonly number[]) =>
   actual.forEach((value, index) => expect(value).toBeCloseTo(expected[index], 12))
 
-describe('colour values (#381)', () => {
+describe('color values (#381)', () => {
   it('takes red, green and blue from 0 to 1 as they are', () => {
     expect(rgb(colorFrom('rgb', [1, 0.5, 0]))).toEqual([1, 0.5, 0])
     expect(rgb(colorFrom('rgb', [-0, 0, 0]))).toEqual([0, 0, 0])
     expect(Object.is(rgb(colorFrom('rgb', [-0, 0, 0]))[0], 0)).toBe(true)
   })
 
-  it('reads a hue in radians, around the colour wheel', () => {
+  it('reads a hue in radians, around the color wheel', () => {
     const tau = 2 * Math.PI
     close(rgb(colorFrom('hsv', [0, 1, 1])), [1, 0, 0])
     close(rgb(colorFrom('hsv', [tau / 3, 1, 1])), [0, 1, 0])
@@ -47,7 +47,7 @@ describe('colour values (#381)', () => {
     })
     expect(colorFrom('hsl', [0, 1, 2])).toMatchObject({ ok: false, component: 2 })
     expect(colorFrom('hsv', [Number.NaN, 1, 1])).toEqual({
-      ok: false, component: 0, message: 'A colour component must be finite.',
+      ok: false, component: 0, message: 'A color component must be finite.',
     })
   })
 
@@ -59,7 +59,7 @@ describe('colour values (#381)', () => {
   })
 })
 
-describe('the components of a colour in a space (#381)', () => {
+describe('the components of a color in a space (#381)', () => {
   const colors: readonly OwnedColor[] = [
     { kind: 'color', red: 1, green: 0.5, blue: 0 },
     { kind: 'color', red: 0.2, green: 0.4, blue: 0.9 },
@@ -69,7 +69,7 @@ describe('the components of a colour in a space (#381)', () => {
     { kind: 'color', red: 0.9, green: 0.1, blue: 0.6 },
   ]
 
-  it.each(['hsv', 'hsl'] as const)('builds the colour back from its %s components, with the hue from 0 to 2π', (space) => {
+  it.each(['hsv', 'hsl'] as const)('builds the color back from its %s components, with the hue from 0 to 2π', (space) => {
     for (const color of colors) {
       const components = colorComponents(color, space)
       expect(components[0]).toBeGreaterThanOrEqual(0)
@@ -86,7 +86,7 @@ describe('the components of a colour in a space (#381)', () => {
     expect(colorComponents(colors[0], 'rgb')).toEqual([1, 0.5, 0])
   })
 
-  it('reads a palette hexadecimal, and compares colours as they show (#381)', () => {
+  it('reads a palette hexadecimal, and compares colors as they show (#381)', () => {
     expect(colorFromHex('#ff8000')).toEqual({ kind: 'color', red: 1, green: 128 / 255, blue: 0 })
     expect(colorFromHex('#F80')).toEqual(colorFromHex('#ff8800'))
     expect(colorFromHex('ff8000')).toBeNull()

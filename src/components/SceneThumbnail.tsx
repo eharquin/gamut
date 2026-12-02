@@ -112,7 +112,7 @@ const dash = (style: RenderedPrimitive['strokeStyle']) => style === 'dashed' ? '
 
 /**
  * A small drawing of a scene for the library gallery (STORE-014): its points,
- * vectors, lines, areas, and connected point lists in their colours, without
+ * vectors, lines, areas, and connected point lists in their colors, without
  * labels, handles, or interaction, framed on its bounded objects. A document without a canvas, or that
  * cannot be evaluated, shows an empty frame. Decorative: the card names the
  * scene.

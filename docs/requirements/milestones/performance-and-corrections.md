@@ -40,7 +40,7 @@ packed list evaluation for sampled parametric forms
 ([#393](https://github.com/eharquin/gamut/issues/393)), one path per point list
 ([#394](https://github.com/eharquin/gamut/issues/394)), anchor validation
 against the current results ([#395](https://github.com/eharquin/gamut/issues/395)),
-colour values ([#381](https://github.com/eharquin/gamut/issues/381)) and the
+color values ([#381](https://github.com/eharquin/gamut/issues/381)) and the
 selection of several rows ([#365](https://github.com/eharquin/gamut/issues/365))
 belong to release 0.6.0.
 

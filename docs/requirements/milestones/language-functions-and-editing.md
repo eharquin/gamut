@@ -50,7 +50,7 @@ A user, without developer tools, shall be able to:
   one undo step;
 - delete a folder together with its subfolders and rows by holding
   **Delete folder** in its menu, copy a folder with **Copy folder** and paste
-  it into another graph, and overwrite only the colour, or only the settings
+  it into another graph, and overwrite only the color, or only the settings
   of one kind of object, of the rows of a folder;
 - reload after opening a document that this release cannot read, and find it
   kept rather than replaced by the example;

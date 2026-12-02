@@ -121,7 +121,7 @@ describe('embed mode (#215)', () => {
     await openEmbeddedScene('&embed=1&bg=F5F0E6')
     expect(root.style.getPropertyValue('--embed-background')).toBe('#f5f0e6')
     cleanup()
-    // A value that is not a colour changes nothing.
+    // A value that is not a color changes nothing.
     await openEmbeddedScene('&embed=1&bg=red;color:blue')
     expect(root).not.toHaveClass('has-embed-background')
   })

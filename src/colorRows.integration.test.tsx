@@ -9,7 +9,7 @@ function open(valuesVisible = true) {
   const document = expressionDocument(
     [{ id: 't', source: 't = 0.5' }, { id: 'c', source: 'C = rgb(t, 1, 0.4)' }, { id: 'o', source: 'O = rgb(1, 0.5, 0)' }],
     {},
-    { id: 'colour-rows', title: 'Colour rows' },
+    { id: 'color-rows', title: 'Color rows' },
   )
   window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument({
     ...document,
@@ -27,12 +27,12 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-describe('a colour row in the expression panel (#381)', () => {
-  it('shows its kind, its colour as its swatch, and its components', () => {
+describe('a color row in the expression panel (#381)', () => {
+  it('shows its kind, its color as its swatch, and its components', () => {
     open()
     const kinds = screen.getAllByText('Color')
     expect(kinds).toHaveLength(2)
-    // The kind is written in the row's own colour, like its swatch.
+    // The kind is written in the row's own color, like its swatch.
     expect(kinds.map((kind) => kind.style.color)).toEqual(['rgb(128, 255, 102)', 'rgb(255, 128, 0)'])
     expect(screen.getByText('rgb(0.5, 1, 0.4)')).toBeInTheDocument()
     expect(swatches()).toHaveLength(2)
@@ -40,7 +40,7 @@ describe('a colour row in the expression panel (#381)', () => {
     expect(swatches()[0]).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('recolours its swatch when a value it depends on changes', () => {
+  it('recolors its swatch when a value it depends on changes', () => {
     open()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 't = 0' } })
     expect(swatches()[0].style.backgroundColor).toBe('rgb(0, 255, 102)')
@@ -84,21 +84,21 @@ describe('a colour row in the expression panel (#381)', () => {
     expect(hsv).toBeEnabled()
     fireEvent.click(hsv)
     expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveValue('C = hsv(t, 1, 0.4)')
-    // The components stay live: the colour still follows t.
+    // The components stay live: the color still follows t.
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 't = 0' } })
     expect(swatches()[0].style.backgroundColor).toBe('rgb(102, 0, 0)')
   })
 
-  it('keeps the space of a row that names another colour row, and says why', () => {
+  it('keeps the space of a row that names another color row, and says why', () => {
     open()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 3' }), { target: { value: 'O = C' } })
     fireEvent.click(screen.getByRole('button', { name: 'Open Color menu for O' }))
     const menu = screen.getByRole('dialog', { name: 'Color' })
     expect(within(menu).getByRole('button', { name: 'hsv' })).toBeDisabled()
-    expect(within(menu).getByText(/It names another colour row/)).toBeInTheDocument()
+    expect(within(menu).getByText(/It names another color row/)).toBeInTheDocument()
   })
 
-  it('picks the colour with one slider per component, in its space, as one undo entry', () => {
+  it('picks the color with one slider per component, in its space, as one undo entry', () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: 'Open Color menu for O' }))
     const menu = screen.getByRole('dialog', { name: 'Color' })
@@ -107,7 +107,7 @@ describe('a colour row in the expression panel (#381)', () => {
     fireEvent.change(green, { target: { value: '0.75' } })
     fireEvent.change(within(screen.getByRole('dialog', { name: 'Color' })).getByRole('slider', { name: 'Green' }), { target: { value: '0.8' } })
     expect(screen.getByRole('textbox', { name: 'Expression 3' })).toHaveValue('O = rgb(1, 0.8, 0)')
-    // A gesture is one entry: one undo goes back to the colour before it.
+    // A gesture is one entry: one undo goes back to the color before it.
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
     expect(screen.getByRole('textbox', { name: 'Expression 3' })).toHaveValue('O = rgb(1, 0.5, 0)')
   })
@@ -118,7 +118,7 @@ describe('a colour row in the expression panel (#381)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open Color menu for O' }))
     const menu = screen.getByRole('dialog', { name: 'Color' })
     expect(menu.querySelector('.color-picker-area')).not.toBeNull()
-    // The hue of a grey is the one written, not the 0 read back from the colour.
+    // The hue of a grey is the one written, not the 0 read back from the color.
     expect(within(menu).getByRole('slider', { name: 'Hue (rad)' })).toHaveValue('2')
     fireEvent.change(within(menu).getByRole('slider', { name: 'Saturation' }), { target: { value: '1' } })
     expect(screen.getByRole('textbox', { name: 'Expression 3' })).toHaveValue('O = hsv(2, 1, 0.5)')
@@ -128,18 +128,18 @@ describe('a colour row in the expression panel (#381)', () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: 'Open Color menu for C' }))
     const menu = screen.getByRole('dialog', { name: 'Color' })
-    expect(within(menu).getByRole('group', { name: 'Pick the colour in rgb' })).toBeDisabled()
+    expect(within(menu).getByRole('group', { name: 'Pick the color in rgb' })).toBeDisabled()
     expect(within(menu).queryByRole('slider', { name: 'Red' })).toBeDisabled()
   })
 
-  it('offers the palette of every object, and writes the colour chosen as the row, in its space', () => {
+  it('offers the palette of every object, and writes the color chosen as the row, in its space', () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: 'Open Color menu for O' }))
     const menu = () => screen.getByRole('dialog', { name: 'Color' })
     fireEvent.click(within(menu()).getByRole('button', { name: 'Red' }))
     const written = (screen.getByRole('textbox', { name: 'Expression 3' }) as HTMLInputElement).value
     expect(written).toMatch(/^O = rgb\(/)
-    // The row now holds a palette colour, which the palette shows as chosen.
+    // The row now holds a palette color, which the palette shows as chosen.
     expect(within(menu()).getByRole('button', { name: 'Red' })).toHaveAttribute('aria-pressed', 'true')
     const shade = within(within(menu()).getByRole('group', { name: 'Red shade' })).getAllByRole('button')
       .find((button) => button.getAttribute('aria-pressed') === 'true')!
@@ -154,7 +154,7 @@ describe('a colour row in the expression panel (#381)', () => {
     expect(within(menu()).getByRole('button', { name: 'Teal' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('offers the hues and shades only, not the other colour rows', () => {
+  it('offers the hues and shades only, not the other color rows', () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: 'Open Color menu for O' }))
     const menu = screen.getByRole('dialog', { name: 'Color' })

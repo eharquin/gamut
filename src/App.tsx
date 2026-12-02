@@ -274,7 +274,7 @@ function App() {
     if (!embed) return
     const root = document.documentElement
     root.classList.add('is-embedded')
-    // The background is a validated colour or `transparent`, never text from the link as written.
+    // The background is a validated color or `transparent`, never text from the link as written.
     if (embed.background) {
       root.classList.add('has-embed-background')
       root.style.setProperty('--embed-background', embed.background)
@@ -1483,7 +1483,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         folder={{
           kinds: folderKinds(path),
           overwrite: new Set(folder.overwrite ?? []),
-          // Turning it on fixes the colour shown, so that every row takes it.
+          // Turning it on fixes the color shown, so that every row takes it.
           onOverwriteChange: (overwrite) => executeCommand({
             kind: 'update-folder-appearance', path, overwrite,
             ...(overwrite.includes('color') && appearance.style === undefined ? { appearance: { style } } : {}),
@@ -1499,7 +1499,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         colorItemId={folderColor.colorItemId}
         colorError={folderColor.colorError}
         onColorRowChange={(colorItemId) => update({ colorItemId })}
-        // Choosing a shade takes the folder back from its colour row (#416).
+        // Choosing a shade takes the folder back from its color row (#416).
         onStyleChange={(style) => update({ style, colorItemId: null })}
         onVisibleChange={(visible) => update({ visible })}
         onLabelVisibleChange={() => undefined}

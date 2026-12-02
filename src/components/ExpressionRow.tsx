@@ -91,9 +91,9 @@ const COMPONENT_NAMES: Readonly<Record<ColorFunctionName, readonly [string, stri
 }
 
 /**
- * What the appearance menu of a colour row shows (#381): its colour, its
+ * What the appearance menu of a color row shows (#381): its color, its
  * components in the space it is written in, read only, and that space, which
- * the menu may rewrite. Numbers are converted, keeping the colour; expressions
+ * the menu may rewrite. Numbers are converted, keeping the color; expressions
  * are kept and only the function is renamed, so that they stay live.
  */
 function colorValueMenu(
@@ -112,10 +112,10 @@ function colorValueMenu(
     components: COMPONENT_NAMES[space].map((name, index) => ({
       name, text: formatDisplayNumber(components[index], decimalPlaces),
     })),
-    fixedBecause: written.kind === 'other' ? 'It names another colour row: change the space of that row.' : null,
+    fixedBecause: written.kind === 'other' ? 'It names another color row: change the space of that row.' : null,
     spaceTitle: (target: ColorFunctionName) => written.kind === 'expressions'
       ? `Keep the components and read them as ${target}(…)`
-      : `Write the colour as ${target}(…)`,
+      : `Write the color as ${target}(…)`,
     onSpaceChange: (target: ColorFunctionName) => {
       if (written.kind === 'numbers') writeSource(written.rewrite(target, value, decimalPlaces))
       else if (written.kind === 'expressions') writeSource(written.rename(target))
@@ -132,7 +132,7 @@ function colorValueMenu(
       disabledBecause: written.kind === 'numbers' ? null
         : written.kind === 'expressions'
           ? 'Its components are expressions: edit them in the expression.'
-          : 'It names another colour row: pick the colour of that row.',
+          : 'It names another color row: pick the color of that row.',
       onChange: (next: readonly [number, number, number]) => {
         if (written.kind === 'numbers') writeSource(written.write(next, decimalPlaces), true)
       },
@@ -151,7 +151,7 @@ type ExpressionRowProps = Readonly<{
   appearance: ExpressionAppearance | undefined
   /** The folder whose appearance overwrites that of the row, which then has no menu of its own. */
   appearanceSetBy?: string
-  /** The folders that overwrite the row's colour and the settings of its kind, by name, whose sections its menu disables (#376). */
+  /** The folders that overwrite the row's color and the settings of its kind, by name, whose sections its menu disables (#376). */
   appearanceLocks?: Readonly<{ color?: string; style?: string }>
   appearanceSources: ItemAppearanceSources
   engine: AlgebraEngine
@@ -338,7 +338,7 @@ export function ExpressionRow({
 
   // A slider row shows its kind and value first, then the slider under them.
   const sliderShown = Boolean(scalar && effectiveControl?.mode === 'slider' && controlEvaluation)
-  // A colour row's swatch and kind are its colour; its swatch is a rounded
+  // A color row's swatch and kind are its color; its swatch is a rounded
   // square instead of the round swatch of its style (#381).
   const colorValue = evaluation?.status === 'valid' && evaluation.valueType === 'color'
     ? cssColor(evaluation.value)
@@ -935,14 +935,14 @@ export function ExpressionRow({
             }, coalesce ? `color-picker:${item.id}` : undefined))
             : undefined}
           color={color}
-          // A row does not take its own colour (#416).
+          // A row does not take its own color (#416).
           colorRows={colorRowChoices(evaluatedItems).filter((row) => row.id !== item.id)}
           colorItemId={colorItemId}
           colorError={colorError}
           onColorRowChange={(nextColorItemId) => executeCommand({
             kind: 'update-appearance', itemId: item.id, appearance: { colorItemId: nextColorItemId },
           })}
-          // Choosing a shade takes the object back from its colour row.
+          // Choosing a shade takes the object back from its color row.
           onStyleChange={(style) => executeCommand({
             kind: 'update-appearance', itemId: item.id, appearance: { style, colorItemId: null },
           })}

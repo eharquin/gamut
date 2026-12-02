@@ -1,8 +1,8 @@
-# Incremental Evaluation and Colour Acceptance Record
+# Incremental Evaluation and Color Acceptance Record
 
 - **Issue:** [#419](https://github.com/eharquin/gamut/issues/419)
 - **Release:** 0.6.0 (release notes added with the release)
-- **Milestone:** [Incremental Evaluation and Colour](../requirements/milestones/incremental-evaluation-and-colour.md)
+- **Milestone:** [Incremental Evaluation and Color](../requirements/milestones/incremental-evaluation-and-color.md)
 - **Status:** In progress
 
 This record tracks the evidence required to accept release 0.6.0:
@@ -36,9 +36,9 @@ The environment of the
 | IEC-005 — Drag responsiveness | 0.5.0: 22.9–23.2 updates per second; input to frame 43–45 / 69–72 ms; longest frame 100 ms. | Figures after, `--input stream --seconds 30`. | Pending |
 | IEC-006 — Lists and memory | 0.5.0: `pga-point-lists` 2.5 updates per second; 31 MB allocated per update. | Figures after. | Pending |
 | IEC-007 — Investigations | — | The causes recorded in the performance baseline ([#417](https://github.com/eharquin/gamut/issues/417), [#418](https://github.com/eharquin/gamut/issues/418)). | Pending |
-| IEC-008 — Colour values | — | Colour functions, broadcasting, clamping, diagnostics, reserved names, language 2 → 3 ([#381](https://github.com/eharquin/gamut/issues/381)). | Pending |
-| IEC-009 — Colour rows | — | `colorItemId`, fallbacks, folder section, copy without the row, format 14 → 15 ([#416](https://github.com/eharquin/gamut/issues/416)). | Pending |
-| IEC-010 — Lists of colours | — | Element-wise colouring, length diagnostics, the gradient example ([#415](https://github.com/eharquin/gamut/issues/415)). | Pending |
+| IEC-008 — Color values | — | Color functions, broadcasting, clamping, diagnostics, reserved names, language 2 → 3 ([#381](https://github.com/eharquin/gamut/issues/381)). | Pending |
+| IEC-009 — Color rows | — | `colorItemId`, fallbacks, folder section, copy without the row, format 14 → 15 ([#416](https://github.com/eharquin/gamut/issues/416)). | Pending |
+| IEC-010 — Lists of colors | — | Element-wise coloring, length diagnostics, the gradient example ([#415](https://github.com/eharquin/gamut/issues/415)). | Pending |
 | IEC-011 — Compatibility | — | Migrations to format 15 and language 3; the 0.1.0 to 0.5.0 documents; DOC-014 in 0.5.0. | Pending |
 | IEC-012 — Corrective fixes | — | One row per defect: issue, pull request, regression test. | Pending |
 | IEC-013 — Accessibility and release | — | `npm run verify` on the release commit; the manual checklist below; the release checklist below. | Pending |
@@ -83,19 +83,19 @@ To be completed on every browser in the table above, on the release build.
 - [ ] Labels, appearances and positions of list elements (`P[0]`,
   `B[0][0]`) are those of 0.5.0.
 - [ ] Write `t` as a slider and `rgb(t, 1, 0.4)`. Choose that row as the
-  colour of `E = point(1, 1)`, then move `t`: `E` changes colour. Rename and
+  color of `E = point(1, 1)`, then move `t`: `E` changes color. Rename and
   unname the row: `E` keeps it. Delete it: `E` falls back with a diagnostic.
-- [ ] Colour a list of points with a list of colours of the same length, of
+- [ ] Color a list of points with a list of colors of the same length, of
   length one, and of another length. Draw the Bézier gradient of #381.
 - [ ] Write `rgb(255, 0, 0)` and read the diagnostic that reminds of the
   0 to 1 range. Write
   `rgb(1, 0, 0) + rgb(0, 1, 0)` and read the diagnostic.
-- [ ] Turn on a folder's **Color** section over rows that use a colour row,
+- [ ] Turn on a folder's **Color** section over rows that use a color row,
   and copy that folder into a graph without the row.
 - [ ] Open the 0.1.0 to 0.5.0 regression documents and a 0.5.0 scene link
   unchanged. Open a 0.5.0 library and archive, and find every graph.
 - [ ] Repeat the keyboard, focus, accessible-name, screen-reader, 200 % zoom,
-  narrow-window and reduced-motion checks for colour rows, swatches and the
+  narrow-window and reduced-motion checks for color rows, swatches and the
   appearance menu.
 
 ## Release checklist

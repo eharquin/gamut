@@ -35,7 +35,7 @@ export type CanonicalAppearance = Readonly<{
   labelVisible: boolean
   label: string
   style: string
-  /** The item identity of a colour row whose colour overrides `style` (#416), or null. */
+  /** The item identity of a color row whose color overrides `style` (#416), or null. */
   colorItemId: string | null
   borderVisible: boolean
   orientationVisible: boolean
@@ -508,7 +508,7 @@ export function migrateDocument(value: unknown): unknown {
       continue
     }
     if (version === 14) {
-      // Version 14 objects took their colour from their style alone (#416).
+      // Version 14 objects took their color from their style alone (#416).
       const withColorRow = (appearance: unknown) =>
         appearance === null || typeof appearance !== 'object' || Array.isArray(appearance)
           ? appearance
@@ -698,8 +698,8 @@ function appearanceRecord(value: unknown, path: string): Appearance {
     labelVisible: truth(item.labelVisible, path + '.labelVisible'),
     label: text(item.label, path + '.label'),
     style,
-    // Any identity is kept: a deleted colour row falls back to the style
-    // with a diagnostic, and undoing the deletion brings its colour back.
+    // Any identity is kept: a deleted color row falls back to the style
+    // with a diagnostic, and undoing the deletion brings its color back.
     colorItemId: item.colorItemId === null ? null : text(item.colorItemId, path + '.colorItemId', true),
     borderVisible: truth(item.borderVisible, path + '.borderVisible'),
     orientationVisible: truth(item.orientationVisible, path + '.orientationVisible'),

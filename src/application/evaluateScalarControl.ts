@@ -148,7 +148,7 @@ export function valueSourceEvaluator(
   return (source) => {
     const parsed = parseExpression(source)
     if (!parsed.ok) return { status: 'invalid', diagnostic: parsed.diagnostic }
-    // A colour row named alone, as in a label `${C}`, gives its colour (#381).
+    // A color row named alone, as in a label `${C}`, gives its color (#381).
     if (parsed.expression.kind === 'reference') {
       const targets = declarations.get(parsed.expression.name)
       const evaluation = targets?.length === 1 ? targets[0].evaluation : null
@@ -169,7 +169,7 @@ export function valueSourceEvaluator(
       const evaluation = targets[0].evaluation
       if (evaluation?.status === 'function') return invalid('LANG_FUNCTION_VALUE', `“${reference.name}” is a function: call it, as in ${evaluation.signature}.`, reference.span)
       if (evaluation?.status !== 'valid') return invalid('LANG_INVALID_DEPENDENCY', `The dependency “${reference.name}” is invalid.`, reference.span)
-      if (evaluation.valueType === 'color') return invalid('LANG_COLOR_VALUE', `“${reference.name}” is a colour, which cannot be used inside an expression.`, reference.span)
+      if (evaluation.valueType === 'color') return invalid('LANG_COLOR_VALUE', `“${reference.name}” is a color, which cannot be used inside an expression.`, reference.span)
       resolved.set(reference.name, evaluation.value)
     }
     // A call to a declared name needs a valid function, as in a row.

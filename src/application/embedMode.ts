@@ -12,7 +12,7 @@ export type EmbedOptions = Readonly<{
   /**
    * `bg=transparent` lets the page around the frame show through the canvas;
    * `bg=rrggbb` or `bg=rgb`, hexadecimal digits without `#`, paints it in that
-   * colour. Null keeps the background of the theme.
+   * color. Null keeps the background of the theme.
    */
   background: string | null
 }>

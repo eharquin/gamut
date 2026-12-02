@@ -82,11 +82,11 @@ export function defaultStyleForKind(kind: string): string {
 export type ResolvedAppearance = Readonly<{
   visible: boolean
   styleId: string
-  /** The colour drawn: the colour row's when it has one (#416), else the style's. */
+  /** The color drawn: the color row's when it has one (#416), else the style's. */
   color: string
-  /** The colour row the object takes its colour from, or null. */
+  /** The color row the object takes its color from, or null. */
   colorItemId: string | null
-  /** Why the object falls back from its colour row to its style, or null. */
+  /** Why the object falls back from its color row to its style, or null. */
   colorError: string | null
   labelVisible: boolean
   /** Stored label text, authoritative for editing; empty selects the default. */
@@ -139,7 +139,7 @@ export function resolveItemAppearance(
   appearance: ExpressionAppearance | undefined,
   kind: string,
   declaredName: string | null,
-  /** The document's colour rows; without them, the style gives the colour. */
+  /** The document's color rows; without them, the style gives the color. */
   colorRows?: ColorRowLookup,
 ): ResolvedAppearance {
   const styleId = appearance?.style ?? defaultStyleForKind(kind)

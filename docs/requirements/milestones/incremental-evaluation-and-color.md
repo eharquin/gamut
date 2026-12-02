@@ -1,11 +1,11 @@
-# Incremental Evaluation and Colour Milestone
+# Incremental Evaluation and Color Milestone
 
 **Status:** Draft for review
 **Kind:** Product milestone
 **Release:** 0.6.0 (release notes added with the release)
 **Depends on:** Performance and Corrections (release 0.5.0), whose acceptance
 record is completed by [#397](https://github.com/eharquin/gamut/issues/397)
-**Acceptance:** [Incremental Evaluation and Colour Acceptance Record](../../acceptance/incremental-evaluation-and-colour.md)
+**Acceptance:** [Incremental Evaluation and Color Acceptance Record](../../acceptance/incremental-evaluation-and-color.md)
 **Applies:** PERF-001 through PERF-004 and PERF-006 (PERF-005 stays
 **Planned**); TEST-001 through TEST-005; LANG-001 through LANG-009; DOC-002,
 DOC-003, DOC-013 and DOC-014; APP-004 and APP-008 as amended by
@@ -16,13 +16,13 @@ CMD-008; SEC-001 and SEC-002; A11Y-001 through A11Y-014;
 [document format §2.2 and §4](../../specifications/document-format.md);
 [performance baseline](../../architecture/performance-baseline.md)
 **Date:** 2026-12-01
-**Amended:** 2026-12-02, IEC-008 and IEC-010: a colour is a row's value, an
-out-of-range component is an error, and building a list of colours moves to
+**Amended:** 2026-12-02, IEC-008 and IEC-010: a color is a row's value, an
+out-of-range component is an error, and building a list of colors moves to
 #415, as decided for #381
 
 ## Objective
 
-Make a change cost what it changes, and let documents compute their colours.
+Make a change cost what it changes, and let documents compute their colors.
 
 **What a change costs.**
 - A drag, a slider or a keystroke re-evaluates only the rows that depend on
@@ -33,10 +33,10 @@ Make a change cost what it changes, and let documents compute their colours.
 - Large point lists are drawn as one path.
 - An anchor is validated without evaluating the document.
 
-**Colours.**
+**Colors.**
 - A document writes `rgb`, `hsv` and `hsl`.
-- An object takes its colour from a colour row.
-- A list object is coloured element by element.
+- An object takes its color from a color row.
+- A list object is colored element by element.
 
 **How the milestone is judged.**
 - Every optimization is observationally equivalent to the path it replaces,
@@ -63,11 +63,11 @@ A user, without developer tools, shall be able to do the following:
   such as `pga-point-lists`, markedly more fluidly than in 0.5.0.
 - **Drag a base near anchors.** Drag the base of a vector across a heavy
   graph without a stall near any anchor.
-- **Compute a colour.** Write `rgb(t, 1, 0.4)`, see its swatch, choose
-  that row as the colour of an object, and recolour the object with a
+- **Compute a color.** Write `rgb(t, 1, 0.4)`, see its swatch, choose
+  that row as the color of an object, and recolor the object with a
   slider.
-- **Colour a list.** Colour a sampled curve element by element with a list
-  of colours, as in the gradient example of #381.
+- **Color a list.** Color a sampled curve element by element with a list
+  of colors, as in the gradient example of #381.
 - **Open older work.** Reopen every 0.5.0 document, scene link, library and
   archive, and find it drawn as before.
 - **Use every input.** Do all of the above by keyboard, with a screen reader,
@@ -76,7 +76,7 @@ A user, without developer tools, shall be able to do the following:
 Excluded from this milestone:
 - a frame budget of 16 ms for every gesture and document (PERF-005);
 - rendering through a canvas or WebGL, workers, and WebAssembly;
-- colour arithmetic, `mix`, and a colour picker;
+- color arithmetic, `mix`, and a color picker;
 - the selection of several rows (#365).
 
 ## Completion criteria
@@ -136,28 +136,28 @@ Excluded from this milestone:
 
   ([#417](https://github.com/eharquin/gamut/issues/417),
   [#418](https://github.com/eharquin/gamut/issues/418))
-- **IEC-008 — Colour values:**
-  - `rgb`, `hsv` and `hsl` make an algebra-independent colour
+- **IEC-008 — Color values:**
+  - `rgb`, `hsv` and `hsl` make an algebra-independent color
     value under language §2 and §10, reserved in language version 3.
-  - A colour is a row's value, or an alias `D = C`; any other use is a
+  - A color is a row's value, or an alias `D = C`; any other use is a
     diagnostic.
   - A component out of its range, or non-finite, is a diagnostic on that
     argument; the hue is in radians and wraps.
-  - A colour row shows a swatch, and a label `${C}` writes it `rgb(r, g, b)`.
+  - A color row shows a swatch, and a label `${C}` writes it `rgb(r, g, b)`.
 
   ([#381](https://github.com/eharquin/gamut/issues/381))
-- **IEC-009 — Colour rows:**
-  - An appearance refers to a colour row by item identity
+- **IEC-009 — Color rows:**
+  - An appearance refers to a color row by item identity
     (`Appearance.colorItemId`, format 15), under APP-008 as amended.
   - It falls back to its style with a diagnostic when the row is missing or
-    is not a single colour.
+    is not a single color.
   - A folder's **Color** section overwrites it.
 
   ([#416](https://github.com/eharquin/gamut/issues/416))
-- **IEC-010 — Lists of colours:**
-  - The colour functions broadcast over list arguments, making a list of
-    colours, shown as a strip of swatches.
-  - A list object takes its colours element by element, under APP-004 as
+- **IEC-010 — Lists of colors:**
+  - The color functions broadcast over list arguments, making a list of
+    colors, shown as a strip of swatches.
+  - A list object takes its colors element by element, under APP-004 as
     amended.
   - It falls back to its style with a diagnostic naming both lengths when
     they differ.
@@ -196,10 +196,10 @@ every machine nor for every document.
 4. **#395.**
 5. **#393b.** Packed lists.
 6. **#394.**
-7. **The colours:** #381, then #416, then #415.
+7. **The colors:** #381, then #416, then #415.
 
-#381 follows #393a, since a colour list is a list of the same kind. #415
-follows #393b and #394, which it extends to coloured runs.
+#381 follows #393a, since a color list is a list of the same kind. #415
+follows #393b and #394, which it extends to colored runs.
 
 **Thresholds.**
 - The 0.5.0 sequencing estimated a drag of `pga-sdf-marching` at 12 to 18 ms

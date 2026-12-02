@@ -547,7 +547,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     expect(within(menu).getByRole('button', { name: 'Vectors' })).toBeInTheDocument()
     expect(within(menu).queryByText('Label')).not.toBeInTheDocument()
     fireEvent.click(within(menu).getByRole('button', { name: 'Purple' }))
-    // Off by default: the row keeps its own colour.
+    // Off by default: the row keeps its own color.
     expect(swatch('Expression 2')).toBe(before)
     fireEvent.click(within(menu).getByRole('checkbox', { name: 'Overwrite appearance' }))
     expect(swatch('Expression 2')).not.toBe(before)
@@ -564,7 +564,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     expect(styles).toMatch(/\.folder-row:hover \.folder-actions > \*,\s*\.folder-row:focus-within \.folder-actions > \* \{\s*visibility: visible;/)
     // The row outside the folder is unchanged.
     expect(screen.getByRole('button', { name: /^Open .* menu for A$/ })).toBeInTheDocument()
-    // One undo turns the overwrite off and gives the row its colour back.
+    // One undo turns the overwrite off and gives the row its color back.
     fireEvent.keyDown(document, { key: 'Escape' })
     fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
     expect(swatch('Expression 2')).toBe(before)
@@ -585,7 +585,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     let menu = screen.getByRole('dialog', { name: 'Folder Basis' })
     const master = () => within(screen.getByRole('dialog', { name: 'Folder Basis' })).getByRole<HTMLInputElement>('checkbox', { name: 'Overwrite appearance' })
     fireEvent.click(within(menu).getByRole('button', { name: 'Purple' }))
-    // Colour only: every row takes the folder's colour, and the master switch is mixed.
+    // Color only: every row takes the folder's color, and the master switch is mixed.
     fireEvent.click(within(menu).getByRole('switch', { name: 'Overwrite Color' }))
     expect(swatch('Expression 1')).not.toBe(before)
     expect(swatch('Expression 2')).toBe(swatch('Expression 1'))
@@ -594,7 +594,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     expect(screen.getByRole('button', { name: 'Open appearance menu for folder Basis' })).not.toHaveClass('is-inactive')
     fireEvent.keyDown(document, { key: 'Escape' })
 
-    // The vector keeps its menu: its colour is the folder's, disabled, its style its own.
+    // The vector keeps its menu: its color is the folder's, disabled, its style its own.
     fireEvent.click(screen.getByRole('button', { name: /^Open .* menu for A$/ }))
     const rowMenu = screen.getByRole('dialog', { name: 'Vector' })
     expect(within(rowMenu).getByText('Set by the folder Basis')).toBeInTheDocument()
@@ -604,7 +604,7 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     expect(within(rowMenu).getByRole('button', { name: 'Dashed' })).toBeEnabled()
     fireEvent.keyDown(document, { key: 'Escape' })
 
-    // The scalar keeps its menu too, its colour set by the folder.
+    // The scalar keeps its menu too, its color set by the folder.
     fireEvent.click(screen.getByRole('button', { name: /^Open .* menu for B$/ }))
     const scalarMenu = screen.getAllByRole('dialog').at(-1)!
     expect(within(scalarMenu).getByRole('group', { name: 'Set by the folder Basis' })).toBeDisabled()

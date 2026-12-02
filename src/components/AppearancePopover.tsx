@@ -83,23 +83,23 @@ type AppearancePopoverProps = Readonly<{
   }>
   control?: ExpressionControl
   /**
-   * In a row's menu, the folders that overwrite its colour and the settings
+   * In a row's menu, the folders that overwrite its color and the settings
    * of its kind (#376), by name: those sections are disabled.
    */
   locked?: Readonly<{ color?: string; style?: string }>
   reducedMotion?: boolean
   anchorRef: RefObject<HTMLButtonElement | null>
-  /** The colour drawn, when a colour row gives it (#416); the style's otherwise. */
+  /** The color drawn, when a color row gives it (#416); the style's otherwise. */
   color?: string
-  /** The document's colour rows, offered after the ramps (#416). */
+  /** The document's color rows, offered after the ramps (#416). */
   colorRows?: readonly ColorRowChoice[]
-  /** The colour row the object takes its colour from, or null. */
+  /** The color row the object takes its color from, or null. */
   colorItemId?: string | null
-  /** Why the object falls back from its colour row to its style. */
+  /** Why the object falls back from its color row to its style. */
   colorError?: string | null
   onColorRowChange?(itemId: string): void
   /**
-   * The menu of a colour row (#381): its colour and components, read only,
+   * The menu of a color row (#381): its color and components, read only,
    * and the space it is written in, which it may rewrite.
    */
   colorValue?: Readonly<{
@@ -111,11 +111,11 @@ type AppearancePopoverProps = Readonly<{
     /** The tooltip of the button of each space. */
     spaceTitle(space: ColorFunctionName): string
     onSpaceChange(space: ColorFunctionName): void
-    /** The colour of the row, which the palette shows as chosen when it holds it. */
+    /** The color of the row, which the palette shows as chosen when it holds it. */
     value: OwnedColor
-    /** Writes the row as this colour, in its space: the palette and the colour rows choose one. */
+    /** Writes the row as this color, in its space: the palette and the color rows choose one. */
     setColor(color: OwnedColor): void
-    /** The picker of the colour in its space, which writes numbers. */
+    /** The picker of the color in its space, which writes numbers. */
     picker: Readonly<{
       components: readonly [number, number, number]
       names: readonly [string, string, string]
@@ -292,15 +292,15 @@ export function AppearancePopover({
   const list = kind.startsWith('List')
   const selected = paletteEntry(styleId) ?? paletteEntry('blue-4')!
   const shade = Number(selected.id.slice(selected.ramp.length + 1))
-  // A colour row shows the palette colour it holds; otherwise the hue last chosen.
+  // A color row shows the palette color it holds; otherwise the hue last chosen.
   const heldEntry = colorValue
     ? STUDIO_COLORS.find((candidate) => { const color = colorFromHex(candidate.hex); return color !== null && sameDisplayedColor(color, colorValue.value) })
     : undefined
   const [colorRamp, setColorRamp] = useState(selected.ramp)
   /**
    * The hues, the shades of the chosen hue, and, given `pickRow`, the
-   * document's colour rows, as every object's Color section shows them: an
-   * object takes the colour as its style, a colour row as its value.
+   * document's color rows, as every object's Color section shows them: an
+   * object takes the color as its style, a color row as its value.
    */
   const palette = (choice: Readonly<{
     ramp: string
@@ -350,7 +350,7 @@ export function AppearancePopover({
               className="appearance-shade appearance-color-row"
               style={{ backgroundColor: cssColor(row.color) }}
               title={`${row.name}: ${inspectColor(row.color)}`}
-              aria-label={`Use the colour of row ${row.name}`}
+              aria-label={`Use the color of row ${row.name}`}
               aria-pressed={choice.rowPressed(row)}
               onClick={() => choice.pickRow?.(row)}
             />
@@ -576,7 +576,7 @@ export function AppearancePopover({
               const color = colorFromHex(entry.hex)
               if (color) colorValue.setColor(color)
             },
-            // A colour row offers the palette only, not the other colour rows.
+            // A color row offers the palette only, not the other color rows.
             rowPressed: () => false,
             disabledBecause: colorValue.picker.disabledBecause,
           })}
@@ -608,7 +608,7 @@ export function AppearancePopover({
           ramp: selected.ramp,
           shade,
           huePressed: (ramp) => ramp === selected.ramp && !colorItemId,
-          // A colour row overrides the style (#416): no shade is chosen then.
+          // A color row overrides the style (#416): no shade is chosen then.
           shadePressed: (entry) => entry.id === styleId && !colorItemId,
           pick: (entry) => onStyleChange(entry.id),
           rowPressed: (row) => row.id === colorItemId,

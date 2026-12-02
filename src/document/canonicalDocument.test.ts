@@ -242,7 +242,7 @@ describe('canonical document format', () => {
     expect(parseCanonicalDocument(JSON.stringify(version6(sample()))).view.display.valuesVisible).toBe(true)
   })
 
-  it('opens language version 2 as version 3, which only reserves the colour functions (#381)', () => {
+  it('opens language version 2 as version 3, which only reserves the color functions (#381)', () => {
     const current = toCanonicalDocument(expressionDocument([
       { id: 'a', source: 'rgb = 1' },
       { id: 'b', source: 'A = norm(e1)' },

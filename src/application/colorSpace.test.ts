@@ -4,7 +4,7 @@ import { colorRowSource } from './colorSpace'
 
 const orange: OwnedColor = { kind: 'color', red: 1, green: 0.5, blue: 0 }
 
-describe('rewriting a colour row in another space (#381)', () => {
+describe('rewriting a color row in another space (#381)', () => {
   it('writes the components in the space chosen, keeping the declaration', () => {
     const written = colorRowSource('C = rgb(1, 0.5, 0)')
     if (written.kind !== 'numbers') throw new Error('expected numbers')
@@ -17,13 +17,13 @@ describe('rewriting a colour row in another space (#381)', () => {
   it('reads the numbers as written, and writes others in the same space for the picker', () => {
     const written = colorRowSource('C = hsv(-1, 0, 0.25)')
     if (written.kind !== 'numbers') throw new Error('expected numbers')
-    // The hue of a grey is kept as written, not read back from the colour.
+    // The hue of a grey is kept as written, not read back from the color.
     expect(written.components).toEqual([-1, 0, 0.25])
     expect(written.write([-1, 0.123456, 1], 4)).toBe('C = hsv(-1, 0.1235, 1)')
     expect(written.write([6.283185, 1, -0], 2)).toBe('C = hsv(6.28, 1, 0)')
   })
 
-  it('keeps the colour, to the display rounding', () => {
+  it('keeps the color, to the display rounding', () => {
     const written = colorRowSource('hsl(-1, 0.3, 0.7)')
     if (written.kind !== 'numbers') throw new Error('expected numbers')
     const color = colorFrom('hsl', [-1, 0.3, 0.7])
@@ -48,7 +48,7 @@ describe('rewriting a colour row in another space (#381)', () => {
     expect(spaced.rename('rgb')).toBe('  rgb( a , 0.5,b)')
   })
 
-  it('rewrites nothing that is not a colour call', () => {
+  it('rewrites nothing that is not a color call', () => {
     expect(colorRowSource('D = C')).toEqual({ kind: 'other' })
     expect(colorRowSource('f(x) = rgb(x, 0, 0)')).toEqual({ kind: 'other' })
     expect(colorRowSource('rgb(1, 0')).toEqual({ kind: 'other' })

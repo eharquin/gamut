@@ -2,7 +2,7 @@ import { COLOR_FUNCTIONS, colorComponents, type ColorFunctionName, type OwnedCol
 import type { SurfaceExpressionNode } from '../language/ast'
 import { parseDocumentExpression } from '../language/parseExpression'
 
-/** How a colour row is written, as its appearance menu reads it (#381). */
+/** How a color row is written, as its appearance menu reads it (#381). */
 export type ColorRowSource =
   /**
    * `[C =] rgb(a, b, c)` with three numbers: the menu can write it in another
@@ -11,15 +11,15 @@ export type ColorRowSource =
   | Readonly<{
       kind: 'numbers'
       space: ColorFunctionName
-      /** The three numbers as written, which keep a hue that a grey colour no longer carries. */
+      /** The three numbers as written, which keep a hue that a grey color no longer carries. */
       components: readonly [number, number, number]
       rewrite(space: ColorFunctionName, color: OwnedColor, decimalPlaces: number): string
       write(components: readonly number[], decimalPlaces: number): string
     }>
   /**
-   * A colour call whose components are expressions. Converting them would
+   * A color call whose components are expressions. Converting them would
    * freeze them into numbers, so the menu only renames the function: the same
-   * three components are read in the other space, and the colour changes.
+   * three components are read in the other space, and the color changes.
    */
   | Readonly<{ kind: 'expressions'; space: ColorFunctionName; rename(space: ColorFunctionName): string }>
   /** Anything else, such as an alias `D = C`. */
@@ -43,9 +43,9 @@ function written(value: number, decimalPlaces: number): string {
 }
 
 /**
- * How the source of a colour row is written, and the same row in another
- * space. With numbers, the call is replaced by the colour's components in
- * that space, rounded to the display's decimal places, so the colour is kept.
+ * How the source of a color row is written, and the same row in another
+ * space. With numbers, the call is replaced by the color's components in
+ * that space, rounded to the display's decimal places, so the color is kept.
  * With expressions, only the function is renamed and the components are kept.
  * The declaration before the call is kept in both cases.
  */

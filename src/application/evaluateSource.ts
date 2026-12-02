@@ -66,7 +66,7 @@ export type EvaluationState =
       visualization: Readonly<{ status: 'available' }>
     }>
   | Readonly<{
-      /** A colour (#381): a row's value, drawn as nothing, shown as a swatch. */
+      /** A color (#381): a row's value, drawn as nothing, shown as a swatch. */
       status: 'valid'
       valueType: 'color'
       value: OwnedColor

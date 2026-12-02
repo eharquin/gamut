@@ -36,8 +36,8 @@ const drawnColor = (source: ExpressionDocument) => {
   return rendered.find((entry) => entry.id === 'e')?.color
 }
 
-describe('an object coloured by a colour row (#416)', () => {
-  it('takes the colour of its row, which a value it depends on changes', () => {
+describe('an object colored by a color row (#416)', () => {
+  it('takes the color of its row, which a value it depends on changes', () => {
     expect(drawnColor(document())).toBe('rgb(128 255 102)')
     const moved = { ...document(), items: document().items.map((item) => item.id === 't' ? { ...item, source: 't = 0' } : item) }
     expect(drawnColor(moved)).toBe('rgb(0 255 102)')
@@ -50,10 +50,10 @@ describe('an object coloured by a colour row (#416)', () => {
     }
   })
 
-  it('falls back to its style, saying why, when the row is gone, invalid, or not a colour', () => {
+  it('falls back to its style, saying why, when the row is gone, invalid, or not a color', () => {
     const cases: readonly [string | null, string][] = [
-      ['gone', 'Its colour row no longer exists: the style is used.'],
-      ['n', 'Its colour row is not a colour: the style is used.'],
+      ['gone', 'Its color row no longer exists: the style is used.'],
+      ['n', 'Its color row is not a color: the style is used.'],
     ]
     for (const [colorItemId, error] of cases) {
       const source = document(colorItemId)
@@ -65,10 +65,10 @@ describe('an object coloured by a colour row (#416)', () => {
     const broken = { ...document(), items: document().items.map((item) => item.id === 'c' ? { ...item, source: 'C = rgb(2, 0, 0)' } : item) }
     const lookup = colorRowLookup(evaluateDocument(broken, context))
     expect(resolveItemAppearance(broken.appearance.e, 'Vector', 'E', lookup).colorError)
-      .toBe('Its colour row is invalid: the style is used.')
+      .toBe('Its color row is invalid: the style is used.')
   })
 
-  it('uses its style without a colour row, or without the document evaluated', () => {
+  it('uses its style without a color row, or without the document evaluated', () => {
     const lookup = colorRowLookup(evaluateDocument(document(null), context))
     expect(resolveItemAppearance(document(null).appearance.e, 'Vector', 'E', lookup)).toMatchObject({
       color: studioColor('red-3'), colorItemId: null, colorError: null,
@@ -78,12 +78,12 @@ describe('an object coloured by a colour row (#416)', () => {
     })
   })
 
-  it('offers the colour rows of the document, by name or by rank', () => {
+  it('offers the color rows of the document, by name or by rank', () => {
     expect(colorRowChoices(evaluateDocument(document(), context)).map(({ id, name }) => [id, name]))
       .toEqual([['c', 'C'], ['u', 'Color row 3']])
   })
 
-  it('takes the colour row of a folder whose Color section overwrites its rows', () => {
+  it('takes the color row of a folder whose Color section overwrites its rows', () => {
     const inFolder = {
       ...document(null),
       items: document(null).items.map((item) => item.id === 'e' ? { ...item, folder: ['F'] } : item),
@@ -92,14 +92,14 @@ describe('an object coloured by a colour row (#416)', () => {
     const item = inFolder.items.find(({ id }) => id === 'e')!
     expect(rowAppearance(inFolder, item, 'Vector')).toMatchObject({ colorItemId: 'u', style: 'blue-2' })
     const withoutRow = { ...inFolder, folders: [{ ...inFolder.folders[0], appearance: { style: 'blue-2' } }] }
-    // The folder's colour replaces the row's own colour row too.
+    // The folder's color replaces the row's own color row too.
     const own = { ...withoutRow, appearance: { e: { colorItemId: 'c' } } }
     expect(rowAppearance(own, item, 'Vector')?.colorItemId).toBeUndefined()
   })
 })
 
-describe('colour rows in format 15 (#416)', () => {
-  it('stores the colour row of an appearance, and null without one', () => {
+describe('color rows in format 15 (#416)', () => {
+  it('stores the color row of an appearance, and null without one', () => {
     const stored = toCanonicalDocument(document(), 'system')
     expect(stored.formatVersion).toBe(15)
     expect(stored.appearance.e.colorItemId).toBe('c')
@@ -107,12 +107,12 @@ describe('colour rows in format 15 (#416)', () => {
     expect(parseCanonicalDocument(serializeCanonicalDocument(stored))).toEqual(stored)
   })
 
-  it('keeps a colour row that no longer exists, which falls back at evaluation', () => {
+  it('keeps a color row that no longer exists, which falls back at evaluation', () => {
     const stored = toCanonicalDocument(document('gone'), 'system')
     expect(parseCanonicalDocument(serializeCanonicalDocument(stored)).appearance.e.colorItemId).toBe('gone')
   })
 
-  it('refuses an empty or non-text colour row', () => {
+  it('refuses an empty or non-text color row', () => {
     const stored = toCanonicalDocument(document(), 'system')
     for (const colorItemId of ['', 3, true]) {
       const json = JSON.stringify({ ...stored, appearance: { ...stored.appearance, e: { ...stored.appearance.e, colorItemId } } })
@@ -120,7 +120,7 @@ describe('colour rows in format 15 (#416)', () => {
     }
   })
 
-  it('migrates format 14 appearances, folders included, to no colour row', () => {
+  it('migrates format 14 appearances, folders included, to no color row', () => {
     const current = toCanonicalDocument({
       ...document(null),
       folders: [{ path: ['F'], collapsed: false, appearance: { style: 'blue-2' }, overwrite: [] }],
@@ -141,7 +141,7 @@ describe('colour rows in format 15 (#416)', () => {
   })
 })
 
-describe('copying a folder with colour rows (#416)', () => {
+describe('copying a folder with color rows (#416)', () => {
   const folderDocument = (): ExpressionDocument => ({
     ...expressionDocument(
       [
@@ -155,7 +155,7 @@ describe('copying a folder with colour rows (#416)', () => {
     folders: [{ path: ['F'], collapsed: false, appearance: { colorItemId: 'inside' }, overwrite: [] }],
   })
 
-  it('follows a colour row copied with the folder, and drops one left behind', () => {
+  it('follows a color row copied with the folder, and drops one left behind', () => {
     const fragment = folderFragmentDocument(folderDocument(), ['F'])!
     const text = serializeFolderFragment(toCanonicalDocument(fragment, 'system'))
     const { document: parsed } = parseFolderFragment(text)

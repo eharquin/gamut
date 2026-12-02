@@ -22,13 +22,13 @@ type ColorPickerProps = Readonly<{
 const wrapHue = (hue: number) => ((hue % TAU) + TAU) % TAU
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 
-/** The CSS colour of components in a space, or a neutral grey when they make none. */
+/** The CSS color of components in a space, or a neutral grey when they make none. */
 function swatch(space: ColorFunctionName, components: readonly number[]): string {
   const color = colorFrom(space, components)
   return color.ok ? cssColor(color.color) : 'rgb(128 128 128)'
 }
 
-/** A track showing the colour along one component, the two others held. */
+/** A track showing the color along one component, the two others held. */
 function trackGradient(space: ColorFunctionName, components: readonly number[], index: number): string {
   const hue = space !== 'rgb' && index === 0
   const count = hue ? HUE_STOPS : 2
@@ -42,10 +42,10 @@ function trackGradient(space: ColorFunctionName, components: readonly number[], 
 }
 
 /**
- * A colour picker for one space (#381): for `hsv` and `hsl`, an area of
+ * A color picker for one space (#381): for `hsv` and `hsl`, an area of
  * saturation (across) and value or lightness (up) in the current hue, for a
  * pointer; and for every space, one slider per component on a track of the
- * colours it reaches, which the keyboard also drives.
+ * colors it reaches, which the keyboard also drives.
  */
 export function ColorPicker({ space, components, names, disabledBecause, onChange }: ColorPickerProps) {
   const disabled = disabledBecause !== null
@@ -89,7 +89,7 @@ export function ColorPicker({ space, components, names, disabledBecause, onChang
 
   return (
     <fieldset className="color-picker" disabled={disabled} title={disabledBecause ?? undefined}>
-      <legend className="visually-hidden">{`Pick the colour in ${space}`}</legend>
+      <legend className="visually-hidden">{`Pick the color in ${space}`}</legend>
       {space !== 'rgb' && (
         // The pointer's shortcut to the second and third sliders, which the keyboard uses instead.
         <div

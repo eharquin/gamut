@@ -88,7 +88,7 @@ To be completed on every browser in the table above, on the release build.
   `Name 2`; paste into an expression and get its sources one per line; use
   **Paste folder** in the add menu.
 - [ ] In a folder of vectors and lines, turn on **Color** only: every row takes
-  the colour and keeps its stroke, the master switch is mixed, and a row's
+  the color and keeps its stroke, the master switch is mixed, and a row's
   menu shows **Color** disabled naming the folder; turn on **Vectors**: only
   the vectors change; turn the master off and on.
 - [ ] Store a document of a later format (`formatVersion` 15) as the active
