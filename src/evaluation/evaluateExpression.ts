@@ -449,7 +449,7 @@ function scalarBoundary(
   return scalarMultivectorBoundary(value, expression, label)
 }
 
-function validatedListIndex(
+export function validatedListIndex(
   value: OwnedMultivector,
   length: number,
   expression: CoreExpressionNode,

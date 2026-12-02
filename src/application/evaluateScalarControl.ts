@@ -1,4 +1,4 @@
-import type { OwnedColor } from '../domain/color'
+import type { OwnedColor, OwnedColorList } from '../domain/color'
 import type { AlgebraEngine } from '../algebra/algebraEngine'
 import type { ExpressionControl } from '../document/expressionDocument'
 import type { Diagnostic, SourceSpan } from '../domain/diagnostic'
@@ -117,7 +117,7 @@ export function scalarSourceEvaluator(
 }
 
 export type SourceValueState =
-  | Readonly<{ status: 'valid'; value: LanguageValue | OwnedColor; span: SourceSpan }>
+  | Readonly<{ status: 'valid'; value: LanguageValue | OwnedColor | OwnedColorList; span: SourceSpan }>
   | Readonly<{ status: 'invalid'; diagnostic: Diagnostic }>
 
 /**
@@ -148,11 +148,11 @@ export function valueSourceEvaluator(
   return (source) => {
     const parsed = parseExpression(source)
     if (!parsed.ok) return { status: 'invalid', diagnostic: parsed.diagnostic }
-    // A color row named alone, as in a label `${C}`, gives its color (#381).
+    // A color row named alone, as in a label `${C}`, gives its color, or its colors (#381, #415).
     if (parsed.expression.kind === 'reference') {
       const targets = declarations.get(parsed.expression.name)
       const evaluation = targets?.length === 1 ? targets[0].evaluation : null
-      if (evaluation?.status === 'valid' && evaluation.valueType === 'color') {
+      if (evaluation?.status === 'valid' && (evaluation.valueType === 'color' || evaluation.valueType === 'colors')) {
         return { status: 'valid', value: evaluation.value, span: parsed.expression.span }
       }
     }
@@ -169,7 +169,7 @@ export function valueSourceEvaluator(
       const evaluation = targets[0].evaluation
       if (evaluation?.status === 'function') return invalid('LANG_FUNCTION_VALUE', `“${reference.name}” is a function: call it, as in ${evaluation.signature}.`, reference.span)
       if (evaluation?.status !== 'valid') return invalid('LANG_INVALID_DEPENDENCY', `The dependency “${reference.name}” is invalid.`, reference.span)
-      if (evaluation.valueType === 'color') return invalid('LANG_COLOR_VALUE', `“${reference.name}” is a color, which cannot be used inside an expression.`, reference.span)
+      if (evaluation.valueType === 'color' || evaluation.valueType === 'colors') return invalid('LANG_COLOR_VALUE', `“${reference.name}” is a color, which cannot be used inside an expression.`, reference.span)
       resolved.set(reference.name, evaluation.value)
     }
     // A call to a declared name needs a valid function, as in a row.

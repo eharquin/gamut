@@ -254,8 +254,9 @@ export function collectRenderedPrimitives(
   // An object may take its color from a color row (#416).
   const colorRows = colorRowLookup(evaluatedItems)
   const rendered = evaluatedItems.flatMap((evaluated): RenderedPrimitive[] => {
-    // A color row draws nothing (#381).
-    if (evaluated.evaluation?.status !== 'valid' || evaluated.evaluation.valueType === 'color') return []
+    // A color row, or a row of colors, draws nothing (#381, #415).
+    if (evaluated.evaluation?.status !== 'valid' || evaluated.evaluation.valueType === 'color' ||
+        evaluated.evaluation.valueType === 'colors') return []
     const kind = evaluated.evaluation.valueType === 'list'
       ? `List (${evaluated.evaluation.value.elements.length})`
       : interpretation.describe(evaluated.evaluation.entity)

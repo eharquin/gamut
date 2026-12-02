@@ -17,7 +17,7 @@ import type {
 import type { AnyInterpretation } from '../geometry/interpretation'
 import { colorRowChoices, colorRowLookup } from '../application/colorRows'
 import { colorRowSource } from '../application/colorSpace'
-import { colorComponents, cssColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
+import { colorComponents, cssColor, cssColorStrip, inspectColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
 import { declaredName } from '../language/declaredName'
 import { directScalarEdit } from '../language/directScalarEdit'
 import {
@@ -281,7 +281,9 @@ export function ExpressionRow({
         : `List (${evaluation.value.elements.length})`
       : evaluation.valueType === 'color'
         ? 'Color'
-        : interpretation.describe(evaluation.entity)
+        : evaluation.valueType === 'colors'
+          ? `Colors (${evaluation.value.colors.length})`
+          : interpretation.describe(evaluation.entity)
     : 'Object'
   const drawable = evaluation?.status === 'valid' &&
     (evaluation.valueType === 'list'
@@ -343,8 +345,12 @@ export function ExpressionRow({
   const colorValue = evaluation?.status === 'valid' && evaluation.valueType === 'color'
     ? cssColor(evaluation.value)
     : null
+  // A list of colors shows them as a strip of swatches (#415).
+  const colorStrip = evaluation?.status === 'valid' && evaluation.valueType === 'colors'
+    ? cssColorStrip(evaluation.value.colors)
+    : null
   const kindLabel = (
-    <span className="object-kind" style={{ color: colorValue ?? color }}>
+    <span className="object-kind" style={{ color: colorStrip ? undefined : colorValue ?? color }}>
       {kind}
       {/* The description ("at (1, 2)", "direction (0, 1)") is read out, not shown. */}
       {evaluation?.status === 'valid' && evaluation.valueType === 'single' &&
@@ -376,8 +382,8 @@ export function ExpressionRow({
   // not on every frame of a drag (#390).
   const inlineTitle = displayedValue.length <= VALUE_TITLE_INLINE_LIMIT
   const swatchFill = {
-    className: `appearance-swatch-fill${colorValue ? ' is-color-value' : ''}`,
-    style: { backgroundColor: colorValue ?? color },
+    className: `appearance-swatch-fill${colorValue ? ' is-color-value' : ''}${colorStrip ? ' is-color-list' : ''}`,
+    style: colorStrip ? { backgroundImage: colorStrip } : { backgroundColor: colorValue ?? color },
   }
   const valueOutput = evaluation?.status === 'valid' && (display.valuesVisible ? (
     <output
@@ -933,6 +939,15 @@ export function ExpressionRow({
             ? colorValueMenu(item.source, evaluation.value, display.decimalPlaces, (source, coalesce) => executeCommand({
               kind: 'update-source', itemId: item.id, source,
             }, coalesce ? `color-picker:${item.id}` : undefined))
+            : undefined}
+          colorList={evaluation.valueType === 'colors'
+            ? {
+                strip: cssColorStrip(evaluation.value.colors),
+                colors: evaluation.value.colors.map((entry) => ({
+                  color: cssColor(entry),
+                  text: inspectColor(entry, (component) => formatDisplayNumber(component, display.decimalPlaces)),
+                })),
+              }
             : undefined}
           color={color}
           // A row does not take its own color (#416).

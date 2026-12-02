@@ -1,6 +1,14 @@
 import type { AlgebraEngine } from '../algebra/algebraEngine'
 import { pureScalar } from '../algebra/engineSupport'
-import { colorFrom, inspectColor, isColorFunction, type ColorFunctionName } from '../domain/color'
+import {
+  colorFrom,
+  inspectColor,
+  inspectColorList,
+  isColorFunction,
+  ownedColorList,
+  type ColorFunctionName,
+  type OwnedColor,
+} from '../domain/color'
 import type {
   ExpressionDocument,
   ExpressionItem,
@@ -24,6 +32,7 @@ import {
 import {
   evaluateExpression,
   ExpressionEvaluationError,
+  validatedListIndex,
   type EvaluationBudget,
   type FunctionScope,
 } from '../evaluation/evaluateExpression'
@@ -458,17 +467,103 @@ export function analyseDocument(
   return { nodes, declarations, results, dependencyKeys }
 }
 
+type ValidState = Extract<EvaluationState, { status: 'valid' }>
+type ColorState = Extract<EvaluationState, { valueType: 'color' | 'colors' }>
+
+/** Whether a row's value is a color or a list of colors (#381, #415). */
+function isColorValued(state: ValidState): state is ColorState {
+  return state.valueType === 'color' || state.valueType === 'colors'
+}
+
+const isBareReference = (expression: CoreExpressionNode) =>
+  expression.kind === 'reference' && expression.property === null
+
 /**
- * A row whose expression is `rgb(…)`, `hsv(…)` or `hsl(…)`
- * (#381): each argument shall be one number, within the range the color
- * space gives it.
+ * Where a row's expression may name a color (#415): as an element of a
+ * list, as in [C0, C1], or as the list it indexes, as in colors[2]. Each
+ * place is the start of the name.
+ */
+function colorSlots(expression: CoreExpressionNode): ReadonlySet<number> {
+  const slots = new Set<number>()
+  if (expression.kind === 'list') {
+    for (const element of expression.elements) if (isBareReference(element)) slots.add(element.origin.start)
+  }
+  if (expression.kind === 'index' && isBareReference(expression.object)) slots.add(expression.object.origin.start)
+  return slots
+}
+
+/**
+ * The value of a row that builds colors, or null for any other row (#381,
+ * #415): a color function, a list of colors, or a list of colors indexed.
+ * `colorReferences` holds the colors the row names, by the start of their
+ * name.
+ */
+function evaluateColorRow(
+  expression: CoreExpressionNode,
+  colorReferences: ReadonlyMap<number, ColorState>,
+  evaluateArgument: (argument: CoreExpressionNode) => LanguageValue,
+): EvaluationState | null {
+  if (expression.kind === 'function' && isColorFunction(expression.name)) {
+    return evaluateColor(expression.name, expression.arguments, expression.origin, evaluateArgument)
+  }
+  if (expression.kind === 'list') {
+    const isColor = (element: CoreExpressionNode) =>
+      (element.kind === 'function' && isColorFunction(element.name)) ||
+      (element.kind === 'reference' && colorReferences.has(element.origin.start))
+    if (!expression.elements.some(isColor)) return null
+    const colors: OwnedColor[] = []
+    for (const [index, element] of expression.elements.entries()) {
+      const origin = expression.elementOrigins[index]
+      const state = element.kind === 'function' && isColorFunction(element.name)
+        ? evaluateColor(element.name, element.arguments, element.origin, evaluateArgument)
+        : element.kind === 'reference' ? colorReferences.get(element.origin.start) : undefined
+      if (!state) {
+        return diagnostic('LANG_COLOR_LIST', `List element ${index} is not a color: a list of colors holds colors only.`, origin)
+      }
+      if (state.status === 'invalid') return state
+      if (state.status !== 'valid' || state.valueType !== 'color') {
+        return diagnostic('LANG_NESTED_LIST', `List element ${index} is a list of colors; nested lists are not supported.`, origin)
+      }
+      colors.push(state.value)
+    }
+    return colorsState(colors)
+  }
+  if (expression.kind === 'index' && expression.object.kind === 'reference') {
+    const list = colorReferences.get(expression.object.origin.start)
+    if (!list) return null
+    if (list.valueType !== 'colors') {
+      return diagnostic('LANG_INDEX_TYPE', 'Only a list can be indexed.', expression.object.origin)
+    }
+    const { colors } = list.value
+    try {
+      const index = evaluateArgument(expression.index)
+      if (index.kind === 'multivector') {
+        return colorState(colors[validatedListIndex(index, colors.length, expression.index)])
+      }
+      return colorsState(index.elements.map((element, position) =>
+        colors[validatedListIndex(element.value, colors.length, expression.index, position)]))
+    } catch (error) {
+      if (!(error instanceof ExpressionEvaluationError)) throw error
+      return diagnostic(error.code, error.message, error.origin)
+    }
+  }
+  return null
+}
+
+/**
+ * A call to `rgb(…)`, `hsv(…)` or `hsl(…)` (#381): each argument shall be a
+ * number within the range the color space gives it. Lists of numbers
+ * broadcast like the arguments of any function (#415): lists of one length
+ * pair up, a number or a list of one applies to every element, and the
+ * call gives a list of colors.
  */
 function evaluateColor(
   name: ColorFunctionName,
   args: readonly CoreExpressionNode[],
+  origin: SourceSpan,
   evaluateArgument: (argument: CoreExpressionNode) => LanguageValue,
 ): EvaluationState {
-  const components: number[] = []
+  const components: (number | readonly number[])[] = []
   for (const argument of args) {
     let component: LanguageValue
     try {
@@ -477,25 +572,72 @@ function evaluateColor(
       if (!(error instanceof ExpressionEvaluationError)) throw error
       return diagnostic(error.code, error.message, error.origin)
     }
-    const scalar = component.kind === 'multivector' ? pureScalar(component) : null
+    if (component.kind === 'list') {
+      const numbers = component.groups ? null : component.elements.map(({ value }) => pureScalar(value))
+      if (!numbers || numbers.some((value) => value === null)) {
+        return diagnostic(
+          'LANG_COLOR_COMPONENT',
+          `A component of “${name}” must be a number or a list of numbers.`,
+          argument.origin,
+        )
+      }
+      components.push(numbers as number[])
+      continue
+    }
+    const scalar = pureScalar(component)
     if (scalar === null) {
-      return diagnostic(
-        'LANG_COLOR_COMPONENT',
-        component.kind === 'list'
-          ? `A component of “${name}” is a list; a color takes one number for each component.`
-          : `A component of “${name}” must be a number.`,
-        argument.origin,
-      )
+      return diagnostic('LANG_COLOR_COMPONENT', `A component of “${name}” must be a number.`, argument.origin)
     }
     components.push(scalar)
   }
-  const result = colorFrom(name, components)
-  if (!result.ok) return diagnostic('LANG_COLOR_COMPONENT', result.message, args[result.component].origin)
+  const lengths = components.flatMap((component) => (typeof component === 'number' ? [] : [component.length]))
+  if (lengths.length === 0) {
+    const result = colorFrom(name, components as number[])
+    if (!result.ok) return diagnostic('LANG_COLOR_COMPONENT', result.message, args[result.component].origin)
+    return colorState(result.color)
+  }
+  if (lengths.some((length) => length === 0)) {
+    if (lengths.every((length) => length === 0)) return colorsState([])
+    return diagnostic('LANG_LIST_LENGTH', 'An empty list is incompatible with a non-empty list.', origin)
+  }
+  const length = Math.max(...lengths)
+  if (lengths.some((candidate) => candidate !== 1 && candidate !== length)) {
+    return diagnostic('LANG_LIST_LENGTH', `List lengths ${[...new Set(lengths)].join(' and ')} are incompatible.`, origin)
+  }
+  const colors: OwnedColor[] = []
+  for (let index = 0; index < length; index += 1) {
+    const picked = components.map((component) =>
+      typeof component === 'number' ? component : component[component.length === 1 ? 0 : index])
+    const result = colorFrom(name, picked)
+    if (!result.ok) {
+      return diagnostic('LANG_COLOR_COMPONENT', `List element ${index}: ${result.message}`, args[result.component].origin)
+    }
+    colors.push(result.color)
+  }
+  return colorsState(colors)
+}
+
+function colorState(color: OwnedColor): EvaluationState {
   return {
     status: 'valid',
     valueType: 'color',
-    value: result.color,
-    inspection: inspectColor(result.color),
+    value: color,
+    inspection: inspectColor(color),
+    entity: COLOR_ENTITY,
+    primitive: null,
+    elements: null,
+    elementId: null,
+    visualization: AVAILABLE,
+  }
+}
+
+function colorsState(colors: readonly OwnedColor[]): EvaluationState {
+  const value = ownedColorList(colors)
+  return {
+    status: 'valid',
+    valueType: 'colors',
+    value,
+    inspection: inspectColorList(value),
     entity: COLOR_ENTITY,
     primitive: null,
     elements: null,
@@ -752,6 +894,8 @@ function evaluateWith(
     }
 
     const resolved = new Map<string, LanguageValue>()
+    /** The colors named where a row may name them, by the start of their name. */
+    const colorReferences = new Map<number, ColorState>()
     for (const reference of node.references) {
       const targets = declarations.get(reference.name)
       if (!targets) {
@@ -793,14 +937,20 @@ function evaluateWith(
         results.set(node.key, invalid)
         return invalid
       }
-      if (valueResult.valueType === 'color') {
+      if (isColorValued(valueResult)) {
         // A color is a row's value (#381): a row may name one alone, as
-        // the alias `D = C`; any other use is a diagnostic.
+        // the alias `D = C`, list colors, as in [C0, C1], or index a list
+        // of them, as in colors[2] (#415); any other use is a diagnostic.
         const lowered = lowerExpression(node.expression)
-        if (!parameters && node.property === 'value' && lowered.kind === 'reference' &&
-            lowered.name === reference.name && lowered.property === null) {
-          results.set(node.key, valueResult)
-          return valueResult
+        if (!parameters && node.property === 'value' && reference.property === null) {
+          if (lowered.kind === 'reference' && lowered.name === reference.name && lowered.property === null) {
+            results.set(node.key, valueResult)
+            return valueResult
+          }
+          if (colorSlots(lowered).has(reference.span.start)) {
+            colorReferences.set(reference.span.start, valueResult)
+            continue
+          }
         }
         const invalid = diagnostic(
           'LANG_COLOR_VALUE',
@@ -880,7 +1030,7 @@ function evaluateWith(
           const candidatePosition = results.get(nodeKey(candidate.item.id, 'position'))
           if (candidatePosition?.status !== 'valid') continue
           // A color has no position (#381).
-          if (candidateValue.valueType === 'color' || candidatePosition.valueType === 'color') continue
+          if (isColorValued(candidateValue) || isColorValued(candidatePosition)) continue
           if (candidateValue.valueType === 'single') {
             if (candidateValue.elementId && candidatePosition.value.kind === 'multivector') {
               localPositions.set(candidateValue.elementId,
@@ -937,7 +1087,7 @@ function evaluateWith(
       }
       if (reference.property !== null && positionNode) {
         const positionResult = evaluateNode(positionNode)
-        if (positionResult.status !== 'valid' || positionResult.valueType === 'color') {
+        if (positionResult.status !== 'valid' || isColorValued(positionResult)) {
           const invalid = diagnostic(
             'LANG_INVALID_DEPENDENCY',
             `The dependency “${reference.name}.position” is invalid.`,
@@ -994,19 +1144,22 @@ function evaluateWith(
       return state
     }
 
-    const colorCall = lowerExpression(node.expression)
-    if (node.property === 'value' && colorCall.kind === 'function' && isColorFunction(colorCall.name)) {
-      const state = evaluateColor(colorCall.name, colorCall.arguments, (argument) =>
-        evaluateExpression(argument, engine, resolveReference, node.item.id, evaluationBudget, functionScope))
-      results.set(node.key, state)
-      return state
+    const lowered = lowerExpression(node.expression)
+    if (node.property === 'value') {
+      const evaluateArgument = (argument: CoreExpressionNode) =>
+        evaluateExpression(argument, engine, resolveReference, node.item.id, evaluationBudget, functionScope)
+      const state = evaluateColorRow(lowered, colorReferences, evaluateArgument)
+      if (state) {
+        results.set(node.key, state)
+        return state
+      }
     }
 
     let value: LanguageValue
     const budgetBefore = { ...evaluationBudget }
     try {
       value = evaluateExpression(
-        lowerExpression(node.expression),
+        lowered,
         engine,
         resolveReference,
         node.item.id,
@@ -1076,7 +1229,7 @@ function evaluateWith(
     const positionResult = results.get(nodeKey(node.item.id, 'position'))
     if (positionResult?.status !== 'valid') continue
     // A color has no position (#381).
-    if (valueResult.valueType === 'color' || positionResult.valueType === 'color') continue
+    if (isColorValued(valueResult) || isColorValued(positionResult)) continue
     if (valueResult.valueType === 'single') {
       if (valueResult.elementId && positionResult.value.kind === 'multivector') {
         explicitPositions.set(valueResult.elementId, interpretation.positionOf(positionResult.value))
@@ -1183,7 +1336,7 @@ function evaluateWith(
         position: Readonly<{ x: number; y: number }> | null
         conflict: boolean
       }> => {
-        if (positionEvaluation?.status !== 'valid' || positionEvaluation.valueType === 'color') {
+        if (positionEvaluation?.status !== 'valid' || isColorValued(positionEvaluation)) {
           return resolveInheritedPosition(elementId)
         }
         const positionValue = positionEvaluation.value
@@ -1216,7 +1369,7 @@ function evaluateWith(
       const allVectors = elements.every((element) => interpretation.supportsHead(element.entity))
       let headInspection: string | null = null
       if (allVectors) {
-        const positions = positionEvaluation?.status === 'valid' && positionEvaluation.valueType !== 'color'
+        const positions = positionEvaluation?.status === 'valid' && !isColorValued(positionEvaluation)
           ? positionEvaluation.value
           : ownedList(elements.map((element, elementIndex) => {
               const position = positionAt(elementIndex, element.id).position ??
