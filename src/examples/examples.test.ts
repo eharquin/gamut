@@ -82,7 +82,8 @@ describe('shipped examples (#266, STORE-015)', () => {
         expect(evaluated.length).toBeGreaterThan(0)
         const failing = evaluated.filter((item) =>
           item.item.kind !== 'annotation' &&
-          (item.evaluation?.status !== 'valid' || (item.positionEvaluation && item.positionEvaluation.status !== 'valid')))
+          // A declared function has no value of its own (#340).
+          ((item.evaluation?.status !== 'valid' && item.evaluation?.status !== 'function') || (item.positionEvaluation && item.positionEvaluation.status !== 'valid')))
         expect(failing.map((item) => item.item.source)).toEqual([])
       })
     })
