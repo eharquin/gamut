@@ -904,6 +904,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const manipulation = useManipulation({
     document: expressionDoc,
     evaluationContext,
+    evaluated: evaluatedItems,
     rendered: renderedPrimitives,
     context: manipulationContext,
     targets,

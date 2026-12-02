@@ -6,7 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react'
-import { evaluateDocument } from '../application/evaluateDocument'
+import { evaluateDocumentItem, type EvaluatedDocumentItem } from '../application/evaluateDocument'
 import type { EvaluationContext } from '../application/evaluateSource'
 import {
   anchorTargets,
@@ -45,6 +45,8 @@ const DRAG_DEAD_ZONE = 3
 export type ManipulationOptions = Readonly<{
   document: ExpressionDocument
   evaluationContext: EvaluationContext
+  /** The evaluation of `document`, which validating an anchor reuses (#395). */
+  evaluated: readonly EvaluatedDocumentItem[]
   rendered: readonly RenderedPrimitive[]
   context: ManipulationContext
   targets: DragTargets
@@ -71,6 +73,7 @@ export function useManipulation(options: ManipulationOptions) {
   const {
     document: expressionDoc,
     evaluationContext,
+    evaluated,
     rendered: renderedPrimitives,
     context: manipulationContext,
     targets,
@@ -211,9 +214,8 @@ export function useManipulation(options: ManipulationOptions) {
             ? { ...entry, positionSource }
             : entry),
         }
-        return evaluateDocument(proposed, evaluationContext).find(
-          (result) => result.item.id === itemId,
-        )?.positionEvaluation?.status === 'valid'
+        return evaluateDocumentItem(proposed, evaluationContext, itemId, evaluated)
+          ?.positionEvaluation?.status === 'valid'
       })
       if (!next) {
         setViewportAnnouncement('No valid anchor target is available.')
@@ -311,9 +313,8 @@ export function useManipulation(options: ManipulationOptions) {
                 ? { ...item, positionSource }
                 : item),
             }
-            const valid = evaluateDocument(proposed, evaluationContext).find(
-              (result) => result.item.id === manipulation.itemId,
-            )?.positionEvaluation?.status === 'valid'
+            const valid = evaluateDocumentItem(proposed, evaluationContext, manipulation.itemId, evaluated)
+              ?.positionEvaluation?.status === 'valid'
             anchorValidityCache.current.set(key, valid)
             return valid
           },
@@ -367,9 +368,7 @@ export function useManipulation(options: ManipulationOptions) {
             ? { ...item, positionSource }
             : item),
         }
-        const candidate = evaluateDocument(candidateDocument, evaluationContext).find(
-          (result) => result.item.id === manipulation.itemId,
-        )
+        const candidate = evaluateDocumentItem(candidateDocument, evaluationContext, manipulation.itemId, evaluated)
         if (candidate?.positionEvaluation?.status === 'valid') {
           executeCommand({
             kind: 'update-position', itemId: manipulation.itemId, positionSource,

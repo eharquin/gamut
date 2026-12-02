@@ -35,7 +35,7 @@ function setup() {
     endDrag: vi.fn(),
   }
   const hook = renderHook(() => useManipulation({
-    document, evaluationContext, rendered, context, targets: dragTargets(context), viewport,
+    document, evaluationContext, evaluated: evaluatedItems, rendered, context, targets: dragTargets(context), viewport,
     objectRenderScale: 1.5, svgRef: { current: null },
     screenPoint: (x, y) => ({ x, y }), guardGestureSelection: () => {},
     ...spies,

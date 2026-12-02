@@ -5,7 +5,7 @@ import { PGA_2D_INTERPRETATION } from '../geometry/pga2Interpretation'
 import { VGA_2D_INTERPRETATION, type Vector2dEntity } from '../geometry/vga2Interpretation'
 import { expressionDocument } from '../document/expressionDocument'
 import type { ExpressionItem } from '../document/expressionDocument'
-import { declarationDependsOn, evaluateDocument, type EvaluatedDocumentItem } from './evaluateDocument'
+import { declarationDependsOn, evaluateDocument, evaluateDocumentItem, type EvaluatedDocumentItem } from './evaluateDocument'
 import { ElementIdentity, identityKey } from '../domain/languageValue'
 
 const engine = createVga2Engine()
@@ -85,6 +85,35 @@ describe('evaluation that reuses the previous one (#392)', () => {
     expect(first[11].evaluation).toMatchObject({ status: 'invalid', diagnostic: { code: 'LIMIT_DOCUMENT_VALUES' } })
     const after = edited(before, 0, 's = 2')
     expect(evaluateDocument(after, context, first)).toEqual(evaluateDocument(after, context))
+  })
+})
+
+describe('one row evaluated against the previous evaluation (#395)', () => {
+  const before = expressionDocument([
+    { id: 'v', source: 'V = e1', positionSource: '(1, 2)' },
+    { id: 't', source: 'T = V + e2', positionSource: 'V.head' },
+    { id: 'w', source: 'W = 2e2', positionSource: '(3, 4)' },
+  ])
+  const anchored = (positionSource: string) => ({
+    ...before,
+    items: before.items.map((item) => (item.id === 'v' ? { ...item, positionSource } : item)),
+  })
+
+  it.each(['T.position', 'T.head'])('finds the cycle of V anchored to %s, as a full evaluation does', (positionSource) => {
+    const current = evaluateDocument(before, context)
+    const proposed = anchored(positionSource)
+    const single = evaluateDocumentItem(proposed, context, 'v', current)
+    expect(single).toEqual(evaluateDocument(proposed, context).find(({ item }) => item.id === 'v'))
+    expect(single?.positionEvaluation).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_DEPENDENCY_CYCLE' } })
+  })
+
+  it('accepts an anchor to another row, and presents only that row', () => {
+    const current = evaluateDocument(before, context)
+    const proposed = anchored('W.head')
+    const single = evaluateDocumentItem(proposed, context, 'v', current)
+    expect(single).toEqual(evaluateDocument(proposed, context).find(({ item }) => item.id === 'v'))
+    expect(single?.positionEvaluation).toMatchObject({ status: 'valid' })
+    expect(evaluateDocumentItem(proposed, context, 'missing', current)).toBeNull()
   })
 })
 
