@@ -67,6 +67,11 @@ export function retainElementIdentity(
   return value
 }
 
+/**
+ * The identity a value stands for: a row's value, or a list element that an
+ * index, a reduction or `map` took out of its list. An element inside its
+ * list carries its identity in the list instead (#393).
+ */
 export function elementIdentity(value: OwnedMultivector): ElementIdentity | null {
   return elementIdentities.get(value) ?? null
 }
@@ -122,7 +127,6 @@ export function ownedList(elements: readonly ListElement[], groups?: readonly nu
   if (groups && groups.reduce((sum, length) => sum + length, 0) !== elements.length) {
     throw new RangeError('The inner lists of a list of lists must partition its elements.')
   }
-  elements.forEach((element) => retainElementIdentity(element.value, element.id))
   return Object.freeze({
     kind: 'list' as const,
     elements: Object.freeze(elements.map((element) => Object.freeze(element))),

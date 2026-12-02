@@ -776,7 +776,10 @@ function evaluateMap(
   for (let index = 0; index < length; index += 1) {
     let result: LanguageValue
     try {
-      result = callUserFunction(expression, declared, lists.map((list) => list.elements[index].value), engine,
+      // Each argument stands for its element, so that what the function
+      // computes from it keeps the element's lineage (#88).
+      const args = lists.map((list) => retainElementIdentity(list.elements[index].value, list.elements[index].id))
+      result = callUserFunction(expression, declared, args, engine,
         `${base}:${index}`, budget, functions!)
     } catch (error) {
       if (!(error instanceof ExpressionEvaluationError) || error.code.startsWith('LIMIT_')) throw error
@@ -917,10 +920,12 @@ function reduceList(
   // The first element is copied, so that a one-element list never returns
   // the element itself with its identity: `sum([V])` is not an alias of `V`.
   const first = ownedMultivector(values[0].coefficients, values[0].basis)
-  return withLineage(
-    values.slice(1).reduce((accumulated, next) => reduction.combine(engine, accumulated, next), first),
-    values,
-  )
+  const result = values.slice(1).reduce((accumulated, next) => reduction.combine(engine, accumulated, next), first)
+  // A reduction that selects an element, as `max` does, gives that element
+  // with its identity; another result keeps the elements' lineage.
+  const selected = values.indexOf(result)
+  if (selected >= 0) return retainElementIdentity(result, value.elements[selected].id)
+  return retainOperationSources(result, value.elements.map((element) => element.id))
 }
 
 /** Records operand lineage on a freshly computed single value. */
