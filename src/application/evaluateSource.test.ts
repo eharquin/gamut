@@ -5,11 +5,12 @@ import { createPga2Engine } from '../algebra/pgaEngine'
 import { VGA_2D_INTERPRETATION } from '../geometry/vga2Interpretation'
 import { PGA_2D_INTERPRETATION } from '../geometry/pga2Interpretation'
 import type { Vector2dEntity } from '../geometry/vga2Interpretation'
-import { evaluateSource } from './evaluateSource'
-import { ElementIdentity, ownedList, type LanguageValue, type OwnedList } from '../domain/languageValue'
+import { evaluateSource, presentEvaluation } from './evaluateSource'
+import { ElementIdentity, inspectLanguageValue, ownedList, type LanguageValue, type OwnedList } from '../domain/languageValue'
 import { evaluateExpression } from '../evaluation/evaluateExpression'
 import { lowerExpression } from '../language/lowerExpression'
 import { parseExpression } from '../language/parseExpression'
+import { ownedMultivector } from '../domain/multivector'
 
 const engine = createVga2Engine()
 const context = { engine, interpretation: VGA_2D_INTERPRETATION }
@@ -611,5 +612,18 @@ describe('source evaluation pipeline', () => {
       ],
     })
     expect(() => evaluate('vector(a, b)')).toThrow(/List lengths/)
+  })
+})
+
+describe('the inspection of a presented list (#393)', () => {
+  const elements = [1, 2, 3].map((x) => ({ id: new ElementIdentity(`v${x}`), value: ownedMultivector([x, x, -x, 0], VGA_2D_BASIS) }))
+  it.each([
+    ['a flat list', ownedList(elements)],
+    ['a list of lists', ownedList(elements, [1, 2])],
+    ['a list of lists with an empty inner list', ownedList(elements, [0, 3])],
+    ['the empty list', ownedList([])],
+  ])('joins the inspections of the elements of %s as inspectLanguageValue writes it', (_, value) => {
+    const presented = presentEvaluation(value, VGA_2D_INTERPRETATION)
+    expect(presented).toMatchObject({ status: 'valid', inspection: inspectLanguageValue(value) })
   })
 })
