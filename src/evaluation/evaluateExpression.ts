@@ -23,6 +23,7 @@ import {
 } from '../domain/languageValue'
 import type { ComparisonOperator, CoreExpressionNode } from '../language/ast'
 import { languageFunction, type ListReduction } from '../language/functions'
+import { columnMap } from './columnMap'
 
 export class ExpressionEvaluationError extends Error {
   readonly code: string
@@ -773,6 +774,24 @@ function evaluateMap(
   }
   const length = lengths[0]
   const base = `${scope}:map:${expression.origin.start}:${expression.origin.end}`
+  // Arithmetic on numbers is evaluated once on columns, with the results,
+  // identities, lineage and budget of the evaluation per element (#393),
+  // which still runs for anything else and gives every diagnostic.
+  if (functions!.depth < MAX_CALL_DEPTH) {
+    const columns = columnMap({
+      body: declared.body,
+      parameters: declared.parameters,
+      lists,
+      engine,
+      resolveReference: (name) => declared.resolveReference(name, null),
+      identity: (index) => new ElementIdentity(base, index),
+    })
+    if (columns && budget.work + columns.work <= MAX_EVALUATION_WORK) {
+      chargeWork(budget, columns.work, expression)
+      chargeElements(budget, length, expression)
+      return columns.list
+    }
+  }
   const results: LanguageValue[] = []
   let total = 0
   for (let index = 0; index < length; index += 1) {

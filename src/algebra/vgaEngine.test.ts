@@ -246,3 +246,26 @@ describe('VGA(2) division by a scalar (#383)', () => {
     expect(() => engine.divide(left, engine.scalar(Number.MAX_VALUE))).toThrow('non-finite intermediate')
   })
 })
+
+describe('dividing by a scalar (#383, #393)', () => {
+  const engine = createVga2Engine()
+  const divisors = [1, -1, 3, 0.1, 1E-160, 1E-170, 1E+150, 1E+160, -2.5E-300, 0]
+  const outcome = (run: () => number) => {
+    try {
+      return { value: run() }
+    } catch (error) {
+      return { error: (error as Error).message }
+    }
+  }
+
+  it.each(divisors)('scales by the scalar part of the inverse of %d, through scalarDivisor', (divisor) => {
+    for (const dividend of [1, -7.25, 1E+300, 3E-300]) {
+      const left = engine.scalar(dividend)
+      const right = engine.scalar(divisor)
+      expect(outcome(() => engine.divide(left, right).coefficients[0])).toEqual(
+        outcome(() => engine.multiply(left, engine.scalar(engine.inverse(right).coefficients[0])).coefficients[0]),
+      )
+      expect(outcome(() => engine.scalarDivisor(divisor))).toEqual(outcome(() => engine.inverse(right).coefficients[0]))
+    }
+  })
+})
