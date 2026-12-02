@@ -15,6 +15,7 @@ import type {
   ExpressionItem,
 } from '../document/expressionDocument'
 import type { AnyInterpretation } from '../geometry/interpretation'
+import { colorRowChoices, colorRowLookup } from '../application/colorRows'
 import { cssColor } from '../domain/color'
 import { declaredName } from '../language/declaredName'
 import { directScalarEdit } from '../language/directScalarEdit'
@@ -238,10 +239,13 @@ export function ExpressionRow({
     displayLabel,
     draggable,
     sliderInCanvas,
+    colorItemId,
+    colorError,
   } = resolveItemAppearance(
     appearance,
     kind,
     declaredName(item.source),
+    colorRowLookup(evaluatedItems),
   )
   // A label with `${…}` insertions is named by the text it shows.
   const labelText = appearanceSources.label
@@ -787,6 +791,9 @@ export function ExpressionRow({
           {labelRowShown && !noViz && display.labelsVisible && labelVisible && labelText?.error && (
             <p id={labelErrorId} className="expression-label-error" role="status">{labelText.error}</p>
           )}
+          {colorError && valid && (
+            <p className="expression-label-error" role="status">{colorError}</p>
+          )}
         </div>
         <div className="expression-end-actions">
           {/* In the top right corner of the row: whether the object is drawn. */}
@@ -865,8 +872,17 @@ export function ExpressionRow({
           locked={appearanceLocks}
           reducedMotion={reducedMotion}
           anchorRef={appearanceAnchorRef}
+          color={color}
+          // A row does not take its own colour (#416).
+          colorRows={colorRowChoices(evaluatedItems).filter((row) => row.id !== item.id)}
+          colorItemId={colorItemId}
+          colorError={colorError}
+          onColorRowChange={(nextColorItemId) => executeCommand({
+            kind: 'update-appearance', itemId: item.id, appearance: { colorItemId: nextColorItemId },
+          })}
+          // Choosing a shade takes the object back from its colour row.
           onStyleChange={(style) => executeCommand({
-            kind: 'update-appearance', itemId: item.id, appearance: { style },
+            kind: 'update-appearance', itemId: item.id, appearance: { style, colorItemId: null },
           })}
           onVisibleChange={(nextVisible) => executeCommand({
             kind: 'update-appearance', itemId: item.id, appearance: { visible: nextVisible },

@@ -382,7 +382,11 @@ explicitly include configurable display settings.
 - **APP-008:** Canonical appearance shall reference a registered semantic style
   identifier rather than a concrete color value. Unknown identifiers shall fail
   canonical validation; renderers may use an explicit defensive fallback only
-  before validation.
+  before validation. An appearance may also refer to a colour row by item
+  identity (`colorItemId`, [#416](https://github.com/eharquin/gamut/issues/416)):
+  the colour the row computes replaces the style, and a row that is missing or
+  not a colour falls back to the style with a diagnostic. A computed colour
+  carries no legibility guarantee, unlike the registered styles.
 - **APP-009:** A non-spatial value may use its style in textual presentation,
   but shall not expose object-visibility or visualizer-label controls when it
   has no render primitive.

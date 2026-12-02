@@ -6,6 +6,11 @@ export const MAX_EXPRESSION_ITEMS = 1_000
 export type ExpressionAppearance = Readonly<{
   visible?: boolean
   style?: string
+  /**
+   * The item identity of a colour row whose colour overrides `style` (#416);
+   * null or absent, the object takes the colour of its style.
+   */
+  colorItemId?: string | null
   labelVisible?: boolean
   label?: string
   borderVisible?: boolean

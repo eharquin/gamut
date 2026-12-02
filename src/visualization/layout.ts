@@ -1,3 +1,4 @@
+import { colorRowLookup } from '../application/colorRows'
 import type { EvaluatedDocumentItem } from '../application/evaluateDocument'
 import type { ExpressionAppearance, PointListDisplay, PointStyle, StrokeStyle } from '../document/expressionDocument'
 import { DEFAULT_APPEARANCE_SOURCES, type ItemAppearanceSources } from '../application/evaluateAppearanceSources'
@@ -250,8 +251,11 @@ export function collectRenderedPrimitives(
   omitted: number
 }> {
   const connections: RenderedPointListConnection[] = []
+  // An object may take its colour from a colour row (#416).
+  const colorRows = colorRowLookup(evaluatedItems)
   const rendered = evaluatedItems.flatMap((evaluated): RenderedPrimitive[] => {
-    if (evaluated.evaluation?.status !== 'valid') return []
+    // A colour row draws nothing (#381).
+    if (evaluated.evaluation?.status !== 'valid' || evaluated.evaluation.valueType === 'color') return []
     const kind = evaluated.evaluation.valueType === 'list'
       ? `List (${evaluated.evaluation.value.elements.length})`
       : interpretation.describe(evaluated.evaluation.entity)
@@ -263,6 +267,7 @@ export function collectRenderedPrimitives(
       appearance[evaluated.item.id],
       kind,
       declaredName(evaluated.item.source),
+      colorRows,
     )
     if (!visible) return []
     const labelVisible = labelsVisible && ownLabelVisible

@@ -28,13 +28,15 @@ export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
 export const MAX_SOURCE_LENGTH = 65_536
 export const MAX_MIGRATION_STEPS = 32
 export type ThemeMode = 'system' | 'light' | 'dark'
-export const CURRENT_FORMAT_VERSION = 14
+export const CURRENT_FORMAT_VERSION = 15
 export type CanonicalPrimitiveStyles = Readonly<{ points: PointPrimitiveStyle; lines: LinePrimitiveStyle }>
 export type CanonicalAppearance = Readonly<{
   visible: boolean
   labelVisible: boolean
   label: string
   style: string
+  /** The item identity of a colour row whose colour overrides `style` (#416), or null. */
+  colorItemId: string | null
   borderVisible: boolean
   orientationVisible: boolean
   bivectorShape: 'from-vectors' | 'disk' | 'square'
@@ -95,7 +97,7 @@ const POINT_LIST_DISPLAYS = ['none', 'open-polyline', 'closed-loop'] as const
 const NORMALIZATIONS: readonly ItemNormalization[] = ['natural', 'euclidean', 'ideal']
 /** Appearance sources: numeric settings stored as source text; empty selects the kind default. */
 export const APPEARANCE_SOURCE_FIELDS = ['strokeWidthSource', 'pointSizeSource', 'opacitySource', 'labelAngleSource', 'labelSizeSource', 'labelDistanceSource'] as const
-const APPEARANCE_FIELDS = ['visible', 'labelVisible', 'label', 'style', 'borderVisible', 'orientationVisible', 'bivectorShape', 'idealPointDisplay', 'strokeStyle', 'pointStyle', 'labelAnchor', 'labelOnly', 'draggable', 'sliderInCanvas', 'primitiveStyles', ...APPEARANCE_SOURCE_FIELDS]
+const APPEARANCE_FIELDS = ['visible', 'labelVisible', 'label', 'style', 'colorItemId', 'borderVisible', 'orientationVisible', 'bivectorShape', 'idealPointDisplay', 'strokeStyle', 'pointStyle', 'labelAnchor', 'labelOnly', 'draggable', 'sliderInCanvas', 'primitiveStyles', ...APPEARANCE_SOURCE_FIELDS]
 const requiredRoot = ['id', 'formatVersion', 'languageVersion', 'algebra', 'interpretation', 'metadata', 'items', 'appearance', 'folders', 'view']
 
 function fail(code: string, message: string): never {
@@ -505,6 +507,28 @@ export function migrateDocument(value: unknown): unknown {
       }
       continue
     }
+    if (version === 14) {
+      // Version 14 objects took their colour from their style alone (#416).
+      const withColorRow = (appearance: unknown) =>
+        appearance === null || typeof appearance !== 'object' || Array.isArray(appearance)
+          ? appearance
+          : { ...appearance, colorItemId: null }
+      const appearance = document.appearance
+      current = {
+        ...document,
+        formatVersion: 15,
+        appearance: appearance !== null && typeof appearance === 'object' && !Array.isArray(appearance)
+          ? Object.fromEntries(Object.entries(appearance).map(([id, entry]) => [id, withColorRow(entry)]))
+          : appearance,
+        folders: Array.isArray(document.folders)
+          ? document.folders.map((folder: unknown) => folder !== null && typeof folder === 'object' && !Array.isArray(folder) &&
+            'appearance' in folder
+            ? { ...folder, appearance: withColorRow((folder as Record<string, unknown>).appearance) }
+            : folder)
+          : document.folders,
+      }
+      continue
+    }
     fail('DOCUMENT_FORMAT_VERSION', 'Unsupported format version ' + String(version) + '.')
   }
   fail('DOCUMENT_FORMAT_VERSION', 'Migration exceeded the maximum number of steps.')
@@ -674,6 +698,9 @@ function appearanceRecord(value: unknown, path: string): Appearance {
     labelVisible: truth(item.labelVisible, path + '.labelVisible'),
     label: text(item.label, path + '.label'),
     style,
+    // Any identity is kept: a deleted colour row falls back to the style
+    // with a diagnostic, and undoing the deletion brings its colour back.
+    colorItemId: item.colorItemId === null ? null : text(item.colorItemId, path + '.colorItemId', true),
     borderVisible: truth(item.borderVisible, path + '.borderVisible'),
     orientationVisible: truth(item.orientationVisible, path + '.orientationVisible'),
     bivectorShape: oneOf(item.bivectorShape, ['from-vectors', 'disk', 'square'] as const, path + '.bivectorShape'),
@@ -919,6 +946,7 @@ function canonicalAppearance(stored: ExpressionAppearance | undefined, style?: s
       labelVisible: stored?.labelVisible ?? false,
       label: stored?.label ?? '',
       style: stored?.style ?? style ?? defaultStyleForKind('Object'),
+      colorItemId: stored?.colorItemId ?? null,
       borderVisible: stored?.borderVisible ?? false,
       orientationVisible,
       bivectorShape: stored?.bivectorShape ?? 'from-vectors',

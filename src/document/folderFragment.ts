@@ -249,18 +249,30 @@ export function pasteFolderFragment(
     return refused(`The pasted folder would be nested more than ${MAX_FOLDER_DEPTH} levels deep; nothing was changed.`)
 
   const ids = new Map(fragment.items.map((item, index) => [item.id, itemIds[index]]))
+  // A colour row copied with the folder keeps colouring its objects under its
+  // new identity; one left in the other graph is no row here, so the object
+  // falls back to its style (#416).
+  const withColorRow = (value: ExpressionAppearance): ExpressionAppearance =>
+    value.colorItemId === undefined || value.colorItemId === null
+      ? value
+      : { ...value, colorItemId: ids.get(value.colorItemId) ?? null }
   const items = fragment.items.map((item): ExpressionItem => ({
     ...item, id: ids.get(item.id)!, folder: replacePrefix(itemFolder(item), root, path),
   }))
   const appearance: Record<string, ExpressionAppearance> = {}
   for (const item of fragment.items) {
     const value = fragment.appearance[item.id]
-    if (value) appearance[ids.get(item.id)!] = value
+    if (value) appearance[ids.get(item.id)!] = withColorRow(value)
   }
   const folders = fragmentFolders.map((folder): ExpressionFolder => {
     const { before, ...rest } = folder
     const anchor = before === undefined ? undefined : ids.get(before)
-    return { ...rest, path: replacePrefix(folder.path, root, path), ...(anchor === undefined ? {} : { before: anchor }) }
+    return {
+      ...rest,
+      ...(rest.appearance ? { appearance: withColorRow(rest.appearance) } : {}),
+      path: replacePrefix(folder.path, root, path),
+      ...(anchor === undefined ? {} : { before: anchor }),
+    }
   })
   // The folder is added at the end of the document, then moved into place.
   const grafted: ExpressionDocument = {

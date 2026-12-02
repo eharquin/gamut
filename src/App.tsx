@@ -41,7 +41,8 @@ import { folderPlainName } from './presentation/annotationText'
 import { AppearancePopover, FOLDER_STYLE_KINDS } from './components/AppearancePopover'
 import { ZoomLevelField } from './components/ZoomLevelField'
 import type { DisplaySettings } from './components/SettingsMenu'
-import { defaultStyleForKind, resolveItemAppearance, studioColor } from './components/appearancePalette'
+import { colorRowChoices, colorRowLookup } from './application/colorRows'
+import { defaultStyleForKind, resolveItemAppearance } from './components/appearancePalette'
 import { OPAQUE_INTERPRETATION } from './geometry/interpretation'
 import {
   expressionDocument,
@@ -818,7 +819,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       const kind = evaluation?.status === 'valid'
         ? evaluation.valueType === 'list'
           ? 'List'
-          : interpretation.describe(evaluation.entity)
+          : evaluation.valueType === 'color'
+            ? 'Colour'
+            : interpretation.describe(evaluation.entity)
         : 'Object'
       return [item.id, resolveItemAppearance(expressionDoc.appearance[item.id], kind, declaredName(item.source))] as const
     }),
@@ -1396,7 +1399,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const renderFolderActions = (path: FolderPath, name: string) => {
     const folder = documentFolders(expressionDoc).find((candidate) => samePath(candidate.path, path))
     const visible = folder?.appearance?.visible ?? true
-    const style = folder?.appearance?.style ?? defaultStyleForKind('Object')
     const menuOpen = folderMenuPath !== null && samePath(folderMenuPath, path)
     return <>
       <button
@@ -1426,7 +1428,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
             setFolderMenuPath(menuOpen ? null : path)
           }}
         >
-          <span className="appearance-swatch-fill" style={{ backgroundColor: studioColor(style) }} aria-hidden="true" />
+          <span className="appearance-swatch-fill" style={{
+            backgroundColor: resolveItemAppearance(folder?.appearance, 'Object', null, colorRowLookup(evaluatedItems)).color,
+          }} aria-hidden="true" />
         </button>
       )}
       {/* Without a visualizer there is no appearance menu, which holds Copy folder. */}
@@ -1459,6 +1463,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     const path = folder.path
     const appearance = folder.appearance ?? {}
     const style = appearance.style ?? defaultStyleForKind('Object')
+    const folderColor = resolveItemAppearance(appearance, 'Object', null, colorRowLookup(evaluatedItems))
     const update = (change: ExpressionAppearance, coalesceKey?: string) =>
       executeCommand({ kind: 'update-folder-appearance', path, appearance: change }, coalesceKey ? `folder-appearance:${folderKey(path)}:${coalesceKey}` : undefined)
     return (
@@ -1489,7 +1494,13 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
             onConfirm: () => folders.deleteFolderWithContents(path),
           },
         }}
-        onStyleChange={(style) => update({ style })}
+        color={folderColor.color}
+        colorRows={colorRowChoices(evaluatedItems)}
+        colorItemId={folderColor.colorItemId}
+        colorError={folderColor.colorError}
+        onColorRowChange={(colorItemId) => update({ colorItemId })}
+        // Choosing a shade takes the folder back from its colour row (#416).
+        onStyleChange={(style) => update({ style, colorItemId: null })}
         onVisibleChange={(visible) => update({ visible })}
         onLabelVisibleChange={() => undefined}
         onBorderVisibleChange={(borderVisible) => update({ borderVisible })}

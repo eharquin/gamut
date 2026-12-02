@@ -1,3 +1,4 @@
+import { colorRowLookup } from '../application/colorRows'
 import type { AlgebraEngine } from '../algebra/algebraEngine'
 import type { EvaluatedDocumentItem } from '../application/evaluateDocument'
 import { evaluateScalarControl, type ScalarControlEvaluation } from '../application/evaluateScalarControl'
@@ -63,7 +64,7 @@ export function CanvasSliders({
       {sliders.map(({ entry, index, appearance, scalarEdit }) => {
         const { item } = entry
         const name = declaredName(item.source) ?? `Scalar ${index + 1}`
-        const { color } = resolveItemAppearance(appearance, 'Scalar', name)
+        const { color } = resolveItemAppearance(appearance, 'Scalar', name, colorRowLookup(evaluatedItems))
         const control = item.control ?? DEFAULT_SCALAR_CONTROL
         const controlEvaluation = scalarControlEvaluations.get(item.id) ??
           evaluateScalarControl(control, evaluatedItems, engine, scalarEdit.value)
