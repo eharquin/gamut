@@ -6,9 +6,11 @@ import { parseDocumentExpression } from './parseExpression'
 /**
  * The language version this build reads and writes (language section 15).
  * Version 2 writes the operations on a value as functions, `norm(A)`, where
- * version 1 wrote the postfix properties `A.norm`.
+ * version 1 wrote the postfix properties `A.norm`. Version 3 reserves the
+ * colour functions `colorrgb`, `colorhsv` and `colorhsl` (#381); it rewrites
+ * nothing, and a row that declared one of them becomes a diagnostic.
  */
-export const CURRENT_LANGUAGE_VERSION = 2
+export const CURRENT_LANGUAGE_VERSION = 3
 
 /** The direct sub-expressions of a node, in source order. */
 function children(node: SurfaceExpressionNode): readonly SurfaceExpressionNode[] {

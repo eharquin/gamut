@@ -20,7 +20,7 @@ describe('the migration of an opened document (#343)', () => {
     const { valuesVisible: _hidden, ...display } = current.view.display
     const version7 = JSON.stringify({ ...current, formatVersion: 7, view: { ...current.view, display } })
     expect(documentMigration(parseCanonicalDocument(version7))).toEqual({
-      formatVersion: 7, languageVersion: 2, rewritten: [],
+      formatVersion: 7, languageVersion: 3, rewritten: [],
     })
   })
 
@@ -44,14 +44,14 @@ describe('the migration of an opened document (#343)', () => {
 
   it('tells what changed and that saving writes the new format', () => {
     expect(migrationNotice({ formatVersion: 7, languageVersion: 1, rewritten: ['d', 'row 3'] })).toBe(
-      'This graph was written by an earlier version of GAMUT (format 7, language 1) and opened as format 14, language 2. '
+      'This graph was written by an earlier version of GAMUT (format 7, language 1) and opened as format 14, language 3. '
       + 'Rewritten in the current language, where operations such as A.norm are written norm(A): d and row 3. '
       + 'Saving it writes the new format.',
     )
     expect(migrationNotice({ formatVersion: 13, languageVersion: 1, rewritten: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }))
       .toContain(': a, b, c, d, e and 2 more.')
     expect(migrationNotice({ formatVersion: 12, languageVersion: 2, rewritten: [] })).toBe(
-      'This graph was written by an earlier version of GAMUT (format 12, language 2) and opened as format 14, language 2. '
+      'This graph was written by an earlier version of GAMUT (format 12, language 2) and opened as format 14, language 3. '
       + 'Saving it writes the new format.',
     )
   })

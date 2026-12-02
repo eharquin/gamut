@@ -523,6 +523,8 @@ export function migrateLanguage(value: unknown): unknown {
   const version = document.languageVersion
   if (typeof version === 'number' && Number.isInteger(version) && version > CURRENT_LANGUAGE_VERSION)
     fail('DOCUMENT_LANGUAGE_VERSION', 'Unsupported language version ' + String(version) + '.')
+  // Version 2 to 3 only reserves names (#381): nothing is rewritten.
+  if (version === 2) return { ...document, languageVersion: CURRENT_LANGUAGE_VERSION }
   if (version !== 1) return value
   // A source the rewrite would take over the source limit keeps its version 1
   // text, which reports the function form instead of refusing the document.

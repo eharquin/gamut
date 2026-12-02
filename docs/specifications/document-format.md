@@ -237,7 +237,7 @@ unknown field as an implicit extension.
 | --- | --- | --- |
 | `id` | string | Non-empty opaque immutable document identity. |
 | `formatVersion` | positive integer | Exactly the current version (`14`) after migration (section 4.1). |
-| `languageVersion` | positive integer | Exactly the current language version (`2`) after migration; selects source syntax and semantics. Version 1 sources are rewritten on load (language section 15); a later version is refused with `DOCUMENT_LANGUAGE_VERSION`. |
+| `languageVersion` | positive integer | Exactly the current language version (`3`) after migration; selects source syntax and semantics. Version 1 sources are rewritten on load and version 2 takes the current version unchanged (language section 15); a later version is refused with `DOCUMENT_LANGUAGE_VERSION`. |
 | `algebra` | `AlgebraReference` | Selects one validated algebra configuration. |
 | `interpretation` | `InterpretationReference \| null` | At most one active interpretation. |
 | `metadata` | `Metadata` | Descriptive, non-executable document metadata. |
@@ -615,7 +615,8 @@ Both paths then enter the same document-processing pipeline:
 2. read only `formatVersion` to select a trusted migration;
 3. migrate one version at a time without evaluating source;
 4. migrate the sources of a `languageVersion` 1 document to the current
-   language, parsing but not evaluating them (language section 15);
+   language, parsing but not evaluating them, and take a `languageVersion` 2
+   document to the current version unchanged (language section 15);
 5. validate the complete current schema and resource limits;
 6. resolve the algebra and optional interpretation;
 7. build dependency nodes, parse source, and evaluate.
@@ -761,7 +762,7 @@ imported document.
   "gamutFragment": 1,
   "kind": "folder",
   "root": ["Triangle"],
-  "document": { "formatVersion": 14, "languageVersion": 2, "...": "..." }
+  "document": { "formatVersion": 14, "languageVersion": 3, "...": "..." }
 }
 ```
 

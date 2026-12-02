@@ -1,6 +1,7 @@
 import { AlgebraOperationError, type AlgebraEngine, type NormKind } from '../algebra/algebraEngine'
 import type { SourceSpan } from '../domain/diagnostic'
 import type { OwnedMultivector } from '../domain/multivector'
+import { COLOR_FUNCTIONS } from '../domain/color'
 import { SCALAR_FUNCTION_NAMES, SCALAR_FUNCTIONS } from '../domain/scalarFunctions'
 import type { CoreExpressionNode } from './ast'
 
@@ -159,6 +160,16 @@ const FUNCTIONS: readonly LanguageFunction[] = [
   operation('inverse', (engine, value) => engine.inverse(value)),
   operation('reverse', (engine, value) => engine.reverse(value)),
   operation('involution', (engine, value) => engine.gradeInvolution(value)),
+  // A colour is a row's value (#381): these names are reserved and their
+  // three arguments checked here, but a row builds the colour itself, and
+  // an expression that calls one inside gets a diagnostic.
+  ...COLOR_FUNCTIONS.map((name): LanguageFunction => ({
+    name,
+    arities: [3],
+    scalarResult: false,
+    distribution: 'scalar',
+    available: always,
+  })),
 ]
 
 const FUNCTIONS_BY_NAME: ReadonlyMap<string, LanguageFunction> =

@@ -1,3 +1,4 @@
+import { inspectColor, type OwnedColor } from '../domain/color'
 import { innerLists, isListOfLists, type LanguageValue } from '../domain/languageValue'
 import { type OwnedMultivector } from '../domain/multivector'
 
@@ -62,12 +63,14 @@ export function formatDisplayMultivector(
   return terms.join(' ') || '0'
 }
 
-/** Formats a scalar, multivector, or list for the expression panel. */
+/** Formats a scalar, multivector, list or colour for the expression panel and labels. */
 export function formatDisplayValue(
-  value: LanguageValue,
+  value: LanguageValue | OwnedColor,
   decimalPlaces: number,
   residue: ResidueTest = null,
 ): string {
+  // A colour is written `rgb(r, g, b)` on the 0–1 scale of the language (#381).
+  if (value.kind === 'color') return inspectColor(value, (component) => formatDisplayNumber(component, decimalPlaces))
   if (value.kind === 'multivector') {
     return formatDisplayMultivector(value, decimalPlaces, residue)
   }

@@ -1432,6 +1432,19 @@ body.reordering-items .reorder-handle {
   gap: 5px;
 }
 
+/* The swatch of a colour row (#381), before its components; the border keeps a
+   colour close to the background visible in both themes. */
+.color-swatch {
+  display: inline-block;
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.35em;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  vertical-align: -0.1em;
+}
+
 .normalize-toggle {
   min-height: 18px;
   transition: color 120ms ease, background 120ms ease, border-color 120ms ease, opacity 120ms ease;

@@ -16,6 +16,9 @@ CMD-008; SEC-001 and SEC-002; A11Y-001 through A11Y-014;
 [document format §2.2 and §4](../../specifications/document-format.md);
 [performance baseline](../../architecture/performance-baseline.md)
 **Date:** 2026-12-01
+**Amended:** 2026-12-02, IEC-008 and IEC-010: a colour is a row's value, an
+out-of-range component is an error, and building a list of colours moves to
+#415, as decided for #381
 
 ## Objective
 
@@ -136,10 +139,11 @@ Excluded from this milestone:
 - **IEC-008 — Colour values:**
   - `colorrgb`, `colorhsv` and `colorhsl` make an algebra-independent colour
     value under language §2 and §10, reserved in language version 3.
-  - They broadcast over lists.
-  - They clamp an out-of-range component with a warning and refuse a
-    non-finite one.
-  - A colour row shows a swatch.
+  - A colour is a row's value, or an alias `D = C`; any other use is a
+    diagnostic.
+  - A component out of its range, or non-finite, is a diagnostic on that
+    argument; the hue is in radians and wraps.
+  - A colour row shows a swatch, and a label `${C}` writes it `rgb(r, g, b)`.
 
   ([#381](https://github.com/eharquin/gamut/issues/381))
 - **IEC-009 — Colour rows:**
@@ -151,6 +155,8 @@ Excluded from this milestone:
 
   ([#416](https://github.com/eharquin/gamut/issues/416))
 - **IEC-010 — Lists of colours:**
+  - The colour functions broadcast over list arguments, making a list of
+    colours, shown as a strip of swatches.
   - A list object takes its colours element by element, under APP-004 as
     amended.
   - It falls back to its style with a diagnostic naming both lengths when
