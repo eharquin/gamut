@@ -109,30 +109,46 @@ function computeClassifyPga2(
   const c = value.coefficients
   const epsilons = coefficientEpsilons(c, policy)
   const weightEpsilon = epsilons[INDEX.e12]
-  // A coefficient, by index, is residue: nonzero within its tolerance.
-  const residue = (index: number) => c[index] !== 0 && Math.abs(c[index]) <= epsilons[index]
-  const zero = (index: number) => c[index] === 0 || residue(index)
-  const gradePresent = (grade: number) =>
-    c.some((_, index) => GRADE[index] === grade && !zero(index))
+  // In one pass over the coefficients (#393): which are residue, nonzero
+  // within their tolerance, which read as zero, and which grades are present.
+  const residues: boolean[] = new Array(c.length)
+  const zeros: boolean[] = new Array(c.length)
+  const gradesPresent = [false, false, false, false]
+  let allZero = true
+  for (let index = 0; index < c.length; index += 1) {
+    const coefficient = c[index]
+    residues[index] = coefficient !== 0 && Math.abs(coefficient) <= epsilons[index]
+    zeros[index] = coefficient === 0 || residues[index]
+    if (!zeros[index]) {
+      gradesPresent[GRADE[index]] = true
+      allZero = false
+    }
+  }
+  const zero = (index: number) => zeros[index]
   /**
    * The kind found, ignoring the residue outside `grades` and the nonzero
    * coefficients at `decided`, which the kind read as zero.
    */
   const found = (entity: Pga2Entity, grades: readonly number[], decided: readonly number[] = []) => {
-    const ignored = c.map((v, index) =>
-      (!grades.includes(GRADE[index]) && residue(index)) || (decided.includes(index) && v !== 0))
+    const ignored: boolean[] = new Array(c.length)
+    let approximated = false
+    for (let index = 0; index < c.length; index += 1) {
+      ignored[index] = (!grades.includes(GRADE[index]) && residues[index]) ||
+        (decided.includes(index) && c[index] !== 0)
+      if (ignored[index]) approximated = true
+    }
     return Object.freeze({
-      entity: Object.freeze({ ...entity, ...('approximated' in entity ? { approximated: ignored.some(Boolean) } : {}) }) as Pga2Entity,
+      entity: Object.freeze('approximated' in entity ? { ...entity, approximated } : entity) as Pga2Entity,
       ignored,
     })
   }
 
   // The all-zero value is scalar zero, as in VGA, so scalar controls apply to it.
-  if (c.every((_, index) => zero(index))) {
+  if (allZero) {
     return found({ kind: 'scalar', value: c[INDEX.e], approximated: false }, [], [])
   }
 
-  const present = [0, 1, 2, 3].filter(gradePresent)
+  const present = [0, 1, 2, 3].filter((grade) => gradesPresent[grade])
   if (present.length === 1 && present[0] === 0) {
     return found({ kind: 'scalar', value: c[INDEX.e], approximated: false }, [0])
   }

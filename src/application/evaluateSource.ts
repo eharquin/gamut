@@ -6,7 +6,6 @@ import {
 } from '../domain/multivector'
 import {
   elementPath,
-  inspectLanguageValue,
   elementIdentity,
   type ElementIdentity,
   type LanguageValue,
@@ -126,6 +125,21 @@ export type EvaluationContext = Readonly<{
   interpretation: AnyInterpretation
 }>
 
+/**
+ * A list's inspection from its elements' inspections, as
+ * `inspectLanguageValue` writes it: `[a, b]`, or `[[a], [b, c]]` for a list
+ * of lists.
+ */
+function listInspection(value: OwnedList, inspections: readonly string[]): string {
+  if (!value.groups) return `[${inspections.join(', ')}]`
+  let start = 0
+  return `[${value.groups.map((length) => {
+    const inner = inspections.slice(start, start + length)
+    start += length
+    return `[${inner.join(', ')}]`
+  }).join(', ')}]`
+}
+
 /** Builds presentation state from an already evaluated owned value. */
 export function presentEvaluation(
   value: LanguageValue,
@@ -133,11 +147,13 @@ export function presentEvaluation(
   accessibleName?: string,
 ): EvaluationState {
   if (value.kind === 'list') {
+    // Each element is inspected once; the list's inspection joins them (#393).
+    const inspections = value.elements.map((element) => inspectMultivector(element.value))
     return {
       status: 'valid',
       valueType: 'list',
       value,
-      inspection: inspectLanguageValue(value),
+      inspection: listInspection(value, inspections),
       entity: Object.freeze({
         kind: 'list' as const,
         length: value.elements.length,
@@ -151,7 +167,7 @@ export function presentEvaluation(
         return Object.freeze({
           id: element.id,
           value: element.value,
-          inspection: inspectMultivector(element.value),
+          inspection: inspections[index],
           entity,
           position: null,
           positionConflict: false,
