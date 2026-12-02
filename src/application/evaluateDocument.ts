@@ -458,7 +458,6 @@ export function analyseDocument(
 
 /** What one node's evaluation was, kept so that the next evaluation can reuse it (#392). */
 type NodeMemory = Readonly<{
-  item: ExpressionItem
   source: string
   positionSource: string | undefined
   normalization: ExpressionItem['normalization']
@@ -498,15 +497,9 @@ export function evaluateDocument(
   context: EvaluationContext,
   previous?: readonly EvaluatedDocumentItem[],
 ): readonly EvaluatedDocumentItem[] {
-  const memory = previous ? memories.get(previous) : undefined
-  const reusable = memory &&
-    memory.engine === context.engine &&
-    memory.interpretation === context.interpretation &&
-    memory.positionEnabled === document.view.positionEnabled
-    ? memory.nodes
-    : null
-  let evaluation = evaluateWith(document, context, reusable)
-  if (evaluation.reused && evaluation.limited) evaluation = evaluateWith(document, context, null)
+  const memory = reusableMemory(document, context, previous)
+  let evaluation = evaluateWith(document, context, memory?.nodes ?? null, null)
+  if (evaluation.reused && evaluation.limited) evaluation = evaluateWith(document, context, null, null)
   memories.set(evaluation.items, {
     engine: context.engine,
     interpretation: context.interpretation,
@@ -516,10 +509,48 @@ export function evaluateDocument(
   return evaluation.items
 }
 
+/**
+ * One row of a document, as `evaluateDocument` would give it (#395). The
+ * nodes are evaluated as there, reusing what the previous evaluation still
+ * holds, but only this row is presented: validating an anchor candidate of a
+ * dragged base costs the rows its position reaches, not the primitives of
+ * every list.
+ */
+export function evaluateDocumentItem(
+  document: EvaluationDocument,
+  context: EvaluationContext,
+  itemId: string,
+  previous?: readonly EvaluatedDocumentItem[],
+): EvaluatedDocumentItem | null {
+  const memory = reusableMemory(document, context, previous)
+  let evaluation = evaluateWith(document, context, memory?.nodes ?? null, itemId)
+  if (evaluation.reused && evaluation.limited) evaluation = evaluateWith(document, context, null, itemId)
+  return evaluation.items[0] ?? null
+}
+
+function reusableMemory(
+  document: EvaluationDocument,
+  context: EvaluationContext,
+  previous: readonly EvaluatedDocumentItem[] | undefined,
+): DocumentMemory | null {
+  const memory = previous ? memories.get(previous) : undefined
+  return memory &&
+    memory.engine === context.engine &&
+    memory.interpretation === context.interpretation &&
+    memory.positionEnabled === document.view.positionEnabled
+    ? memory
+    : null
+}
+
+/**
+ * Evaluates a document, reusing the previous results that still hold, and
+ * presents every row, or only the row `only`.
+ */
 function evaluateWith(
   document: EvaluationDocument,
   context: EvaluationContext,
   previous: ReadonlyMap<string, NodeMemory> | null,
+  only: string | null,
 ): Readonly<{
   items: readonly EvaluatedDocumentItem[]
   nodes: ReadonlyMap<string, NodeMemory>
@@ -568,11 +599,12 @@ function evaluateWith(
    */
   const reuse = (node: ParsedNode): EvaluationState | null => {
     const before = previous?.get(node.key)
-    if (!before ||
-        before.item !== node.item ||
-        before.source !== node.item.source ||
-        before.positionSource !== node.item.positionSource ||
-        before.normalization !== node.item.normalization ||
+    // A value node reads its row's source and normalization; a position
+    // node, its position source. A row changed elsewhere keeps the other.
+    const sameRow = node.property === 'value'
+      ? before?.source === node.item.source && before.normalization === node.item.normalization
+      : before?.positionSource === node.item.positionSource
+    if (!before || !sameRow ||
         before.position !== node.position ||
         isLimit(before.state) ||
         node.references.some((reference) => reference.property !== null)) return null
@@ -597,7 +629,6 @@ function evaluateWith(
     const state = computeNode(node)
     const { signature, dependencies } = resolutionOf(node)
     memorized.set(node.key, {
-      item: node.item,
       source: node.item.source,
       positionSource: node.item.positionSource,
       normalization: node.item.normalization,
@@ -1018,7 +1049,7 @@ function evaluateWith(
       : undefined
   }
 
-  const items = document.items.map((item, index): EvaluatedDocumentItem => {
+  const present = (item: ExpressionItem, index: number): EvaluatedDocumentItem => {
     const valueEvaluation =
       results.get(nodeKey(item.id, 'value')) ?? null
 
@@ -1172,7 +1203,9 @@ function evaluateWith(
       positionEvaluation: null,
       headInspection: null,
     }
-  })
+  }
+  const items = document.items.flatMap((item, index) =>
+    only === null || item.id === only ? [present(item, index)] : [])
   const limited = [...results.values()].some(isLimit)
   return { items, nodes: memorized, reused, limited }
 }
