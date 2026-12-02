@@ -1,4 +1,6 @@
 import type { AlgebraEngine } from '../algebra/algebraEngine'
+import { pureScalar } from '../algebra/engineSupport'
+import { colorFrom, inspectColor, isColorFunction, type ColorFunctionName } from '../domain/color'
 import type {
   ExpressionDocument,
   ExpressionItem,
@@ -27,7 +29,7 @@ import {
 } from '../evaluation/evaluateExpression'
 import { languageFunction } from '../language/functions'
 import { type AnyInterpretation, type InterpretedEntity, type PrimitiveConstruction } from '../geometry/interpretation'
-import type { SurfaceExpressionNode } from '../language/ast'
+import type { CoreExpressionNode, SurfaceExpressionNode } from '../language/ast'
 import { lowerExpression } from '../language/lowerExpression'
 import {
   parseDocumentExpression,
@@ -456,6 +458,55 @@ export function analyseDocument(
   return { nodes, declarations, results, dependencyKeys }
 }
 
+/**
+ * A row whose expression is `colorrgb(…)`, `colorhsv(…)` or `colorhsl(…)`
+ * (#381): each argument shall be one number, within the range the colour
+ * space gives it.
+ */
+function evaluateColor(
+  name: ColorFunctionName,
+  args: readonly CoreExpressionNode[],
+  evaluateArgument: (argument: CoreExpressionNode) => LanguageValue,
+): EvaluationState {
+  const components: number[] = []
+  for (const argument of args) {
+    let component: LanguageValue
+    try {
+      component = evaluateArgument(argument)
+    } catch (error) {
+      if (!(error instanceof ExpressionEvaluationError)) throw error
+      return diagnostic(error.code, error.message, error.origin)
+    }
+    const scalar = component.kind === 'multivector' ? pureScalar(component) : null
+    if (scalar === null) {
+      return diagnostic(
+        'LANG_COLOR_COMPONENT',
+        component.kind === 'list'
+          ? `A component of “${name}” is a list; a colour takes one number for each component.`
+          : `A component of “${name}” must be a number.`,
+        argument.origin,
+      )
+    }
+    components.push(scalar)
+  }
+  const result = colorFrom(name, components)
+  if (!result.ok) return diagnostic('LANG_COLOR_COMPONENT', result.message, args[result.component].origin)
+  return {
+    status: 'valid',
+    valueType: 'color',
+    value: result.color,
+    inspection: inspectColor(result.color),
+    entity: COLOR_ENTITY,
+    primitive: null,
+    elements: null,
+    elementId: null,
+    visualization: AVAILABLE,
+  }
+}
+
+const COLOR_ENTITY = Object.freeze({ kind: 'color' as const })
+const AVAILABLE = Object.freeze({ status: 'available' as const })
+
 /** What one node's evaluation was, kept so that the next evaluation can reuse it (#392). */
 type NodeMemory = Readonly<{
   source: string
@@ -740,6 +791,23 @@ function evaluateWith(
         results.set(node.key, invalid)
         return invalid
       }
+      if (valueResult.valueType === 'color') {
+        // A colour is a row's value (#381): a row may name one alone, as
+        // the alias `D = C`; any other use is a diagnostic.
+        const lowered = lowerExpression(node.expression)
+        if (!parameters && node.property === 'value' && lowered.kind === 'reference' &&
+            lowered.name === reference.name && lowered.property === null) {
+          results.set(node.key, valueResult)
+          return valueResult
+        }
+        const invalid = diagnostic(
+          'LANG_COLOR_VALUE',
+          `“${reference.name}” is a colour, which cannot be used inside an expression; a row may name it alone, as in D = ${reference.name}.`,
+          reference.span,
+        )
+        results.set(node.key, invalid)
+        return invalid
+      }
 
       if (
         reference.property === 'position' &&
@@ -809,6 +877,8 @@ function evaluateWith(
           }
           const candidatePosition = results.get(nodeKey(candidate.item.id, 'position'))
           if (candidatePosition?.status !== 'valid') continue
+          // A colour has no position (#381).
+          if (candidateValue.valueType === 'color' || candidatePosition.valueType === 'color') continue
           if (candidateValue.valueType === 'single') {
             if (candidateValue.elementId && candidatePosition.value.kind === 'multivector') {
               localPositions.set(candidateValue.elementId,
@@ -865,7 +935,7 @@ function evaluateWith(
       }
       if (reference.property !== null && positionNode) {
         const positionResult = evaluateNode(positionNode)
-        if (positionResult.status !== 'valid') {
+        if (positionResult.status !== 'valid' || positionResult.valueType === 'color') {
           const invalid = diagnostic(
             'LANG_INVALID_DEPENDENCY',
             `The dependency “${reference.name}.position” is invalid.`,
@@ -918,6 +988,14 @@ function evaluateWith(
           resolveReference,
         },
       }
+      results.set(node.key, state)
+      return state
+    }
+
+    const colorCall = lowerExpression(node.expression)
+    if (node.property === 'value' && colorCall.kind === 'function' && isColorFunction(colorCall.name)) {
+      const state = evaluateColor(colorCall.name, colorCall.arguments, (argument) =>
+        evaluateExpression(argument, engine, resolveReference, node.item.id, evaluationBudget, functionScope))
       results.set(node.key, state)
       return state
     }
@@ -1001,6 +1079,8 @@ function evaluateWith(
     }
     const positionResult = results.get(nodeKey(node.item.id, 'position'))
     if (positionResult?.status !== 'valid') continue
+    // A colour has no position (#381).
+    if (valueResult.valueType === 'color' || positionResult.valueType === 'color') continue
     if (valueResult.valueType === 'single') {
       if (valueResult.elementId && positionResult.value.kind === 'multivector') {
         explicitPositions.set(valueResult.elementId, interpretation.positionOf(positionResult.value))
@@ -1087,7 +1167,7 @@ function evaluateWith(
         position: Readonly<{ x: number; y: number }> | null
         conflict: boolean
       }> => {
-        if (positionEvaluation?.status !== 'valid') {
+        if (positionEvaluation?.status !== 'valid' || positionEvaluation.valueType === 'color') {
           return resolveInheritedPosition(elementId)
         }
         const positionValue = positionEvaluation.value
@@ -1120,7 +1200,7 @@ function evaluateWith(
       const allVectors = elements.every((element) => interpretation.supportsHead(element.entity))
       let headInspection: string | null = null
       if (allVectors) {
-        const positions = positionEvaluation?.status === 'valid'
+        const positions = positionEvaluation?.status === 'valid' && positionEvaluation.valueType !== 'color'
           ? positionEvaluation.value
           : ownedList(elements.map((element, elementIndex) => {
               const position = positionAt(elementIndex, element.id).position ??

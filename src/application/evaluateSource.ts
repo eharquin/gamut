@@ -1,4 +1,5 @@
 import type { AlgebraEngine } from '../algebra/algebraEngine'
+import type { OwnedColor } from '../domain/color'
 import type { Diagnostic } from '../domain/diagnostic'
 import {
   inspectMultivector,
@@ -62,6 +63,18 @@ export type EvaluationState =
         position: Readonly<{ x: number; y: number }> | null
         positionConflict: boolean
       }>[]
+      visualization: Readonly<{ status: 'available' }>
+    }>
+  | Readonly<{
+      /** A colour (#381): a row's value, drawn as nothing, shown as a swatch. */
+      status: 'valid'
+      valueType: 'color'
+      value: OwnedColor
+      inspection: string
+      entity: Readonly<{ kind: 'color' }>
+      primitive: null
+      elements: null
+      elementId: null
       visualization: Readonly<{ status: 'available' }>
     }>
   | Readonly<{

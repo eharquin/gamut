@@ -20,6 +20,7 @@ import {
   type OwnedList,
 } from '../domain/languageValue'
 import type { ComparisonOperator, CoreExpressionNode } from '../language/ast'
+import { isColorFunction } from '../domain/color'
 import { languageFunction, type ListReduction } from '../language/functions'
 
 export class ExpressionEvaluationError extends Error {
@@ -288,6 +289,13 @@ function evaluateExpressionUnchecked(
     case 'dual':
       return unary(expression, evaluate(expression.operand), engine.dual, budget)
     case 'function': {
+      if (isColorFunction(expression.name)) {
+        throw new ExpressionEvaluationError(
+          'LANG_COLOR_VALUE',
+          `“${expression.name}” gives a colour, which is the value of a row: write it alone, as in C = ${expression.name}(…), not inside an expression.`,
+          expression.origin,
+        )
+      }
       const entry = languageFunction(expression.name)
       if (!entry || !entry.available(engine)) {
         throw new ExpressionEvaluationError(

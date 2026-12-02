@@ -242,6 +242,18 @@ describe('canonical document format', () => {
     expect(parseCanonicalDocument(JSON.stringify(version6(sample()))).view.display.valuesVisible).toBe(true)
   })
 
+  it('opens language version 2 as version 3, which only reserves the colour functions (#381)', () => {
+    const current = toCanonicalDocument(expressionDocument([
+      { id: 'a', source: 'colorrgb = 1' },
+      { id: 'b', source: 'A = norm(e1)' },
+    ]), 'system')
+    const version2 = parseCanonicalDocument(JSON.stringify({ ...current, languageVersion: 2 }))
+    expect(version2.languageVersion).toBe(3)
+    // Nothing is rewritten: a row that declares a reserved name keeps its text.
+    expect(version2.items.map((item) => item.source)).toEqual(['colorrgb = 1', 'A = norm(e1)'])
+    expect(version2).toEqual(current)
+  })
+
   it('migrates language version 1 sources to function calls (#342)', () => {
     const current = toCanonicalDocument(expressionDocument(
       [
@@ -254,10 +266,10 @@ describe('canonical document format', () => {
         a: { label: 'd = ${(A & B).norm}', opacitySource: 'A.inverse.norm', primitiveStyles: { points: { pointSizeSource: 'X.reverse' } } },
       },
     ), 'system')
-    expect(current.languageVersion).toBe(2)
+    expect(current.languageVersion).toBe(3)
     const legacy = { ...current, languageVersion: 1 }
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.languageVersion).toBe(2)
+    expect(migrated.languageVersion).toBe(3)
     expect(migrated.items[0]).toMatchObject({
       source: 'd = norm(A & B)', positionSource: 'dual(P)',
       control: { minimumSource: '-norm(A)', maximumSource: 'inorm(B)', stepSource: '0.1' },
@@ -275,7 +287,7 @@ describe('canonical document format', () => {
       .toBe(atLimit)
     // A version 2 document is read as written, and a later version is refused.
     expect(parseCanonicalDocument(JSON.stringify({ ...current, items: [{ ...current.items[0], source: 'A.norm' }, current.items[1]] })).items[0].source).toBe('A.norm')
-    expect(() => parseCanonicalDocument(JSON.stringify({ ...current, languageVersion: 3 }))).toThrow('Unsupported language version 3.')
+    expect(() => parseCanonicalDocument(JSON.stringify({ ...current, languageVersion: 4 }))).toThrow('Unsupported language version 4.')
   })
 
   it('round-trips valuesVisible, defaults it to true, and validates it', () => {

@@ -15,6 +15,7 @@ import type {
   ExpressionItem,
 } from '../document/expressionDocument'
 import type { AnyInterpretation } from '../geometry/interpretation'
+import { cssColor } from '../domain/color'
 import { declaredName } from '../language/declaredName'
 import { directScalarEdit } from '../language/directScalarEdit'
 import {
@@ -220,7 +221,9 @@ export function ExpressionRow({
       ? evaluation.value.groups
         ? `List (${evaluation.value.groups.length} ${evaluation.value.groups.length === 1 ? 'list' : 'lists'}, ${evaluation.value.elements.length} ${evaluation.value.elements.length === 1 ? 'element' : 'elements'})`
         : `List (${evaluation.value.elements.length})`
-      : interpretation.describe(evaluation.entity)
+      : evaluation.valueType === 'color'
+        ? 'Colour'
+        : interpretation.describe(evaluation.entity)
     : 'Object'
   const drawable = evaluation?.status === 'valid' &&
     (evaluation.valueType === 'list'
@@ -306,6 +309,10 @@ export function ExpressionRow({
   // one, such as a list of hundreds of points, gets its title on hover only,
   // not on every frame of a drag (#390).
   const inlineTitle = displayedValue.length <= VALUE_TITLE_INLINE_LIMIT
+  // A colour shows its swatch before its components (#381), even with values hidden.
+  const swatch = evaluation?.status === 'valid' && evaluation.valueType === 'color' && (
+    <span className="color-swatch" style={{ backgroundColor: cssColor(evaluation.value) }} aria-hidden="true" />
+  )
   const valueOutput = evaluation?.status === 'valid' && (display.valuesVisible ? (
     <output
       title={inlineTitle ? displayedValue : undefined}
@@ -375,6 +382,7 @@ export function ExpressionRow({
           ) : (
             kindLabel
           )}
+          {swatch}
           {valueOutput}
           {normControl}
           </div>

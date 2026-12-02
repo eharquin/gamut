@@ -1,3 +1,4 @@
+import type { OwnedColor } from '../domain/color'
 import type { LanguageValue } from '../domain/languageValue'
 import type { SourceValueState } from './evaluateScalarControl'
 
@@ -80,7 +81,7 @@ export type LabelTextResult = Readonly<{ text: string; error: string | null }>
 export function resolveLabelTemplate(
   text: string,
   evaluate: (source: string) => SourceValueState,
-  format: (value: LanguageValue) => string,
+  format: (value: LanguageValue | OwnedColor) => string,
 ): LabelTextResult {
   const { parts, problems } = parseLabelTemplate(text)
   const errors = [...problems]
