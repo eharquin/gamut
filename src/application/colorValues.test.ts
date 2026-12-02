@@ -152,6 +152,11 @@ describe('lists of colors (#415)', () => {
     expect(single).toMatchObject({ valueType: 'colors', value: { colors: [red] } })
   })
 
+  it('counts all the elements of a list of lists from map, in order', () => {
+    const [, , colors] = evaluate(['f(a) = a + [0, 0.25]', 'L = map(f, [0, 0.5])', 'rgb(L, 0, 0)'])
+    expect(colors).toMatchObject({ valueType: 'colors', value: { colors: [{ red: 0 }, { red: 0.25 }, { red: 0.5 }, { red: 0.75 }] } })
+  })
+
   it('refuses lists of other lengths, and names the element out of range', () => {
     const [lengths, range] = evaluate(['rgb([0, 1], [0, 0.5, 1], 0)', 'rgb([0, 2], 0, 0)'])
     expect(lengths).toMatchObject({ status: 'invalid', diagnostic: { code: 'LANG_LIST_LENGTH', message: 'List lengths 2 and 3 are incompatible.' } })

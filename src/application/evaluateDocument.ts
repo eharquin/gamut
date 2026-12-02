@@ -573,8 +573,10 @@ function evaluateColor(
       return diagnostic(error.code, error.message, error.origin)
     }
     if (component.kind === 'list') {
-      const numbers = component.groups ? null : component.elements.map(({ value }) => pureScalar(value))
-      if (!numbers || numbers.some((value) => value === null)) {
+      // A list of lists, as `map` makes, counts all its elements in order,
+      // as a list of colors pairs with the elements of a list of lists.
+      const numbers = component.elements.map(({ value }) => pureScalar(value))
+      if (numbers.some((value) => value === null)) {
         return diagnostic(
           'LANG_COLOR_COMPONENT',
           `A component of “${name}” must be a number or a list of numbers.`,

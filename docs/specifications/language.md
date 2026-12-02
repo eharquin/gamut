@@ -531,8 +531,9 @@ diagnostic.
 The color functions `rgb(r, g, b)`, `hsv(h, s, v)` and
 `hsl(h, s, l)` (#381) are reserved in every algebra too, and take three
 arguments. Each argument shall be a number or a list of numbers: a
-multivector that is not a pure scalar, or a list of lists, is a
-`LANG_COLOR_COMPONENT` diagnostic. Lists broadcast (#415): lists of one
+multivector that is not a pure scalar is a `LANG_COLOR_COMPONENT`
+diagnostic. A list of lists, as `map` makes, counts all its elements in
+order, as a list of colors pairs with the elements of a list of lists. Lists broadcast (#415): lists of one
 length pair up, a number or a list of one applies to every element, other
 lengths are a `LANG_LIST_LENGTH` diagnostic naming them, and the call gives
 a list of colors, as in `rgb(0, N, 0.4)`. A component out of range in a list
