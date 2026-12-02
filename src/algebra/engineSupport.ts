@@ -59,10 +59,9 @@ export const conjugateSign = (grade: number): 1 | -1 =>
   (grade * (grade + 1) / 2) % 2 === 0 ? 1 : -1
 
 export function scalarOf(value: OwnedMultivector, label: string): number {
-  if (value.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
-    throw new AlgebraOperationError('ALG_DOMAIN', `${label} must be scalar.`)
-  }
-  return value.coefficients[0]
+  const scalar = pureScalar(value)
+  if (scalar === null) throw new AlgebraOperationError('ALG_DOMAIN', `${label} must be scalar.`)
+  return scalar
 }
 
 /** The value's scalar coefficient when every other coefficient is zero, or null. */

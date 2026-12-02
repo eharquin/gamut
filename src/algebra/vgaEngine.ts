@@ -81,6 +81,14 @@ function inverseOwned(value: OwnedMultivector): OwnedMultivector {
   return scaleOwned(finiteOwned([a, -x, -y, -b]), 1 / determinant)
 }
 
+/**
+ * The scalar coefficient of the inverse of the scalar `divisor`, as
+ * `inverseOwned` computes it, with its diagnostics: `b * (1 / (b * b))`.
+ */
+function scalarDivisorFactor(divisor: number): number {
+  return inverseOwned(finiteOwned([divisor, 0, 0, 0])).coefficients[0]
+}
+
 function powerOwned(
   value: OwnedMultivector,
   exponent: number,
@@ -218,9 +226,11 @@ export function createVga2Engine(): AlgebraEngine {
     divide(left, right) {
       // Dividing by a scalar scales by its inverse, with the inverse's own
       // values and diagnostics, instead of a full product (#383).
-      if (pureScalar(right) !== null) return scaleOwned(left, inverseOwned(right).coefficients[0])
+      const scalar = pureScalar(right)
+      if (scalar !== null) return scaleOwned(left, scalarDivisorFactor(scalar))
       return multiplyOwned(left, inverseOwned(right))
     },
+    scalarDivisor: scalarDivisorFactor,
     power(value, exponent) {
       return powerOwned(value, exponent)
     },

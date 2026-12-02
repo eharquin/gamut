@@ -66,7 +66,12 @@ export function interpretPga2(
   value: OwnedMultivector,
   policy: Pga2ClassificationPolicy = STANDARD_PGA2_CLASSIFICATION_POLICY,
 ): Pga2Entity {
-  return classifyPga2(value, policy).entity
+  // A classification already kept for this value is reused; a new one is
+  // not kept, since only the values the panel shows need their residue,
+  // and keeping one for every element of a long list cost more than
+  // classifying those few again (#393).
+  return (policy === STANDARD_PGA2_CLASSIFICATION_POLICY && standardClassifications.get(value)?.entity) ||
+    computeClassifyPga2(value, policy).entity
 }
 
 /**
@@ -85,8 +90,10 @@ export function pga2Residue(
 
 /**
  * Classifications under the standard policy, by value (#390): owned values are
- * frozen, so the panel's residue reuses what interpretation computed instead
- * of classifying every element a second time.
+ * frozen, so the residue of a value the panel shows is classified once across
+ * renders. Interpretation reads it but does not fill it (#393): keeping a
+ * classification for every element of a long list cost more than classifying
+ * the few shown values a second time.
  */
 const standardClassifications = new WeakMap<OwnedMultivector, Readonly<{ entity: Pga2Entity; ignored: readonly boolean[] }>>()
 

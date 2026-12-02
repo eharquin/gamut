@@ -38,6 +38,12 @@ export type AlgebraEngine = Readonly<{
   grade(value: OwnedMultivector, grade: number): OwnedMultivector
   coefficient(value: OwnedMultivector, blade: string): OwnedMultivector
   divide(left: OwnedMultivector, right: OwnedMultivector): OwnedMultivector
+  /**
+   * The factor that `divide` scales by when the divisor is the scalar
+   * `divisor`, with its diagnostics. `divide` uses it, so that a caller that
+   * divides plain numbers, such as `map` on columns (#393), divides as it does.
+   */
+  scalarDivisor(divisor: number): number
   power(value: OwnedMultivector, exponent: number): OwnedMultivector
   inverse(value: OwnedMultivector): OwnedMultivector
   sandwich(rotor: OwnedMultivector, value: OwnedMultivector): OwnedMultivector
