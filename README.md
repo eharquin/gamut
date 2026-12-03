@@ -7,12 +7,11 @@ environment for writing multivector expressions and turning them into
 interactive geometric constructions. It is developed as part of PhD research
 and is intended for geometric-algebra research, exploration, and learning.
 
-> **Project status:** Release `0.6.0` re-evaluates only what a change
-> reaches, so heavy graphs follow the hand at the display rate, and adds
-> colors to the language: `rgb`, `hsv` and `hsl` values, objects colored by
-> a color row, and lists colored element by element. It builds on the
-> expression language, library, folders and VGA(2) and PGA(2) workflows of
-> earlier releases, and migrates their documents.
+> **Project status:** Release `0.6.1` shares graphs and whole projects
+> through GitHub Gists, with short `#gist=` links. It builds on `0.6.0`,
+> which re-evaluates only what a change reaches and adds colors to the
+> language, and on the expression language, library, folders and VGA(2) and
+> PGA(2) workflows of earlier releases, whose documents it migrates.
 
 [Open the public application](https://eharquin.github.io/gamut/)
 
@@ -94,6 +93,15 @@ published stable release deploys the public site automatically; a maintainer
 may also deploy a chosen ref by hand, for browser testing before a release.
 
 ## Release status
+
+Release `0.6.1` adds gist links:
+- `#gist=<id>` opens a graph stored in a GitHub Gist, with a link of about 60
+  characters, and `#gist=<id>.<revision>` pins a revision;
+- a gist with several graphs opens as a project, listed in the **Project**
+  section of the library and saved to My library in one action.
+
+The [0.6.1 release notes](docs/releases/0.6.1.md) explain how to share a
+project.
 
 Release `0.6.0` adds incremental evaluation and colors:
 - a change re-evaluates only the rows that depend on it, so dragging a point

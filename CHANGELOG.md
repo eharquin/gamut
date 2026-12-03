@@ -7,6 +7,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.6.1 - 2026-12-03
+
+Release notes: [docs/releases/0.6.1.md](docs/releases/0.6.1.md); tag
+[`v0.6.1`](https://github.com/eharquin/gamut/releases/tag/v0.6.1).
+
 ### Added
 
 - **Gist links** (#422): `#gist=<id>` opens a graph stored in a GitHub Gist,
@@ -19,6 +24,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   order or in the order and folders of an optional `gamut.project.json`.
   They open in the same temporary session, and **Save project to my library**
   copies them all into a new folder.
+
+### Compatibility
+
+- No format change: canonical document format 15 and language version 3, as
+  in 0.6.0.
 
 ## 0.6.0 - 2026-12-03
 
