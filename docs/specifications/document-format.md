@@ -450,7 +450,8 @@ only for a primitive type the evaluated list contains.
 
 Their sources follow the rules of the item's appearance sources. Defaults are
 `visible: true`, `pointStyle: dot`, `connection: none`, `strokeStyle: solid`,
-empty sources, and, for lines, the item's `orientationVisible`.
+empty sources, and, for lines, the item's `orientationVisible` when it is
+stored, else hidden, as for a single line (#440).
 
 ### 2.3 View state
 

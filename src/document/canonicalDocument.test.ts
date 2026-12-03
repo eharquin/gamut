@@ -735,3 +735,20 @@ describe('the key order of canonical JSON (#385)', () => {
     }
   })
 })
+
+describe('the orientation a list of lines is saved with (#440)', () => {
+  const document = expressionDocument([{ id: 's', source: 'S = [e1, e2]' }])
+
+  it('saves the lines of a new list without ticks, and the item with its own orientation', () => {
+    const stored = toCanonicalDocument(document, 'system', {}, { s: { item: true, lines: false } })
+    expect(stored.appearance.s.orientationVisible).toBe(true)
+    expect(stored.appearance.s.primitiveStyles.lines.orientationVisible).toBe(false)
+  })
+
+  it('gives the lines the stored orientation of the item, as before', () => {
+    const shown = { ...document, appearance: { s: { orientationVisible: true } } }
+    const stored = toCanonicalDocument(shown, 'system', {}, { s: { item: true, lines: false } })
+    expect(stored.appearance.s.primitiveStyles.lines.orientationVisible).toBe(true)
+    expect(toCanonicalDocument(document, 'system', {}, { s: false }).appearance.s.primitiveStyles.lines.orientationVisible).toBe(false)
+  })
+})

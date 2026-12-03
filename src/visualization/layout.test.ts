@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoutIdealArrow, layoutIdealMarker, layoutLineAtInfinity, layoutLineSelection, layoutPointListConnection, layoutPointListFill, layoutUnboundedLine, lineOrientationTicks, pointListFill, pointListSegments, pointListVertices } from './layout'
+import { layoutIdealArrow, layoutIdealMarker, layoutLineAtInfinity, layoutLineSelection, layoutPointListConnection, layoutPointListFill, layoutUnboundedLine, lineOrientationTicks, orientationTickSpacing, pointListFill, pointListSegments, pointListVertices } from './layout'
 import type { Viewport2d } from './viewport'
 
 const viewport: Viewport2d = { width: 800, height: 600, centerX: 0, centerY: 0, pixelsPerUnit: 50 }
@@ -20,6 +20,17 @@ describe('PGA primitive layouts', () => {
     )
     expect(diagonal!.start.y).toBeCloseTo(600, 10)
     expect(diagonal!.end.y).toBeCloseTo(0, 10)
+  })
+
+  it('spaces the ticks of many lines wider, doubling, to draw at most 1,000 (#440)', () => {
+    const line = (length: number, orientationVisible = true) =>
+      ({ layout: { start: { x: 0, y: 0 }, end: { x: length, y: 0 }, labelPoint: { x: 0, y: 0 }, foot: { x: 0, y: 0 } }, orientationVisible })
+    expect(orientationTickSpacing([line(1000), line(1000)])).toBe(48)
+    expect(orientationTickSpacing(Array.from({ length: 48 }, () => line(1000)))).toBe(48)
+    expect(orientationTickSpacing(Array.from({ length: 49 }, () => line(1000)))).toBe(96)
+    expect(orientationTickSpacing(Array.from({ length: 201 }, () => line(1000)))).toBe(384)
+    // Lines without ticks do not count.
+    expect(orientationTickSpacing(Array.from({ length: 201 }, () => line(1000, false)))).toBe(48)
   })
 
   it('spaces the orientation ticks from the foot of the line, independently of the clipping', () => {

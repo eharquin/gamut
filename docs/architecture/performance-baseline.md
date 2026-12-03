@@ -637,3 +637,16 @@ starts without them since #221: `defaultOrientationVisible` answers by the
 kind, and the kind of a list is `List (n)`.
 
 The fix is tracked in [#440](https://github.com/eharquin/gamut/issues/440).
+
+**After [#440](https://github.com/eharquin/gamut/issues/440).** A scene draws at
+most about 1,000 orientation ticks. When the lines showing them would carry
+more, their spacing doubles from 48 px as often as needed, which keeps every
+other tick in place. A new list of lines also starts without its ticks, as a
+single line does. `pga-slider-trace` stores its ticks shown and keeps them,
+now every 384 px. Three runs, headed:
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Updates per second | 7.3–8.1 | 49.4–53.4 |
+| Frame p50 | 142–150 ms | 16.7 ms |
+| Long animation frames in 3–4 s | 23–25 | 1 |
