@@ -7,6 +7,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.6.2 - 2026-12-03
+
+Release notes: [docs/releases/0.6.2.md](docs/releases/0.6.2.md); tag
+[`v0.6.2`](https://github.com/eharquin/gamut/releases/tag/v0.6.2).
+
 ### Changed
 
 - Opening another graph of a shared gist project no longer asks to discard
