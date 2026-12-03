@@ -7,6 +7,66 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-03
+
+Release notes: [docs/releases/0.6.0.md](docs/releases/0.6.0.md); tag
+[`v0.6.0`](https://github.com/eharquin/gamut/releases/tag/v0.6.0); acceptance
+record: [Incremental Evaluation and Color](docs/acceptance/incremental-evaluation-and-color.md)
+(manual validation pending, #419).
+
+### Added
+
+- **Color values** (#381): `rgb(r, g, b)`, `hsv(h, s, v)` and `hsl(h, s, l)`
+  make a color, with components from 0 to 1 and the hue in radians.
+  - A component out of range is a diagnostic.
+  - A color is the value of a row, shown by its swatch.
+  - Its menu shows its components, offers the palette and a picker, and
+    rewrites it in another space when its components are numbers.
+- **Colors from a row** (#416): an object can take the color of a color row,
+  which it follows by identity. When the row is gone or invalid, the object
+  falls back to its style with a diagnostic. A folder's **Color** section
+  carries it, and pasting a folder keeps the color rows copied with it.
+- **Lists of colors** (#415).
+  - A list of colors is built by listing colors, by a color function over
+    lists (lists of lists included), or by indexing.
+  - It colors a list object element by element, and fewer colors spread
+    along it as a gradient.
+  - A list of more than 64 elements is drawn in 64 colors, one path per run.
+  - The swatch of such an object shows its colors.
+- The example *A Bézier curve in color* (`pga2-bezier-gradient`).
+
+### Changed
+
+- **Heavy graphs follow the hand at the display rate.**
+  - Dragging the ray origin of `pga-sdf-marching` updates the scene 46 times
+    per second instead of 23. Each move evaluates in 10 ms instead of 30 and
+    allocates 15 MB instead of 31.
+  - The playback of `pga-slider-trace` runs at 53 updates per second instead
+    of 8.
+  - Dragging the root of `pga-dependency-chain` runs at 28 updates per
+    second instead of 11.
+
+  The figures before and after are in the acceptance record.
+- A change re-evaluates only the rows that depend on it (#392), and an anchor
+  candidate is checked by evaluating the dragged row alone (#395).
+- List elements carry structured identities, `map` runs on columns when its
+  function is arithmetic on numbers, and each element is classified and
+  written once (#393).
+- The plain markers of a long point list are drawn as one path (#394).
+- A scene draws at most about 1,000 line orientation ticks, and a new list of
+  lines starts without them, like a single line (#440, found by #417).
+- Expression rows out of view skip their style and layout (#443, found by
+  #418).
+- The performance baseline records the causes of the two limits investigated
+  (#417, #418).
+
+### Compatibility
+
+- Canonical document format 15 (`Appearance.colorItemId`) and language
+  version 3, which reserves `rgb`, `hsv` and `hsl`. Earlier documents
+  migrate on opening. 0.5.0 cannot open a format 15 document, and keeps it
+  as #275 describes.
+
 ## 0.5.0 - 2026-12-01
 
 Release notes: [docs/releases/0.5.0.md](docs/releases/0.5.0.md); tag

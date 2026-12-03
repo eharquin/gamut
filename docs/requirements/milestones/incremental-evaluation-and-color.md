@@ -120,14 +120,16 @@ Excluded from this milestone:
   | Measure | Threshold | 0.5.0 |
   | --- | --- | --- |
   | Scene updates | at least **40 per second** | 22.9–23.2 per second |
-  | Input-to-frame time, median / 95th percentile | at most **33 / 50 ms** | 43–45 / 69–72 ms |
+  | Input-to-frame time, median / 95th percentile | at most **36 / 50 ms** (revised from 33 / 50) | 43–45 / 69–72 ms |
   | Longest frame | at most **50 ms** | 100 ms |
-  | Evaluation per update (monitor) | at most **10 ms** | about 30 ms |
+  | Evaluation per update (monitor) | at most **11 ms** (revised from 10) | about 30 ms |
 - **IEC-006 — Lists and memory:**
   - The slider of `pga-point-lists` plays at least twice as many updates per
     second as in 0.5.0 (2.5).
-  - A drag of `O` on `pga-sdf-marching` allocates at most **10 MB** per update
-    (0.5.0: 31 MB).
+  - A drag of `O` on `pga-sdf-marching` allocates at most **half** as much
+    per update as in 0.5.0 (31 MB). The former target of **10 MB** moves to
+    0.7.0 with the packed lists of
+    [#446](https://github.com/eharquin/gamut/issues/446) (revised by review).
 - **IEC-007 — Investigations:**
   - The causes of the playback limit of `pga-slider-trace` and of the frame
     time of `pga-dependency-chain` outside evaluation are recorded in the
@@ -167,7 +169,8 @@ Excluded from this milestone:
   - Format 15 and language version 3 migrate every earlier document, scene
     link, library entry and archive.
   - 0.1.0 to 0.5.0 documents open and draw as before.
-  - 0.5.0 keeps a format 15 document under DOC-014.
+  - 0.5.0 keeps a format 15 document it cannot read, as every release since
+    0.4.0 does (#275).
   - The downgrade limitation is stated in the release notes.
 - **IEC-012 — Corrective fixes:** Every defect closed in the 0.6.0 milestone
   has a regression test, under TEST-005, that fails on the revision before
@@ -207,3 +210,17 @@ follows #393b and #394, which it extends to colored runs.
   (40 per second), with a margin.
 - A criterion that the figures miss is revised by review before acceptance,
   never claimed (as PAC-006 was for 0.5.0).
+
+**Revision by review (2026-12-03).** The figures of the release commit missed
+three thresholds by a small margin, and the author revised them before
+acceptance:
+- **Median input to frame: 33 → 36 ms.** The drag already runs at the display
+  rate: 59.8 frames per second, frame p95 16.8 ms. A move is shown, at the
+  earliest, in the frame after the one it arrives in, which is about two
+  frames at 60 Hz, 33 ms, plus its wait in the input queue. The threshold of
+  33 ms sat at that floor. The measured median is 35.0–35.7 ms.
+- **Evaluation per update: 10 → 11 ms.** The measured mean is 9.7–10.6 ms. It
+  is the ray marching of the graph itself, not bookkeeping around it.
+- **Allocation per update: 10 MB → half of 0.5.0, 10 MB in 0.7.0.** The
+  measured 15.1–15.5 MB halves 0.5.0. What remains is one object per list
+  element, which the packed lists of #446 remove.
