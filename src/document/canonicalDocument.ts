@@ -934,11 +934,18 @@ function canonicalJson(value: unknown): string {
 }
 
 /**
+ * The orientation an item without a stored one is saved with, from its kind:
+ * the item's, and the one of a list's lines when it differs (#440).
+ */
+export type ResolvedOrientation = boolean | Readonly<{ item: boolean; lines: boolean }>
+
+/**
  * A complete appearance record from a sparse one: what is not stored takes
  * `style` and `orientation` when given, else the defaults of the format.
  */
-function canonicalAppearance(stored: ExpressionAppearance | undefined, style?: string, orientation?: boolean): Appearance {
-    const orientationVisible = stored?.orientationVisible ?? orientation ?? true
+function canonicalAppearance(stored: ExpressionAppearance | undefined, style?: string, orientation?: ResolvedOrientation): Appearance {
+    const itemOrientation = typeof orientation === 'object' ? orientation.item : orientation
+    const orientationVisible = stored?.orientationVisible ?? itemOrientation ?? true
     const points = stored?.primitiveStyles?.points
     const lines = stored?.primitiveStyles?.lines
     const canonical: Appearance = {
@@ -980,7 +987,10 @@ function canonicalAppearance(stored: ExpressionAppearance | undefined, style?: s
           visible: lines?.visible ?? true,
           strokeStyle: lines?.strokeStyle ?? 'solid',
           strokeWidthSource: lines?.strokeWidthSource ?? '',
-          orientationVisible: lines?.orientationVisible ?? orientationVisible,
+          // A list's lines take the item's orientation when it is stored, and
+          // else their own default: a new list of lines starts without it (#440).
+          orientationVisible: lines?.orientationVisible ??
+            (stored?.orientationVisible === undefined && typeof orientation === 'object' ? orientation.lines : orientationVisible),
         },
       },
     }
@@ -992,7 +1002,7 @@ export function toCanonicalDocument(
   theme: ThemeMode,
   resolvedStyles: Readonly<Record<string, string>> = {},
   /** Orientation of items that store none, from their kind: a new line starts without it. */
-  resolvedOrientation: Readonly<Record<string, boolean>> = {},
+  resolvedOrientation: Readonly<Record<string, ResolvedOrientation>> = {},
 ): CanonicalDocument {
   const appearance = Object.fromEntries(document.items.map((item) => [
     item.id,

@@ -831,9 +831,13 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     () => Object.fromEntries(resolvedAppearances.map(([id, resolved]) => [id, resolved.styleId])),
     [resolvedAppearances],
   )
-  // A line with no stored orientation is saved without it, as it is drawn.
+  // A line with no stored orientation is saved without it, as it is drawn,
+  // and so are the lines of a list (#440).
   const resolvedOrientation = useMemo(
-    () => Object.fromEntries(resolvedAppearances.map(([id, resolved]) => [id, resolved.orientationVisible])),
+    () => Object.fromEntries(resolvedAppearances.map(([id, resolved]) => [id,
+      resolved.linesOrientationVisible === resolved.orientationVisible
+        ? resolved.orientationVisible
+        : { item: resolved.orientationVisible, lines: resolved.linesOrientationVisible }])),
     [resolvedAppearances],
   )
   const notifyStatus = useCallback((message: string, durationMs: number) => setCopyNotice({ message, durationMs }), [])

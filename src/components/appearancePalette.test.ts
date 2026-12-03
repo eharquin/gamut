@@ -113,6 +113,17 @@ describe('list primitive styles', () => {
   })
 })
 
+describe('the orientation of a list of lines (#440)', () => {
+  it('starts without ticks, as a single line does, and keeps a stored orientation', () => {
+    expect(resolveItemAppearance(undefined, 'List (201)', 'S').linesOrientationVisible).toBe(false)
+    expect(resolveItemAppearance(undefined, 'Line', 'L').orientationVisible).toBe(false)
+    // A bivector in a list keeps its orientation shown.
+    expect(resolveItemAppearance(undefined, 'List (2)', 'B').orientationVisible).toBe(true)
+    expect(resolveItemAppearance({ orientationVisible: true }, 'List (2)', 'S').linesOrientationVisible).toBe(true)
+    expect(resolveItemAppearance({ primitiveStyles: { lines: { orientationVisible: true } } }, 'List (2)', 'S').linesOrientationVisible).toBe(true)
+  })
+})
+
 describe('pairing a list of colors with an object (#415)', () => {
   const colors = (n: number) => Array.from({ length: n }, (_, index) => ({ kind: 'color' as const, red: index / 10, green: 0, blue: 0 }))
   const resolve = (n: number, elementCount?: number) =>

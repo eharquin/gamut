@@ -614,12 +614,38 @@ export function layoutIdealArrow(
   }, viewport, objectRenderScale)
 }
 
+/** The spacing of orientation ticks, in screen pixels, when few lines show them. */
+export const ORIENTATION_TICK_SPACING = 48
+
+/** The most orientation ticks a scene draws (#440). */
+export const ORIENTATION_TICK_BUDGET = 1000
+
+/**
+ * The spacing of the orientation ticks of a scene (#440): every 48 px while
+ * the lines showing them carry at most 1,000 ticks in all, and else doubled
+ * as often as needed to stay within that budget. The browser rasterizes
+ * every tick at each frame, and thousands of them, on a list of 200 lines,
+ * held a playback to 8 frames per second. A doubling keeps every other tick
+ * in place, so the ticks do not slide while the lines move.
+ */
+export function orientationTickSpacing(
+  lines: readonly Readonly<{ layout: NonNullable<LineLayout>; orientationVisible: boolean }>[],
+): number {
+  let length = 0
+  for (const { layout, orientationVisible } of lines) {
+    if (orientationVisible) length += Math.hypot(layout.end.x - layout.start.x, layout.end.y - layout.start.y)
+  }
+  let spacing = ORIENTATION_TICK_SPACING
+  while (length / spacing > ORIENTATION_TICK_BUDGET) spacing *= 2
+  return spacing
+}
+
 /** Short ticks on the positive side of a clipped line, every `spacing` screen pixels. */
 export function lineOrientationTicks(
   primitive: UnboundedLinePrimitive,
   layout: NonNullable<LineLayout>,
   objectRenderScale: number,
-  spacing = 48,
+  spacing = ORIENTATION_TICK_SPACING,
 ): string {
   const dx = layout.end.x - layout.start.x
   const dy = layout.end.y - layout.start.y

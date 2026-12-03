@@ -206,9 +206,11 @@ export function resolveItemAppearance(
     linesVisible: appearance?.primitiveStyles?.lines?.visible ?? true,
     strokeStyle: appearance?.strokeStyle ?? 'solid',
     lineStrokeStyle: appearance?.primitiveStyles?.lines?.strokeStyle ?? 'solid',
-    // A list's lines default to the item's orientation (document format §2.2.2).
+    // A list's lines default to the item's orientation (document format
+    // §2.2.2), and else to a line's: a new list of lines starts without its
+    // ticks, which many lines would draw by the thousand (#440).
     linesOrientationVisible: appearance?.primitiveStyles?.lines?.orientationVisible ??
-      appearance?.orientationVisible ?? defaultOrientationVisible(kind),
+      appearance?.orientationVisible ?? defaultOrientationVisible('Line'),
     pointStyle: appearance?.pointStyle ?? 'dot',
     listPointStyle: appearance?.primitiveStyles?.points?.pointStyle ?? 'dot',
     connectionStrokeStyle: appearance?.primitiveStyles?.points?.strokeStyle ?? 'solid',

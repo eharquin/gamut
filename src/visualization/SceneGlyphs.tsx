@@ -12,7 +12,7 @@ import {
   type HandleController,
 } from './glyphs'
 import type { PlacedLabel } from './labels'
-import { layoutLineSelection, layoutPointListConnection, layoutPointListFill, lineOrientationTicks } from './layout'
+import { layoutLineSelection, layoutPointListConnection, layoutPointListFill, lineOrientationTicks, orientationTickSpacing } from './layout'
 import { GROUPED_POINT_LIST_MINIMUM } from './pointShapePath'
 import { ownerOf, type SceneLayout } from './sceneLayout'
 import type { Viewport2d } from './viewport'
@@ -56,6 +56,8 @@ export function SceneGlyphs({
       ownerOf(String(glyph.key).replace(/^connection-/, '')) === selectedObjectId
     return [...glyphs.filter((glyph) => !owned(glyph)), ...glyphs.filter(owned)]
   }
+  // The scene draws at most about 1,000 orientation ticks (#440).
+  const tickSpacing = orientationTickSpacing(scene.lines)
   return <>{
       raiseSelectedGlyphs([
         ...scene.vectors.map(({ id, primitive, entity, layout, color, strokeStyle, strokeWidth, pointSize, opacity, labelOpacity }) => {
@@ -116,7 +118,7 @@ export function SceneGlyphs({
             itemPresent={present}
             movable={present && movability.line(id, entity)}
             orientationVisible={orientationVisible}
-            orientationTicks={lineOrientationTicks(primitive, layout, scale)}
+            orientationTicks={lineOrientationTicks(primitive, layout, scale, tickSpacing)}
             selection={selection}
             controller={controller}
             strokeStyle={strokeStyle}
