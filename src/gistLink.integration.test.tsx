@@ -153,6 +153,22 @@ describe('gist projects in the application (#428)', () => {
     expect(expression()).toHaveValue('A = vector(4, 0)')
   })
 
+  it('draws the thumbnails of the project while the page is idle, so that the library shows them at once', async () => {
+    project()
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    // Three idle periods, one drawing each.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+    const section = within(libraryPanel()).getByRole('tabpanel', { name: 'Project' })
+    const drawings = [...section.querySelectorAll('svg.scene-thumbnail')]
+    expect(drawings).toHaveLength(3)
+    for (const drawing of drawings) {
+      expect(drawing).not.toHaveAttribute('data-pending')
+      expect(drawing.querySelectorAll('line, polygon').length).toBeGreaterThan(0)
+    }
+  })
+
   it('opens the graph a link names', async () => {
     project()
     await open(`#gist=${ID}&file=3-three.gamut.json`)
