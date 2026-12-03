@@ -465,6 +465,8 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     if (id !== expressionDoc.id) dispatchHistory({ type: 'update-identity', id })
     if (name !== expressionDoc.title) dispatchHistory({ type: 'update-title', title: name })
     setBoundId(id)
+    // A saved graph of a project is a library graph from now on.
+    setGistFile(null)
     setSavedRevision(toCanonicalDocument({ ...expressionDoc, id, title: name }, theme, resolvedStyles, resolvedOrientation))
     if (ephemeral) {
       // Reloading must reopen the saved copy, not the original shared scene.

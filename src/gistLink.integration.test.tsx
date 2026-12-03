@@ -125,14 +125,32 @@ describe('gist projects in the application (#428)', () => {
     fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Open Step two from the project' }))
     expect(expression()).toHaveValue('B = vector(0, 2)')
     expect(window.location.hash).toBe(`#gist=${ID}&file=2-two.gamut.json`)
-    // A changed one asks first.
+    // A changed one is left without asking, and its changes are discarded.
     fireEvent.change(expression(), { target: { value: 'B = vector(0, 7)' } })
     fireEvent.click(screen.getByRole('button', { name: 'Library' }))
     fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Open Step three from the project' }))
-    fireEvent.click(within(within(libraryPanel()).getByRole('alertdialog')).getByRole('button', { name: 'Discard and open' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(expression()).toHaveValue('C = vector(3, 3)')
-    expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step three (temporary)')
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Open Step two from the project' }))
+    expect(expression()).toHaveValue('B = vector(0, 2)')
+    expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step two (temporary)')
     expect(writes).not.toHaveBeenCalled()
+  })
+
+  it('still asks before leaving a saved graph with changes for a graph of the project', async () => {
+    project()
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save (unsaved changes)' }))
+    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step one'))
+    fireEvent.change(expression(), { target: { value: 'A = vector(4, 0)' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+    fireEvent.click(within(libraryPanel()).getByRole('tab', { name: 'Project' }))
+    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Open Step two from the project' }))
+    expect(within(libraryPanel()).getByRole('alertdialog')).toHaveTextContent('Discard them?')
+    expect(expression()).toHaveValue('A = vector(4, 0)')
   })
 
   it('opens the graph a link names', async () => {

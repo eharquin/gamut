@@ -203,7 +203,10 @@ that lists the graphs read-only, like **Examples**:
 
 - Opening a graph of the project keeps the session temporary, writes nothing,
   and replaces the address with `#gist=<id>[.<revision>]&file=<name>`, so that
-  the address names what is shown. A changed graph asks before it is left.
+  the address names what is shown. Moving to another graph of the project
+  discards the changes of the open one without asking; **Save** keeps a copy
+  first. Leaving any other graph with changes, such as one of My library,
+  still asks.
 - **Add to my library** on a graph copies it into a folder named after the
   project.
 - **Save project to my library** copies every graph into a new top-level
