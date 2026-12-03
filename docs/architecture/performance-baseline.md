@@ -650,3 +650,48 @@ now every 384 px. Three runs, headed:
 | Updates per second | 7.3–8.1 | 49.4–53.4 |
 | Frame p50 | 142–150 ms | 16.7 ms |
 | Long animation frames in 3–4 s | 23–25 | 1 |
+
+### 8.2 The drag of `pga-dependency-chain` (#418)
+
+Dragging `P0` of `pga-dependency-chain` updated the scene about 11 times per
+second in 0.5.0. Evaluation and React render took about 31 ms of each update,
+and about 60 ms went elsewhere. Measured on the reference environment, headed,
+with stream input, on a build without minification:
+
+| Measure | `main` before #442 | With #442 |
+| --- | --- | --- |
+| Changes in 3.2 s | 32 | 58–63 |
+| Frame p50 | 90–99 ms | 17–23 ms |
+| Evaluate (monitor) | 2.8–2.9 ms | 2.5–2.8 ms |
+| Render (monitor) | 28–31 ms | 25–27 ms |
+| Long animation frames | 33, about 93 ms each | 11–29, about 55 ms each |
+
+**Most of the cost outside the app was the same as in 8.1.** The 100 lines of
+the graph show their orientation ticks, about 3,300 ticks rasterized at each
+frame. The tick budget of #442 halves the time of an update. With it, hiding
+the ticks changes nothing more.
+
+**What remains, about 52 ms per update, after #442.** A CPU profile of the
+drag gives:
+- **React render, about 26 ms.** All 400 rows and their glyphs re-render, as
+  every row depends on `P0`. #392 already re-evaluates only the dependents,
+  which here are all the rows.
+- **Native work, about 24 ms per update.** This is 1.5 s of the V8
+  `(program)` bucket over the run: style, layout and paint, much of it in the
+  expression panel. Its 400 rows rewrite their values at each move, although
+  about 20 are in view. Variants, two runs each:
+
+  | Variant | Changes in 3.2 s | Long frames |
+  | --- | --- | --- |
+  | As shipped | 58–59 | 28–29 |
+  | Values hidden | 73–75 | 4–6 |
+  | `content-visibility: auto` on the rows | 84–90 | 0–2 |
+
+- **Autosave, about 45 ms every 500 ms.** It defers to every 500 ms during a
+  gesture. Each write builds the canonical document, validates it and
+  serializes 362 kB; the storage write itself takes 0.6 ms.
+- **A forced layout, 62 ms over the run.** `getBoundingClientRect` is read on
+  each pointer move.
+
+The fix of the panel and of the autosave is tracked in
+[#443](https://github.com/eharquin/gamut/issues/443).
