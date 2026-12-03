@@ -584,3 +584,56 @@ The remaining costs of section 6.3 are left to release 0.6.0:
 - the re-evaluation of rows that do not depend on the change (#392);
 - the drawing of large point lists (#394).
 
+
+## 8. Release 0.6.0 investigations
+
+### 8.1 The playback of `pga-slider-trace` (#417)
+
+Playing `t` on `pga-slider-trace` advanced about 8 times per second in 0.4.0
+and 0.5.0. It still did after the dependents-only evaluation of #392, although
+by then a change cost little in the app. Measured on the reference
+environment, headed, at commit `4c5bb60`, three runs:
+
+| Measure | Value |
+| --- | --- |
+| Updates per second | 7.3–8.1 |
+| Evaluate (monitor) | 0.8–0.9 ms |
+| Render (monitor) | 6.5–6.8 ms |
+| Frame p50 | 142–150 ms |
+| Long animation frames | 23–25 in 4 s, about 150 ms each |
+
+**The main thread is idle.** A CPU profile of the playback, on a build without
+minification, spends 3.8 s of 4.5 s idle. Script takes under 200 ms, and the
+V8 `(program)` bucket, where style, layout and paint fall, 344 ms. The frame
+loop is not at fault either: the playback writes its value on each
+`requestAnimationFrame`, from the time elapsed, so it follows whatever rate
+the page reaches.
+
+**The cost is the orientation ticks of the 201 lines of `spokes`.** Variants of
+the graph, played on `t`, two runs each:
+
+| Variant | Updates per second | Frame p50 | SVG nodes |
+| --- | --- | --- | --- |
+| As shipped | 7.6–7.8 | 141–149 ms | 825 |
+| `spokes` hidden | 60 | 16.7 ms | 267 |
+| `spokes` without orientation ticks | 59.5–59.8 | 16.7 ms | 639 |
+| `trace` hidden | 7.7–7.8 | 141–143 ms | 823 |
+| Ticks every 480 px instead of 48 px | 59.4 | 16.7 ms | 825 |
+
+Each line clipped to the 1,600 × 1,000 viewport carries a tick every 48 px,
+up to 33 per line: several thousand ticks in all. The browser rasterizes them
+all at each frame, because the scene is one SVG and any change repaints it
+whole, unchanged lines included. That raster work runs off the main thread,
+which then waits for the frame. The cost follows the number of ticks: ten
+times fewer ticks restore 60 frames per second. Their drawing does not
+matter:
+- without `stroke-opacity`: 8.5 updates/s;
+- with square caps: 9.0 updates/s;
+- as one dashed stroke per line instead of a path of subpaths: 8.4–8.9
+  updates/s.
+
+A list of lines also shows its ticks by default, unlike a single line, which
+starts without them since #221: `defaultOrientationVisible` answers by the
+kind, and the kind of a list is `List (n)`.
+
+The fix is tracked in [#440](https://github.com/eharquin/gamut/issues/440).
