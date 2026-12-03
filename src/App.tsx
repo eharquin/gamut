@@ -89,6 +89,7 @@ import { showcaseExample } from './examples'
 import { selectDroppedDocument } from './document/droppedDocument'
 import { MIGRATION_NOTICE_MS, migrationNotice } from './document/migrationNotice'
 import { createSceneLink, decodeSceneFragment, hasSceneFragment, SHARE_URL_WARNING_LENGTH } from './document/sceneLink'
+import { hasGistFragment, openGistFragment, type GistContent } from './document/gistLink'
 import { formatDisplayNumber } from './presentation/formatNumber'
 import { evaluateScalarControl } from './application/evaluateScalarControl'
 import { DEFAULT_APPEARANCE_SOURCES, evaluateAppearanceSources } from './application/evaluateAppearanceSources'
@@ -236,35 +237,47 @@ function persistPerformanceMonitor(shown: boolean): void {
 
 type SharedDocument = ReturnType<typeof fromCanonicalDocument>
 
-function SharedScene({ embed }: { embed: EmbedOptions | null }) {
+/** Throws for a document whose algebra this build cannot open. */
+const requireOpenableDocument = (document: Parameters<typeof fromCanonicalDocument>[0]) =>
+  requireAvailableAlgebra(algebraRegistry, fromCanonicalDocument(document, restoreOptions).document.algebra)
+
+/**
+ * A scene link (`#scene=`) or a gist link (`#gist=`, #422, #428), opened in a
+ * temporary session that touches no storage until an explicit save.
+ */
+function SharedScene({ embed, source }: { embed: EmbedOptions | null; source: 'scene' | 'gist' }) {
   const [result, setResult] = useState<{
-    document?: SharedDocument; diagnostic?: string; code?: string; migrationNotice?: string | null
+    document?: SharedDocument; diagnostic?: string; code?: string; migrationNotice?: string | null; gist?: GistContent
   } | null>(null)
   useEffect(() => {
     let cancelled = false
     const load = async () => {
       try {
-        const canonical = await decodeSceneFragment(window.location.hash)
+        const gist = source === 'gist' ? await openGistFragment(window.location.hash, { validate: requireOpenableDocument }) : undefined
+        const canonical = gist ? gist.initial.document : await decodeSceneFragment(window.location.hash)
         const restored = fromCanonicalDocument(canonical, restoreOptions)
         requireAvailableAlgebra(algebraRegistry, restored.document.algebra)
-        if (!cancelled) setResult({ document: restored, migrationNotice: migrationNotice(documentMigration(canonical)) })
+        if (!cancelled) setResult({ document: restored, migrationNotice: migrationNotice(documentMigration(canonical)), gist })
       } catch (error) {
         const code = error instanceof DocumentFormatError ? error.code : 'SHARE_LOAD_FAILED'
         if (!cancelled) setResult({ code, diagnostic: error instanceof DocumentFormatError
           ? error.code + ': ' + error.message
-          : 'SHARE_LOAD_FAILED: The scene link could not be opened.' })
+          : source === 'gist' ? 'SHARE_LOAD_FAILED: The gist could not be opened.' : 'SHARE_LOAD_FAILED: The scene link could not be opened.' })
       }
     }
     void load()
     return () => { cancelled = true }
-  }, [])
-  if (!result) return <p role="status">Opening shared scene…</p>
+  }, [source])
+  if (!result) return <p role="status">{source === 'gist' ? 'Opening the shared gist…' : 'Opening shared scene…'}</p>
   // The editor falls back on the active document, which embed mode never reads.
   if (embed && !result.document) {
-    return <EmbeddedSceneUnavailable message={`This scene could not be opened: its link may be incomplete or damaged. (${result.code})`} />
+    return <EmbeddedSceneUnavailable message={source === 'gist'
+      ? `This gist could not be opened. ${result.diagnostic ?? ''}`
+      : `This scene could not be opened: its link may be incomplete or damaged. (${result.code})`} />
   }
   return <Editor sharedDocument={result.document} sceneDiagnostic={result.diagnostic}
-    sharedMigrationNotice={result.migrationNotice ?? null} sharedSession embed={embed} />
+    sharedMigrationNotice={result.migrationNotice ?? null} sharedSession embed={embed}
+    sharedGist={embed ? null : result.gist ?? null} />
 }
 
 function App() {
@@ -284,13 +297,16 @@ function App() {
       root.style.removeProperty('--embed-background')
     }
   }, [embed])
-  if (hasSceneFragment(window.location.hash)) return <SharedScene embed={embed} />
+  if (hasGistFragment(window.location.hash)) return <SharedScene embed={embed} source="gist" />
+  if (hasSceneFragment(window.location.hash)) return <SharedScene embed={embed} source="scene" />
   // Without a scene, embed mode shows the default example and stores nothing.
   return embed ? <Editor embed={embed} /> : <Editor />
 }
 
-function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null, sharedSession = false, embed = null }: {
+function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null, sharedSession = false, embed = null, sharedGist = null }: {
   sharedDocument?: SharedDocument
+  /** The gist the shared document comes from, with the other graphs of its project (#422, #428). */
+  sharedGist?: GistContent | null
   sceneDiagnostic?: string
   /** What a scene link written by an earlier version changed as it opened (#343). */
   sharedMigrationNotice?: string | null
@@ -487,7 +503,16 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   // says so once the page is there, so that the status is announced.
   useEffect(() => {
     const message = embed ? null : sharedMigrationNotice ?? ('migrationNotice' in initial ? initial.migrationNotice : null)
-    if (message) setCopyNotice({ message, durationMs: MIGRATION_NOTICE_MS, kind: 'migration' })
+    // A shared project says where its other graphs are (#428), before a migration notice.
+    if (sharedGist?.project) {
+      const count = sharedGist.graphs.length
+      setCopyNotice({
+        message: `Opened “${sharedGist.title}”, a shared project of ${count} ${count === 1 ? 'graph' : 'graphs'}: Library › Project lists them.${
+          sharedGist.skipped.length ? ` ${sharedGist.skipped.length} ${sharedGist.skipped.length === 1 ? 'file' : 'files'} could not be opened.` : ''}${
+          message ? ` ${message}` : ''}`,
+        durationMs: MIGRATION_NOTICE_MS,
+      })
+    } else if (message) setCopyNotice({ message, durationMs: MIGRATION_NOTICE_MS, kind: 'migration' })
     // Once, as the editor opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -1227,6 +1252,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     setCopyNotice,
     showMigrationNotice,
     importDroppedArchive,
+    sharedGist,
+    applicationUrl: new URL(import.meta.env.BASE_URL, window.location.href).href,
   })
   const {
     library, boundId, libraryOpen, libraryNaming, saveButtonRef, libraryButtonRef, libraryReturnFocusRef,
@@ -2014,6 +2041,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
           onDismissArchiveReport={librarySession.dismissArchiveReport}
           onExportLibrary={() => { void exportLibrary() }}
           onImportLibrary={(file) => { void importLibrary(file) }}
+          project={librarySession.sharedProject}
           onClose={closeLibrary}
         />
       )}

@@ -15,7 +15,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
  */
 export const LIBRARY_OVERLAY_QUERY = '(max-width: 719.98px)'
 
-type Section = 'mine' | 'examples'
+type Section = 'mine' | 'examples' | 'project'
 
 type Pending =
   | Readonly<{ kind: 'delete'; entry: LibraryEntry }>
@@ -23,9 +23,34 @@ type Pending =
     | { kind: 'discard'; then: 'new' }
     | { kind: 'discard'; then: 'open'; entry: LibraryEntry }
     | { kind: 'discard'; then: 'example'; example: LibraryExample }
+    | { kind: 'discard'; then: 'project'; example: LibraryExample }
   >
   | Readonly<{ kind: 'rename'; entry: LibraryEntry; draft: string }>
   | Readonly<{ kind: 'delete-folder'; path: FolderPath; count: number }>
+
+/**
+ * A project opened from a gist (#428): its graphs, read-only like examples,
+ * which open in the same temporary session or are copied into My library.
+ */
+export type SharedProject = Readonly<{
+  title: string
+  /** The graphs of the project, in project order; an identity is its gist file. */
+  graphs: readonly LibraryExample[]
+  /** Every folder of the project, empty ones included. */
+  folders: readonly FolderPath[]
+  /** The file of the open graph, while it is a graph of the project. */
+  openId: string | null
+  /** What could not be opened or used, each with its diagnostic. */
+  notes: readonly string[]
+  /** The link to the project, which follows its latest revision. */
+  link: string
+  /** The link to the revision shown, which never changes; null when GitHub did not give it. */
+  pinnedLink: string | null
+  onOpen(graph: LibraryExample): void
+  onAdd(graph: LibraryExample): void
+  /** Copies every graph of the project into a new folder of My library. */
+  onSave(): void
+}>
 
 /** What a library export or import did: one sentence, and the entries it left out. */
 export type LibraryArchiveReport = Readonly<{ message: string; details: readonly string[] }>
@@ -85,6 +110,8 @@ export type LibraryPanelProps = Readonly<{
   onExportLibrary(): void
   /** Imports a `.zip` archive into a new folder (STORE-018). */
   onImportLibrary(file: File): void
+  /** The project of a gist link, shown in its own section, first. */
+  project?: SharedProject | null
   onClose(): void
 }>
 
@@ -217,10 +244,11 @@ function matches(query: string, ...texts: readonly (string | undefined)[]): bool
   return needle === '' || texts.some((text) => text?.toLocaleLowerCase().includes(needle))
 }
 
-const SECTIONS: readonly Readonly<{ id: Section; label: string }>[] = [
+const LIBRARY_SECTIONS: readonly Readonly<{ id: Section; label: string }>[] = [
   { id: 'mine', label: 'My library' },
   { id: 'examples', label: 'Examples' },
 ]
+const PROJECT_SECTION: Readonly<{ id: Section; label: string }> = { id: 'project', label: 'Project' }
 
 /**
  * The library panel (#266, STORE-014, A11Y-010), docked on the right of the
@@ -236,12 +264,14 @@ export function LibraryPanel({
   returnFocusRef, overlayHost, entries, folders, folderActions, algebras, openId, naming, diagnostic,
   unsavedChanges, temporarySession, currentName,
   onSaveAs, onSaveAsNew, onNew, onOpen, onRename, onDuplicate, onDelete,
-  onOpenExample, onAddExample, onAddScene, graphThumbnail, exampleThumbnail, archiveReport, onDismissArchiveReport, onExportLibrary, onImportLibrary, onClose,
+  onOpenExample, onAddExample, onAddScene, graphThumbnail, exampleThumbnail, archiveReport, onDismissArchiveReport, onExportLibrary, onImportLibrary, project = null, onClose,
 }: LibraryPanelProps) {
+  const SECTIONS = project ? [PROJECT_SECTION, ...LIBRARY_SECTIONS] : LIBRARY_SECTIONS
   const ref = useRef<HTMLElement>(null)
   const archiveInputRef = useRef<HTMLInputElement>(null)
   const overlay = useMediaQuery(LIBRARY_OVERLAY_QUERY)
-  const [section, setSection] = useState<Section>('mine')
+  // A shared project opens on its own section, where its other graphs are.
+  const [section, setSection] = useState<Section>(() => project && naming === null ? 'project' : 'mine')
   const [algebraId, setAlgebraId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [width, setWidth] = useState(() => restoredLibraryWidth(temporarySession))
@@ -322,6 +352,11 @@ export function LibraryPanel({
     if (unsavedChanges) setPending({ kind: 'discard', then: 'example', example })
     else onOpenExample(example)
   }
+  const requestProjectGraph = (graph: LibraryExample) => {
+    if (!project || graph.id === project.openId) return
+    if (unsavedChanges) setPending({ kind: 'discard', then: 'project', example: graph })
+    else project.onOpen(graph)
+  }
   const submitName = (event: FormEvent) => {
     event.preventDefault()
     const name = nameDraft.trim()
@@ -396,6 +431,7 @@ export function LibraryPanel({
               else if (pending.kind === 'delete-folder') deleteFolder(pending.path)
               else if (pending.then === 'new') onNew()
               else if (pending.then === 'open') onOpen(pending.entry)
+              else if (pending.then === 'project') project?.onOpen(pending.example)
               else onOpenExample(pending.example)
             }}
           >{confirm}</button>
@@ -407,6 +443,8 @@ export function LibraryPanel({
 
   const searching = query.trim() !== ''
   const shownEntries = filterLibraryEntries(entries, algebraId).filter((entry) => matches(query, entry.name))
+  const shownProjectGraphs = (project?.graphs ?? []).filter((graph) => (algebraId === null || graph.algebraId === algebraId) &&
+    matches(query, graph.name, graph.description))
   const shownExamples = examples.filter((example) => (algebraId === null || example.algebraId === algebraId) &&
     matches(query, example.name, example.description))
   // A filtered list shows the folders that hold a graph of that algebra, and
@@ -551,8 +589,8 @@ export function LibraryPanel({
           </svg>
           <input
             type="search"
-            aria-label={section === 'mine' ? 'Search my library' : 'Search the examples'}
-            placeholder={section === 'mine' ? 'Search graphs' : 'Search examples'}
+            aria-label={section === 'mine' ? 'Search my library' : section === 'project' ? 'Search the project' : 'Search the examples'}
+            placeholder={section === 'examples' ? 'Search examples' : 'Search graphs'}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -623,7 +661,67 @@ export function LibraryPanel({
           ))}
         </div>
         {confirmation}
-        {/* Both sections stay rendered, so that every tab controls its panel; the other one is hidden. */}
+        {project && (
+          <div className="library-section" id="library-section-project" role="tabpanel" aria-labelledby="library-tab-project"
+            hidden={section !== 'project'}>
+            <div className="library-temporary library-project">
+              <h3 className="library-project-title">{project.title}</h3>
+              <p>This project is shared from a GitHub Gist and is read-only here: browser storage is not used until you
+                save it. Save project copies its {project.graphs.length === 1 ? 'graph' : `${project.graphs.length} graphs`} into
+                a new folder of My library.</p>
+              <button type="button" className="library-add-scene" onClick={project.onSave}>Save project to my library</button>
+            </div>
+            {project.notes.length > 0 && (
+              <div className="library-diagnostic" role="alert">
+                <p>Some files of the project could not be used:</p>
+                <ul>{project.notes.map((note) => <li key={note}>{note}</li>)}</ul>
+              </div>
+            )}
+            <ProjectLinks link={project.link} pinnedLink={project.pinnedLink} />
+            {shownProjectGraphs.length === 0 ? (
+              <p className="library-empty">{searching
+                ? `No graph of the project matches “${query.trim()}”.`
+                : 'No graph of the project in this algebra.'}</p>
+            ) : (
+              <LibraryTree
+                label={project.title}
+                entries={shownProjectGraphs}
+                entryId={(graph) => graph.id}
+                entryFolder={(graph) => graph.folder}
+                folders={searching || algebraId !== null ? [] : project.folders}
+                // The graphs keep the order of the project.
+                order="entries"
+                isCollapsed={(path) => !searching && collapse.isCollapsed('project', path)}
+                onToggle={(path) => collapse.toggle('project', path)}
+                entryClassName={(graph) => graph.id === project.openId ? 'is-open' : undefined}
+                renderEntry={(graph) => <>
+                  <button
+                    type="button"
+                    className="library-open"
+                    aria-current={graph.id === project.openId ? 'true' : undefined}
+                    aria-label={`Open ${graph.name} from the project`}
+                    onClick={() => requestProjectGraph(graph)}
+                  >
+                    <span className="library-thumbnail">
+                      {exampleThumbnail?.(graph)}
+                      {graph.id === project.openId && <span className="library-open-badge" aria-hidden="true">Open</span>}
+                    </span>
+                    <span className="library-name">{graph.name}</span>
+                    {graph.description && <span className="library-description">{graph.description}</span>}
+                    <span className="library-meta">
+                      <span className="library-algebra">{label(graph.algebraId)}</span>
+                    </span>
+                  </button>
+                  <button type="button" className="library-add-example" aria-label={`Add ${graph.name} to my library`}
+                    title="Add to my library" onClick={() => project.onAdd(graph)}>
+                    <span aria-hidden="true">+</span> Add to my library
+                  </button>
+                </>}
+              />
+            )}
+          </div>
+        )}
+        {/* Every section stays rendered, so that every tab controls its panel; the others are hidden. */}
         <div className="library-section" id="library-section-mine" role="tabpanel" aria-labelledby="library-tab-mine"
           hidden={section !== 'mine'}>
           {temporarySession && (
@@ -776,4 +874,24 @@ export function LibraryPanel({
     </section>
   )
   return overlay && overlayHost ? createPortal(panel, overlayHost) : panel
+}
+
+/** The links of a shared project, to copy: the one that follows the gist, and the one pinned to this revision. */
+function ProjectLinks({ link, pinnedLink }: Readonly<{ link: string; pinnedLink: string | null }>) {
+  const select = (event: { currentTarget: HTMLInputElement }) => event.currentTarget.select()
+  return (
+    <details className="library-project-links">
+      <summary>Links to this project</summary>
+      <label>
+        <span>Latest revision</span>
+        <input readOnly value={link} onFocus={select} />
+      </label>
+      {pinnedLink && (
+        <label>
+          <span>This revision, which never changes</span>
+          <input readOnly value={pinnedLink} onFocus={select} />
+        </label>
+      )}
+    </details>
+  )
 }

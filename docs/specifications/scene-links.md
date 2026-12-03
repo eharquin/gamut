@@ -1,7 +1,9 @@
 # Self-contained scene links
 
 Scene links carry a complete [canonical document](document-format.md) in the
-URL fragment. They require no backend or stored document identifier. Use
+URL fragment. They require no backend or stored document identifier.
+[Gist links](#gist-links) are the short alternative: they name a GitHub Gist
+that holds one graph or a whole project, and depend on GitHub instead. Use
 the **Copy link** icon button of the header, after **Import** and **Export**
 and before the theme and settings buttons. Clipboard denial leaves selectable text available for manual
 copying.
@@ -121,6 +123,124 @@ In a temporary session it behaves as follows:
   preference (STORE-016). Collapsing an expression folder changes the shared
   document like any other edit (DOC-013) and does not rewrite the URL.
 
+## Gist links
+
+Gist links (STORE-020, STORE-021, [#422](https://github.com/eharquin/gamut/issues/422),
+[#428](https://github.com/eharquin/gamut/issues/428)) open graphs stored in a
+GitHub Gist. They stay about 60 characters long whatever the size of the
+graphs, at the cost of depending on GitHub's availability and on the gist not
+being deleted. `#scene=` remains the self-contained form.
+
+```text
+https://eharquin.github.io/gamut/#gist=<id>
+https://eharquin.github.io/gamut/#gist=<id>.<revision>
+https://eharquin.github.io/gamut/#gist=<id>&file=<name>.gamut.json
+```
+
+- **Identifier.** `<id>` is the lowercase hexadecimal identifier of the gist,
+  from its address. A link without a revision follows the latest revision of
+  the gist; with the 40-hexadecimal revision it always shows that revision,
+  which suits a thesis, a paper or a talk.
+- **Graphs.** A graph is a file whose name ends with `.gamut.json`, as
+  **Export** names it. Other files, such as a `README.md`, are ignored. A gist
+  with one graph opens it. A gist with several graphs, or with a manifest, is a
+  [project](#gist-projects).
+- **File.** `file=<name>`, percent-encoded, names the graph to show. A name that
+  is not a file of the gist, or not a graph, fails with its diagnostic.
+- **Creating a gist.** The application has no GitHub sign-in and does not
+  create gists. Export each graph as JSON and add the files to a gist at
+  <https://gist.github.com>, or with `gh gist create *.gamut.json`. A public
+  or a secret gist works: a secret gist is readable by anyone with its link.
+
+### Retrieval and validation
+
+The application reads `https://api.github.com/gists/<id>[/<revision>]` with
+`fetch`, without credentials or referrer, in one request whatever the number of
+graphs. A file the API marks `truncated` (above about 1 MB) is read from its
+`raw_url`. Only `api.github.com` and `gist.githubusercontent.com` are read over
+HTTPS; an address, or a redirect, to any other host fails with `GIST_HOST`.
+The unauthenticated API allows 60 requests per hour per network address; a
+project counts once.
+
+Everything the gist gives is untrusted input. Each graph passes the checks of
+a JSON import: the 4 MiB limit, enforced while a raw file is read rather than
+after, strict UTF-8, duplicate keys, migration, the canonical schema, resource
+limits, and an available algebra. The graphs of a gist may total at most
+64 MiB, the limit of a library archive. A failed step never supplies a partial
+document.
+
+| Code | Cause |
+|---|---|
+| `GIST_LINK` | The identifier, the revision or the file of the link is malformed. |
+| `SHARE_ENVELOPE` | The fragment holds both `scene` and `gist`. |
+| `GIST_NOT_FOUND`, `GIST_REVISION_NOT_FOUND` | GitHub answers 404 for the gist or its revision. |
+| `GIST_RATE_LIMIT` | GitHub's limit of unauthenticated requests is reached. |
+| `GIST_NETWORK`, `GIST_UNAVAILABLE` | GitHub cannot be reached, or answers with another error. |
+| `GIST_RESPONSE`, `GIST_HOST` | The response is not a gist, or comes from another host. |
+| `GIST_NO_GRAPH` | The gist holds no `.gamut.json` file, or none that opens. |
+| `GIST_FILE_NOT_FOUND`, `GIST_FILE_TYPE`, `GIST_FILE_INVALID` | The file the link names is missing, not a graph, or invalid. |
+| `LIMIT_DOCUMENT_DECODED_SIZE`, `LIMIT_GIST_SIZE` | A graph exceeds 4 MiB, or the graphs together 64 MiB. |
+
+Diagnostics that come from the network suggest JSON import as the fallback.
+
+### Session
+
+A gist link opens in a temporary session, exactly as a scene link does: it
+neither reads nor writes browser storage until an explicit save, and **Save**
+keeps a copy of the open graph and ends the session. Embed mode and its options
+apply unchanged, and **Open in GAMUT** keeps the `gist` and `file` entries.
+Unlike a scene link, an unchanged graph of a gist can be left without
+confirmation, as an example can.
+
+### Gist projects
+
+A gist with several graphs opens as a project, named after the `title` of its
+manifest, else the description of the gist, else “Shared project”. Its first
+graph is shown, or the one `file` names, and a notice says where the others
+are, followed by the migration notice of that graph when it has one. The header
+names the open graph, followed by “(temporary)”. The library panel opens on a **Project** section, before **My library**,
+that lists the graphs read-only, like **Examples**:
+
+- Opening a graph of the project keeps the session temporary, writes nothing,
+  and replaces the address with `#gist=<id>[.<revision>]&file=<name>`, so that
+  the address names what is shown. A changed graph asks before it is left.
+- **Add to my library** on a graph copies it into a folder named after the
+  project.
+- **Save project to my library** copies every graph into a new top-level
+  folder named after the project, or a free variant of it, with the folders of
+  the project, in one write that overwrites nothing (as `Imported` folders do,
+  STORE-018). The open graph stays temporary.
+- **Links to this project** gives the link that follows the gist and the link
+  pinned to the revision shown.
+- A graph that cannot be opened is listed with its diagnostic and the others
+  open; the gist fails only when no graph opens.
+
+Without a manifest, the graphs follow the order of their file names, with
+numbers compared by value (`step-2` before `step-10`), at the root of the
+project. An optional `gamut.project.json` file gives the title, the order and
+the folders:
+
+```json
+{
+  "version": 1,
+  "title": "Thesis, chapter 2",
+  "graphs": [
+    "introduction.gamut.json",
+    { "file": "step-1.gamut.json", "folder": ["Construction"] },
+    { "file": "step-2.gamut.json", "folder": ["Construction"] }
+  ],
+  "folders": [["Exercises"]]
+}
+```
+
+The manifest is only a hint, as the manifest of a library archive is
+(SEC-011). Graphs it does not list follow those it lists, at the root. An
+entry naming no graph of the gist, a folder that is not a valid folder path
+nested at most seven levels deep, and a manifest that is not valid JSON or not
+version 1 are reported in the **Project** section and ignored; none makes a
+graph fail. Gists hold no directories, so folders come from the manifest only.
+Embed mode opens the graph the link names, or the first, without the panel.
+
 ## Embedding and scope
 
 The application generates no iframe snippet. Slides.com accepts a plain HTTPS
@@ -184,7 +304,7 @@ Two discreet controls sit in the bottom-right corner, after the canvas in the
 keyboard order:
 
 - **Open in GAMUT**, a link that opens the full application in a new tab with
-  the same `scene` entry and no display option, so the scene opens as an
+  the same `scene` entry, or the same `gist` and `file` entries, and no display option, so the scene opens as an
   ordinary temporary session. Edits made in the frame are not carried. It is
   absent without a `scene` entry, since the application would then open the
   viewer's own active document rather than what the frame shows.

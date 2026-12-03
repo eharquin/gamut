@@ -640,6 +640,26 @@ explicitly include embed mode ([#215](https://github.com/eharquin/gamut/issues/2
   the active document. The activation, fragment options, and behavior are
   specified in [scene links](specifications/scene-links.md#embed-mode).
 
+STORE-020 and STORE-021 have **Milestone** commitment and apply to milestones
+that explicitly include gist links ([#422](https://github.com/eharquin/gamut/issues/422),
+[#428](https://github.com/eharquin/gamut/issues/428)).
+
+- **STORE-020:** A link whose fragment holds `gist=<id>`, optionally with a
+  40-hexadecimal revision and a `file`, shall open a graph of that GitHub Gist
+  in a temporary session that behaves as the session of a scene link. The
+  graph is read without credentials from GitHub hosts only, and passes the
+  validation of a JSON import, with the 4 MiB limit enforced while it is read;
+  a failure gives a distinct diagnostic and never a partial document. The
+  link form, retrieval, limits, and diagnostics are specified in
+  [scene links](specifications/scene-links.md#gist-links).
+- **STORE-021:** A gist that holds several graphs, or a `gamut.project.json`
+  manifest, shall open as a read-only project: its graphs, ordered by file
+  name or by the manifest, which is only a hint, are listed in a **Project**
+  section of the library panel and open in the same temporary session. A
+  graph that fails is reported and the others open. **Save project** copies
+  every graph into a new folder of My library without overwriting anything;
+  without it, browser storage is never written.
+
 ## 12. Diagnostics, limits, and security
 
 Diagnostics shall contain a stable code, severity, affected item or property,

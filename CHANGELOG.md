@@ -7,6 +7,19 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- **Gist links** (#422): `#gist=<id>` opens a graph stored in a GitHub Gist,
+  with a link of about 60 characters whatever its size. `#gist=<id>.<revision>`
+  pins a revision, and `&file=<name>` names a graph. The gist is read without
+  credentials from GitHub only, validated as a JSON import, and opened in a
+  temporary session, in embed mode too.
+- **Gist projects** (#428): a gist with several graphs opens as a project.
+  The library panel lists its graphs in a **Project** section, in file-name
+  order or in the order and folders of an optional `gamut.project.json`.
+  They open in the same temporary session, and **Save project to my library**
+  copies them all into a new folder.
+
 ## 0.6.0 - 2026-12-03
 
 Release notes: [docs/releases/0.6.0.md](docs/releases/0.6.0.md); tag

@@ -4,7 +4,8 @@ import { folderKey, isFolderPath, isWithin, replacePrefix, type FolderPath } fro
 /** Per-browser preference: the collapsed folders of each library section (STORE-016). */
 export const LIBRARY_COLLAPSED_FOLDERS_KEY = 'gamut.libraryCollapsedFolders'
 
-export type LibrarySection = 'mine' | 'examples'
+/** `project`, the section of a shared project (#428), is kept in memory only. */
+export type LibrarySection = 'mine' | 'examples' | 'project'
 
 type Collapsed = Readonly<Record<LibrarySection, readonly string[]>>
 
@@ -12,9 +13,9 @@ function readCollapsed(): Collapsed {
   try {
     const parsed = JSON.parse(window.localStorage.getItem(LIBRARY_COLLAPSED_FOLDERS_KEY) ?? 'null') as Partial<Record<LibrarySection, unknown>> | null
     const keys = (value: unknown) => Array.isArray(value) ? value.filter((key): key is string => typeof key === 'string') : []
-    return { mine: keys(parsed?.mine), examples: keys(parsed?.examples) }
+    return { mine: keys(parsed?.mine), examples: keys(parsed?.examples), project: [] }
   } catch {
-    return { mine: [], examples: [] }
+    return { mine: [], examples: [], project: [] }
   }
 }
 
@@ -42,9 +43,9 @@ export function useLibraryFolderCollapse(temporarySession: boolean) {
   const update = useCallback((section: LibrarySection, change: (keys: readonly string[]) => readonly string[]) => {
     setCollapsed((current) => {
       const next = { ...current, [section]: change(current[section]) }
-      if (!temporarySession) {
+      if (!temporarySession && section !== 'project') {
         try {
-          window.localStorage.setItem(LIBRARY_COLLAPSED_FOLDERS_KEY, JSON.stringify(next))
+          window.localStorage.setItem(LIBRARY_COLLAPSED_FOLDERS_KEY, JSON.stringify({ mine: next.mine, examples: next.examples }))
         } catch {
           // The preference lasts for this visit only.
         }
