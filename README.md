@@ -7,12 +7,12 @@ environment for writing multivector expressions and turning them into
 interactive geometric constructions. It is developed as part of PhD research
 and is intended for geometric-algebra research, exploration, and learning.
 
-> **Project status:** Release `0.5.0` is a corrective release that makes
-> heavy graphs about twice as responsive: dragging, panning, zooming and
-> typing no longer pay for work that does not change, with every result
-> unchanged. It builds on the expression language, library, folders and
-> VGA(2) and PGA(2) workflows of `0.4.0`, while preserving existing
-> documents and browser sessions.
+> **Project status:** Release `0.6.0` re-evaluates only what a change
+> reaches, so heavy graphs follow the hand at the display rate, and adds
+> colors to the language: `rgb`, `hsv` and `hsl` values, objects colored by
+> a color row, and lists colored element by element. It builds on the
+> expression language, library, folders and VGA(2) and PGA(2) workflows of
+> earlier releases, and migrates their documents.
 
 [Open the public application](https://eharquin.github.io/gamut/)
 
@@ -94,6 +94,19 @@ published stable release deploys the public site automatically; a maintainer
 may also deploy a chosen ref by hand, for browser testing before a release.
 
 ## Release status
+
+Release `0.6.0` adds incremental evaluation and colors:
+- a change re-evaluates only the rows that depend on it, so dragging a point
+  of a heavy graph updates the scene about twice as often as in `0.5.0`;
+- `rgb`, `hsv` and `hsl` make color values, which an object can take from a
+  row, and a list of colors colors a list element by element;
+- documents move to format 15 and language version 3, and older documents
+  migrate on opening.
+
+The [0.6.0 release notes](docs/releases/0.6.0.md) summarize its figures and
+known limitations, and the
+[Incremental Evaluation and Color acceptance record](docs/acceptance/incremental-evaluation-and-color.md)
+tracks its remaining manual validation.
 
 Release `0.5.0` is a corrective release:
 - dragging a point of a heavy graph updates the scene about twice as often;

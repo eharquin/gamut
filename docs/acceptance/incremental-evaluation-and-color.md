@@ -1,9 +1,9 @@
 # Incremental Evaluation and Color Acceptance Record
 
 - **Issue:** [#419](https://github.com/eharquin/gamut/issues/419)
-- **Release:** 0.6.0 (release notes added with the release)
+- **Release:** 0.6.0 ([release notes](../releases/0.6.0.md))
 - **Milestone:** [Incremental Evaluation and Color](../requirements/milestones/incremental-evaluation-and-color.md)
-- **Status:** In progress
+- **Status:** Automated evidence ready; manual validation pending
 
 This record tracks the evidence required to accept release 0.6.0:
 - Automated evidence is recorded as each issue lands.
@@ -29,33 +29,43 @@ The environment of the
 
 | Criterion | Current evidence | Remaining evidence | Status |
 | --- | --- | --- | --- |
-| IEC-001 — Dependents-only evaluation | — | A differential test of dependents-only against full evaluation at every gesture frame of the examples and bench graphs; the reference snapshot unchanged ([#392](https://github.com/eharquin/gamut/issues/392)). | Pending |
-| IEC-002 — Packed lists and structured identities | — | The same identities as observed by labels, appearances and positions; rendered ids under 64 characters; packed broadcasting equal to element-wise on random lists ([#393](https://github.com/eharquin/gamut/issues/393)). | Pending |
-| IEC-003 — Anchors | — | The same results as a full evaluation on a matrix of candidates, cycles included ([#395](https://github.com/eharquin/gamut/issues/395)). | Pending |
-| IEC-004 — Point lists | — | The same drawing on the scene tests and the examples; SVG node counts before and after ([#394](https://github.com/eharquin/gamut/issues/394)). | Pending |
-| IEC-005 — Drag responsiveness | 0.5.0: 22.9–23.2 updates per second; input to frame 43–45 / 69–72 ms; longest frame 100 ms. | Figures after, `--input stream --seconds 30`. | Pending |
-| IEC-006 — Lists and memory | 0.5.0: `pga-point-lists` 2.5 updates per second; 31 MB allocated per update. | Figures after. | Pending |
-| IEC-007 — Investigations | — | The causes recorded in the performance baseline ([#417](https://github.com/eharquin/gamut/issues/417), [#418](https://github.com/eharquin/gamut/issues/418)). | Pending |
-| IEC-008 — Color values | — | Color functions, broadcasting, clamping, diagnostics, reserved names, language 2 → 3 ([#381](https://github.com/eharquin/gamut/issues/381)). | Pending |
-| IEC-009 — Color rows | — | `colorItemId`, fallbacks, folder section, copy without the row, format 14 → 15 ([#416](https://github.com/eharquin/gamut/issues/416)). | Pending |
-| IEC-010 — Lists of colors | — | Element-wise coloring, length diagnostics, the gradient example ([#415](https://github.com/eharquin/gamut/issues/415)). | Pending |
-| IEC-011 — Compatibility | — | Migrations to format 15 and language 3; the 0.1.0 to 0.5.0 documents; DOC-014 in 0.5.0. | Pending |
-| IEC-012 — Corrective fixes | — | One row per defect: issue, pull request, regression test. | Pending |
-| IEC-013 — Accessibility and release | — | `npm run verify` on the release commit; the manual checklist below; the release checklist below. | Pending |
+| IEC-001 — Dependents-only evaluation | Each row is re-evaluated only when a row it depends on changed ([#421](https://github.com/eharquin/gamut/pull/421), [#424](https://github.com/eharquin/gamut/pull/424)). `bench/incrementalEvaluation.test.ts` checks the incremental evaluation against a full one, as exact text, at every gesture frame of the shipped examples and the bench graphs. The reference snapshot passes unchanged (`bench/evaluationSnapshot.test.ts`). | None. | Met, automated |
+| IEC-002 — Packed lists and structured identities | Structured `ElementIdentity` objects ([#423](https://github.com/eharquin/gamut/pull/423), [#426](https://github.com/eharquin/gamut/pull/426)), lineage without copies ([#429](https://github.com/eharquin/gamut/pull/429)), `map` on columns ([#431](https://github.com/eharquin/gamut/pull/431)), per-element presentation ([#432](https://github.com/eharquin/gamut/pull/432)). Rendered ids are `item:index`. `bench/columnMap.test.ts` checks the column path against per-element evaluation on random bodies, in PGA and VGA. The reference snapshot is unchanged. | The packed storage of long lists moved to 0.7.0 ([#446](https://github.com/eharquin/gamut/issues/446)), by review. | Met in its revised scope |
+| IEC-003 — Anchors | An anchor candidate is validated by evaluating only the dragged row ([#425](https://github.com/eharquin/gamut/pull/425)). `bench/incrementalEvaluation.test.ts` validates every anchor candidate of the shipped examples as a full evaluation does, cycles included. | Manual checklist: base drag near anchors. | Automated evidence ready |
+| IEC-004 — Point lists | The plain markers of a long point list are drawn as one path per list and style ([#430](https://github.com/eharquin/gamut/pull/430)), and as one path per color run when colored ([#439](https://github.com/eharquin/gamut/pull/439)). Covered by `groupedListMarkers.test.tsx` (12 tests); the scene tests and the examples are unchanged. | None. | Met, automated |
+| IEC-005 — Drag responsiveness | 30-second drags of `O`, three runs: 46.3–47.1 updates per second (≥ 40 ✓). Input to frame 35.0–35.7 / 45.5–46.2 ms (≤ 36 / 50 ✓, revised). Longest frame 33.4–34.2 ms (≤ 50 ✓). Evaluation 9.7–10.6 ms (≤ 11 ✓, revised). The thresholds were revised by review: see the [milestone](../requirements/milestones/incremental-evaluation-and-color.md#decisions). | Manual checklist: the 30-second drag. | Met as revised, automated |
+| IEC-006 — Lists and memory | `pga-point-lists` plays 6.2–6.5 updates per second (0.5.0: 2.5, ≥ 5 ✓). A drag of `O` allocates 15.1–15.5 MB per update (0.5.0: 31 MB), at most half ✓. The 10 MB target moved to 0.7.0 with #446, by review. | Manual checklist: the point-list playback. | Met as revised, automated |
+| IEC-007 — Investigations | The causes are recorded in sections 8.1 and 8.2 of the [performance baseline](../architecture/performance-baseline.md) ([#441](https://github.com/eharquin/gamut/pull/441), [#444](https://github.com/eharquin/gamut/pull/444)). Both fixes landed with figures: [#442](https://github.com/eharquin/gamut/pull/442) (tick budget: `pga-slider-trace` 7.7 → 52 updates per second) and [#445](https://github.com/eharquin/gamut/pull/445) (rows out of view: `pga-dependency-chain` about 19 → 28 updates per second). | None. | Met |
+| IEC-008 — Color values | `rgb`, `hsv`, `hsl`, the diagnostics, the reserved names and language 3 ([#435](https://github.com/eharquin/gamut/pull/435), [#437](https://github.com/eharquin/gamut/pull/437)). Covered by `colorValues.test.ts` (18 tests), `color.test.ts` (9), `colorSpace.test.ts` (5), `colorRows.integration.test.tsx` (15) and `migrateLanguage.test.ts`. Out-of-range components are refused with a diagnostic, as decided in #381, rather than clamped. | Manual checklist: the color diagnostics. | Automated evidence ready |
+| IEC-009 — Color rows | `colorItemId`, fallbacks with a diagnostic, the folder **Color** section, copy without the row, and format 14 → 15 ([#436](https://github.com/eharquin/gamut/pull/436)). Covered by `colorRows.test.ts` (13 tests) and `colorRowAppearance.integration.test.tsx` (5). | Manual checklist: color rows. | Automated evidence ready |
+| IEC-010 — Lists of colors | Lists of colors, broadcasting and indexing ([#438](https://github.com/eharquin/gamut/pull/438)). Element-by-element coloring, length diagnostics, a gradient for fewer colors, and at most 64 colors for a long list ([#438](https://github.com/eharquin/gamut/pull/438), [#439](https://github.com/eharquin/gamut/pull/439)). Covered by `renderedAppearance.test.tsx`, `appearancePalette.test.ts` and `colorRowAppearance.integration.test.tsx`. The Bézier gradient ships as the example `pga2-bezier-gradient`. On a ring of 1,000 points, coloring costs 42 instead of 46 updates per second with 64 colors (24 before the bands). | Manual checklist: colored lists. | Automated evidence ready |
+| IEC-011 — Compatibility | Format 14 → 15 and language 2 → 3 migrations (`colorRows.test.ts`, `canonicalDocument.test.ts`, `migrateLanguage.test.ts`). The shipped examples and bench graphs are stored in the current format, byte for byte (`examples.test.ts`, `bench/graphs.test.ts`). The downgrade limitation is stated in the [release notes](../releases/0.6.0.md). | Open the 0.1.0 to 0.5.0 documents, a 0.5.0 scene link, and a 0.5.0 library and archive on the release build. Check that 0.5.0 keeps a format 15 document it cannot read (#275). | Automated evidence ready |
+| IEC-012 — Corrective fixes | No defect was filed in the milestone. | None. | Met |
+| IEC-013 — Accessibility and release | `npm run verify` passes on the release commit (see the release notes). | The manual checklist and the release checklist below. | Pending |
 
 ### Performance figures
 
-To be filled as the issues land, then on the release commit.
+`v0.5.0` figures are those of the 0.5.0 record. 0.6.0 figures were taken on `main` at `0cc8811`, with every development issue of the milestone merged:
+- production build, headed, reference environment;
+- the 0.6.0 gestures are two runs of `measure.mjs --window headed`, without the run that overlapped another process;
+- the drag of `O` was measured three times for 30 s with `--input stream`;
+- the allocation was measured twice with `--allocation sampled`.
 
 | Graph | Gesture | `v0.5.0` | 0.6.0 |
 | --- | --- | --- | --- |
-| `pga-sdf-marching` | drag `O`, stream, 30 s | 23 updates/s, input to frame 44 / 70 ms, longest frame 100 ms, evaluate 30 ms | |
-| `pga-sdf-marching` | drag `O`, allocation | 31 MB per update | |
-| `pga-point-lists` | slider `phase` | 2.5 updates/s | |
-| `pga-slider-trace` | slider `t` | 7.9–8.8 updates/s | |
-| `pga-dependency-chain` | drag `P0` | 10.8–11.2 updates/s | |
-| `pga-sdf-marching` | anchor sweep | 24.7 updates/s, longest frame 110 ms | |
-| `vga-many-items` | keystroke `v123` | 91 ms to paint | |
+| `pga-sdf-marching` | drag `O`, stream, 30 s | 23 updates/s, input to frame 44 / 70 ms, longest frame 100 ms, evaluate 30 ms | **46–47 updates/s**, input to frame 35 / 46 ms, longest frame 34 ms, evaluate 9.7–10.6 ms |
+| `pga-sdf-marching` | drag `O`, allocation | 31 MB per update | **15.1–15.5 MB** per update |
+| `pga-sdf-marching` | pan | 59.6 updates/s | 59.6–59.8 updates/s |
+| `pga-sdf-marching` | zoom | 30.2 updates/s | **57.9–59.0 updates/s** |
+| `pga-point-lists` | slider `phase` | 2.5 updates/s | **6.2–6.5 updates/s**, evaluate 51–52 ms |
+| `pga-slider-trace` | slider `t` | 7.9–8.8 updates/s | **53–54 updates/s** |
+| `pga-dependency-chain` | drag `P0` | 10.8–11.2 updates/s | **27–28 updates/s**, 0–2 long frames |
+| `pga-rotor-sandwiches` | drag `X` | 20.0 updates/s | **28–29 updates/s** |
+| `vga-folders-notes` | slider `a` | 17.4 updates/s | **22.6–22.7 updates/s** |
+| `pga-sdf-marching` | anchor sweep | 24.7 updates/s, longest frame 110 ms | **59.7–59.9 updates/s**, longest frame 23 ms |
+| `vga-many-items` | keystroke `v123` | 91 ms to paint | **85–87 ms** to paint (p50), opened in 417–431 ms instead of 606–636 ms |
+
+For the drags and sliders, *updates/s* counts the changes painted over the gesture, about 3 s each. The `FPS` column of `measure.mjs` counts frames, painted or not.
 
 ## Supported-browser and environment record
 
