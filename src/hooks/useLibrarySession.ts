@@ -11,7 +11,7 @@ import {
 } from 'react'
 import type { AlgebraRegistry } from '../algebra/registry'
 import { requireAvailableAlgebra } from '../application/algebraAvailability'
-import type { LibraryArchiveReport } from '../components/LibraryPanel'
+import type { LibraryArchiveReport, SharedProject } from '../components/LibraryPanel'
 import {
   documentMigration,
   DocumentFormatError,
@@ -31,6 +31,7 @@ import {
   browserLibraryStorage,
   comparableSource,
   duplicateInLibrary,
+  importGraphsToLibrary,
   LIBRARY_DOCUMENT_PREFIX,
   LIBRARY_FOLDERS_KEY,
   LIBRARY_INDEX_KEY,
@@ -47,6 +48,7 @@ import {
   type LibraryRead,
 } from '../document/documentLibrary'
 import { ACTIVE_DOCUMENT_KEY, discardKeptDocument, readKeptDocument } from '../document/documentStorage'
+import { createGistLink, gistFragment, type GistContent } from '../document/gistLink'
 import { sameContentButViewport, type ExpressionDocument } from '../document/expressionDocument'
 import { describeArchiveImport, exportLibraryArchive, importLibraryArchive } from '../document/libraryArchive'
 import { MIGRATION_NOTICE_MS } from '../document/migrationNotice'
@@ -81,6 +83,10 @@ export type LibrarySessionOptions = Readonly<{
   showMigrationNotice: (migration: DocumentMigration | null) => void
   /** Where a dropped library archive is imported. */
   importDroppedArchive: MutableRefObject<(file: File) => void>
+  /** The gist the editor opened from (#422, #428), whose other graphs stay one click away. */
+  sharedGist?: GistContent | null
+  /** The address of the application, which links to a gist start from. */
+  applicationUrl?: string
 }>
 
 /**
@@ -108,6 +114,8 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     showMigrationNotice,
     importDroppedArchive,
     endTemporarySession,
+    sharedGist = null,
+    applicationUrl = window.location.href,
   } = options
   // The local library of named graphs (#212). Reading the library never
   // writes; a write reads the index again first, and only then migrates the
@@ -202,7 +210,10 @@ export function useLibrarySession(options: LibrarySessionOptions) {
    * not in the library: leaving it asks for confirmation only once it differs.
    */
   const [exampleRevision, setExampleRevision] = useState<CanonicalDocument | null>(null)
-  const markExampleOnRender = useRef(false)
+  // A graph of a gist opened unchanged can be left without confirmation, as an example can.
+  const markExampleOnRender = useRef(sharedGist !== null)
+  /** The gist file of the open graph, while it is the graph of a shared gist as it opened. */
+  const [gistFile, setGistFile] = useState<string | null>(sharedGist?.initial.file ?? null)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [libraryNaming, setLibraryNaming] = useState<Readonly<{ initialName: string }> | null>(null)
   const saveButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -259,7 +270,8 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   const discardableChanges = boundId === null && exampleSource !== null
     ? currentSource !== exampleSource
     : unsavedChanges
-  const graphName = ephemeral ? 'Shared scene (temporary)' : boundId === null ? '' : expressionDoc.title.trim() || 'Untitled graph'
+  // A graph of a shared project is named, since the project has several (#428).
+  const graphName = ephemeral ? (sharedGist?.project ? `${expressionDoc.title.trim() || 'Untitled graph'} (temporary)` : 'Shared scene (temporary)') : boundId === null ? '' : expressionDoc.title.trim() || 'Untitled graph'
   useEffect(() => {
     document.title = `${graphName || 'Untitled'} · GAMUT`
   }, [graphName])
@@ -484,6 +496,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   ) => {
     replaceDocument(document, nextTheme, diagnostic)
     setBoundId(libraryId)
+    setGistFile(null)
     setExampleRevision(null)
     setSavedRevision(null)
     markSavedOnRender.current = libraryId !== null
@@ -600,9 +613,93 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     }
   }
 
+  /**
+   * Opens another graph of a shared gist project (#428). While the session is
+   * temporary it stays temporary: nothing is read from or written to storage,
+   * and the address names the graph, so that a reload or a copied address
+   * shows it again.
+   */
+  const openGistGraph = (file: string) => {
+    const graph = sharedGist?.graphs.find((candidate) => candidate.file === file)
+    if (!graph || !sharedGist) return
+    const restored = fromCanonicalDocument(graph.document, restoreOptions)
+    try {
+      requireAvailableAlgebra(algebraRegistry, restored.document.algebra)
+    } catch (error) {
+      reportLibraryFailure(error, `GIST_FILE_INVALID: “${graph.name}” could not be opened.`)
+      return
+    }
+    if (!ephemeral && !keepFormerDocument()) return
+    replaceDocument(restored.document, restored.theme, restored.recoveryDiagnostic)
+    setBoundId(null)
+    setSavedRevision(null)
+    markExampleOnRender.current = true
+    setGistFile(graph.file)
+    showMigrationNotice(documentMigration(graph.document))
+    if (ephemeral) {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search
+        + gistFragment({ ...sharedGist.reference, file: graph.file }))
+    }
+    closeLibrary()
+  }
+  const addGistGraphToLibrary = (file: string) => {
+    const graph = sharedGist?.graphs.find((candidate) => candidate.file === file)
+    if (!graph || !sharedGist) return
+    try {
+      // The copy goes into a folder named after the project, as Save project would put it.
+      const added = addCopyToLibrary(browserLibraryStorage(), graph.document, { ...libraryOptions(), folder: [sharedGist.title, ...graph.folder] })
+      reportLibrary(added.entries, null)
+      setCopyNotice({ message: `Added “${added.name}” to my library.`, durationMs: 2500 })
+    } catch (error) {
+      reportLibraryFailure(error, `LIBRARY_WRITE_FAILED: “${graph.name}” could not be added to the library.`)
+    }
+  }
+  /** Copies every graph of a shared project into a new folder of My library, overwriting nothing (#428). */
+  const saveGistProject = () => {
+    if (!sharedGist) return
+    try {
+      const written = importGraphsToLibrary(
+        browserLibraryStorage(),
+        sharedGist.title,
+        sharedGist.graphs.map((graph) => ({ document: graph.document, name: graph.name, folder: graph.folder })),
+        sharedGist.folders,
+        libraryOptions(),
+      )
+      setLibrary({ entries: written.entries, folders: written.folders, diagnostic: null })
+      const count = sharedGist.graphs.length
+      setCopyNotice({
+        message: `Saved ${count} ${count === 1 ? 'graph' : 'graphs'} of “${sharedGist.title}” to the folder “${written.folder.join(' / ')}” of My library.`
+          + (ephemeral ? ' The open graph stays a temporary copy: open it from My library to keep your changes.' : ''),
+        durationMs: 5000,
+      })
+    } catch (error) {
+      reportLibraryFailure(error, 'LIBRARY_WRITE_FAILED: The project could not be saved to the library. Nothing was saved.')
+    }
+  }
+  const sharedProject: SharedProject | null = sharedGist?.project ? {
+    title: sharedGist.title,
+    graphs: sharedGist.graphs.map((graph) => ({
+      id: graph.file,
+      name: graph.name,
+      description: graph.document.metadata.description,
+      algebraId: graph.document.algebra.algebraId,
+      folder: graph.folder,
+      document: graph.document,
+    })),
+    folders: sharedGist.folders,
+    openId: gistFile,
+    notes: [...sharedGist.skipped.map(({ file, diagnostic }) => `${file} — ${diagnostic}`), ...sharedGist.warnings],
+    link: createGistLink({ ...sharedGist.reference, revision: null, file: null }, applicationUrl),
+    pinnedLink: sharedGist.revision === null ? null : createGistLink({ ...sharedGist.reference, revision: sharedGist.revision, file: null }, applicationUrl),
+    onOpen: (graph) => openGistGraph(graph.id),
+    onAdd: (graph) => addGistGraphToLibrary(graph.id),
+    onSave: saveGistProject,
+  } : null
+
   return {
     library,
     boundId,
+    sharedProject,
     libraryOpen,
     libraryNaming,
     saveButtonRef,

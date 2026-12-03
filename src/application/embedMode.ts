@@ -67,15 +67,18 @@ export function resolveEmbedMode(fragment: string, framed: boolean): EmbedOption
   }
 }
 
+/** The fragment entries that name what is shown: a scene, or a gist and its file (#422). */
+const CONTENT_KEYS = ['scene', 'gist', 'file']
+
 /**
  * The address of the full application with the same scene: the `scene`
- * entry of the fragment is kept as written, and every display option, such
- * as `embed`, is dropped.
+ * entry of the fragment, or the `gist` and `file` entries, are kept as
+ * written, and every display option, such as `embed`, is dropped.
  */
 export function fullApplicationUrl(href: string): string {
   const url = new URL(href)
   const scene = url.hash.replace(/^#/, '').split('&')
-    .filter((part) => part === 'scene' || part.startsWith('scene='))
+    .filter((part) => CONTENT_KEYS.some((key) => part === key || part.startsWith(key + '=')))
   url.hash = scene.length ? '#' + scene.join('&') : ''
   return url.href
 }
