@@ -687,11 +687,26 @@ drag gives:
   | Values hidden | 73–75 | 4–6 |
   | `content-visibility: auto` on the rows | 84–90 | 0–2 |
 
-- **Autosave, about 45 ms every 500 ms.** It defers to every 500 ms during a
-  gesture. Each write builds the canonical document, validates it and
-  serializes 362 kB; the storage write itself takes 0.6 ms.
+- **Autosave, a small share.** It writes every 500 ms during a gesture. The
+  profile, on a build without minification and with the benchmark's
+  instrumentation of storage writes, gave about 45 ms per write. Timed
+  headless on the minified code, a write of the 362 kB document takes about
+  7 ms:
+  - `toCanonicalDocument`: 1.4 ms;
+  - one more validation: 1.1 ms;
+  - serialization: 4.9 ms.
+
+  That is about 1.5 % of the time, so the autosave is left as it is.
 - **A forced layout, 62 ms over the run.** `getBoundingClientRect` is read on
   each pointer move.
 
-The fix of the panel and of the autosave is tracked in
-[#443](https://github.com/eharquin/gamut/issues/443).
+**After [#443](https://github.com/eharquin/gamut/issues/443).** The
+expression rows have `content-visibility: auto`, so a row out of view skips
+its style, layout and paint. Minified build, headed, three runs:
+
+| Measure | Before #443 | After |
+| --- | --- | --- |
+| `pga-dependency-chain`, changes in 3.1–3.2 s | 57–62 | 87–90 |
+| `pga-dependency-chain`, long animation frames | 27–38 | 0–1 |
+| `vga-many-items`, keystroke to paint p50 (two runs) | 94 ms | 85–87 ms |
+| `vga-many-items`, opened in (two runs) | 640–653 ms | 441–453 ms |
