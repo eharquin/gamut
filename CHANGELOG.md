@@ -7,6 +7,13 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Changed
+
+- The library opens at once: the drawings of its graphs follow a few at a
+  time instead of delaying the panel, and each one is made only once. The
+  graphs of a shared gist project are drawn while the page is idle, so that
+  Library › Project shows them as soon as it opens.
+
 ## 0.6.2 - 2026-12-03
 
 Release notes: [docs/releases/0.6.2.md](docs/releases/0.6.2.md); tag

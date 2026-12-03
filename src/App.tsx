@@ -85,6 +85,7 @@ import { documentFileDiagnostic, downloadDocumentFile, readDocumentFile } from '
 import { browserDocumentStorage } from './document/documentStorage'
 import { LibraryPanel } from './components/LibraryPanel'
 import { SceneThumbnail } from './components/SceneThumbnail'
+import { prepareSceneThumbnails } from './components/sceneThumbnailDrawing'
 import { showcaseExample } from './examples'
 import { selectDroppedDocument } from './document/droppedDocument'
 import { MIGRATION_NOTICE_MS, migrationNotice } from './document/migrationNotice'
@@ -516,6 +517,11 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     // Once, as the editor opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // The Project section shows every graph of a shared project: their drawings
+  // are made while the page is idle, so that the library opens at once.
+  useEffect(() => sharedGist?.project
+    ? prepareSceneThumbnails(sharedGist.graphs.map((graph) => graph.document), algebraRegistry)
+    : undefined, [sharedGist])
   useEffect(() => {
     if (!copyNotice) return
     const timer = window.setTimeout(() => setCopyNotice(null), copyNotice.durationMs)
