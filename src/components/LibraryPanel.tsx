@@ -354,7 +354,10 @@ export function LibraryPanel({
   }
   const requestProjectGraph = (graph: LibraryExample) => {
     if (!project || graph.id === project.openId) return
-    if (unsavedChanges) setPending({ kind: 'discard', then: 'project', example: graph })
+    // Moving between the graphs of a project discards the changes of the open
+    // one without asking: they are read-only, and Save keeps a copy. Leaving
+    // any other graph with changes, such as one of My library, still asks.
+    if (unsavedChanges && project.openId === null) setPending({ kind: 'discard', then: 'project', example: graph })
     else project.onOpen(graph)
   }
   const submitName = (event: FormEvent) => {

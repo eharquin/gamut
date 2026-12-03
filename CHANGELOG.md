@@ -7,6 +7,12 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Changed
+
+- Opening another graph of a shared gist project no longer asks to discard
+  the changes of the open one: they are discarded, as the project is
+  read-only. Leaving a graph of My library with changes still asks.
+
 ## 0.6.1 - 2026-12-03
 
 Release notes: [docs/releases/0.6.1.md](docs/releases/0.6.1.md); tag
