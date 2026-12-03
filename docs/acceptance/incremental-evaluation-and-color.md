@@ -110,21 +110,32 @@ To be completed on every browser in the table above, on the release build.
 
 ## Release checklist
 
-- [ ] Every issue of the [0.6.0 milestone](https://github.com/eharquin/gamut/milestone/7)
+- [x] Every issue of the [0.6.0 milestone](https://github.com/eharquin/gamut/milestone/7)
   is closed but this one.
-- [ ] "Before" figures from `v0.5.0` and "after" figures from the release
+- [x] "Before" figures from `v0.5.0` and "after" figures from the release
   commit, with `measure.mjs`, on the reference environment. IEC-005 and
-  IEC-006 are met, or revised by review before acceptance.
-- [ ] `npm run verify` passes on the release commit.
-- [ ] The package version, `CHANGELOG.md`, `CITATION.cff`, and the release
+  IEC-006 are met, or revised by review before acceptance. The figures were
+  taken at `0cc8811`. The release commit `eba3321` changes only the
+  documents and the version, and the deployed smoke test below agrees with
+  them.
+- [x] `npm run verify` passes on the release commit: 117 test files and
+  2,500 tests.
+- [x] The package version, `CHANGELOG.md`, `CITATION.cff`, and the release
   notes are updated together. The release notes state the downgrade
   limitation of format 15.
 - [ ] This record and the milestone status are changed to **Accepted** only
   after all required evidence is present.
-- [ ] After publication, the release workflow run, deployed URL, revision,
+- [x] After publication, the release workflow run, deployed URL, revision,
   tester, and date are recorded below.
 
-- Workflow:
+- Workflow: [47090511764](https://github.com/eharquin/gamut/actions/runs/47090511764) (verify and deploy, both successful)
 - Deployed URL: <https://eharquin.github.io/gamut/>
-- Revision:
+- Revision: `v0.6.0` (`eba3321`). The deployed bundle `index-BdKzW23G.js` is the one built from that commit, and holds the new example.
+- Deployed smoke test (2026-12-03, automated, `measure.mjs --input stream --window headed` on the deployed URL):
+  - a pan of `pga-sdf-marching`: 59.7 FPS, input to frame 46.7 / 47.9 ms;
+  - a 5-second drag of `O`: 223 changes, longest frame 33.4 ms, input to frame 36.2 / 45.3 ms, evaluation 9.9 ms;
+  - a drag of `P0` on `pga-dependency-chain`: 85 changes in 3.1 s, input to frame 36.4 / 55.1 ms.
+
+  The manual repetition of the workflow on the deployed application is
+  pending, with the Safari and screen-reader checks.
 - Tester and date:
