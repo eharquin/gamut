@@ -496,8 +496,14 @@ h2 {
   font-size: 1.15rem;
 }
 
+/* A row out of view skips its style, layout and paint (#443): a change that
+   rewrites the values of hundreds of rows, as a drag of their common root,
+   then costs only the rows in view. Its last rendered height is kept, so the
+   scroll height stays steady; menus open in a portal, out of its clip. */
 .expression-item {
   flex-shrink: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
   display: flex;
   align-items: stretch;
   border: 0;
