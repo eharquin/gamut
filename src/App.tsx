@@ -1595,7 +1595,18 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     changeDisplay: updateDisplay,
     changePanelStyle,
     changePerformanceMonitor,
+    showProject: () => {
+      if (!libraryOpen) toggleLibrary()
+      else document.getElementById('library-tab-project')?.click()
+    },
   }
+  // Project mode (#428): the open graph is a graph of a gist project.
+  const sharedProject = librarySession.sharedProject
+  const headerProject = sharedProject && sharedProject.openId !== null ? {
+    title: sharedProject.title,
+    mode: sharedProject.editing?.access === 'editable' ? 'editing' as const
+      : sharedProject.editing?.access === 'pinned' ? 'pinned' as const : 'read-only' as const,
+  } : null
   return (
     <div className={`app-shell${embed ? ' is-embedded' : ''}`}>
       {/* Embed mode (#215) keeps the canvas alone: no header, notices, or panels. */}
@@ -1618,6 +1629,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         panelStyle={panelStyle}
         performanceMonitor={performanceMonitor}
         renderingSettings={!noViz}
+        project={headerProject}
         refs={documentHeaderRefs}
         actions={documentHeaderActions}
       />

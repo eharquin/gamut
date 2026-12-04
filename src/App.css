@@ -124,6 +124,66 @@
    at the right end of the header, 6px apart inside a group and separated by a
    wider space and a thin rule (#249, #212). A group that does not fit wraps
    to the next line as a block. */
+/*
+ * Project mode: the project's name, centred between the algebra menu and the
+ * actions. Its slot shrinks to nothing rather than push the actions to a
+ * second line, and the name is cut with an ellipsis.
+ */
+.header-project-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.header-project {
+  min-width: 0;
+  max-width: min(100%, 560px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.header-project:hover {
+  border-color: var(--accent-border);
+}
+
+.header-project-slot + .header-actions {
+  margin-left: 0;
+}
+
+.header-project-mode {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 999px;
+  font: 700 0.66rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.header-project.is-editing .header-project-mode {
+  color: var(--surface);
+  background: var(--accent);
+}
+
+.header-project-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+
 .header-actions {
   margin-left: auto;
   display: flex;

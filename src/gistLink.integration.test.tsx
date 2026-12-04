@@ -117,6 +117,28 @@ describe('gist projects in the application (#428)', () => {
     expect(within(section).getByDisplayValue(`http://localhost:3000/#gist=${ID}.${REVISION}`)).toBeInTheDocument()
   })
 
+  it('names the project and its mode at the centre of the header, which shows its graphs', async () => {
+    project()
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    const banner = screen.getByRole('button', { name: 'Project Thesis figures, read-only. Show its graphs' })
+    expect(banner).toHaveTextContent('Project · Read-only')
+    expect(banner).toHaveTextContent('Thesis figures')
+    fireEvent.click(within(libraryPanel()).getByRole('tab', { name: 'My library' }))
+    fireEvent.click(banner)
+    expect(within(libraryPanel()).getByRole('tab', { name: 'Project' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Close library' }))
+    fireEvent.click(banner)
+    expect(within(libraryPanel()).getByRole('tab', { name: 'Project' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('shows no project in the header for a gist of one graph', async () => {
+    serveGist({ 'figure.gamut.json': serializeCanonicalDocument(one) })
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    expect(screen.queryByRole('button', { name: /^Project / })).toBeNull()
+  })
+
   it('moves between the graphs of the project without writing storage, and names the open one in the address', async () => {
     project()
     await open(`#gist=${ID}`)
@@ -296,6 +318,7 @@ describe('editing a gist project as its owner (#460)', () => {
     const localWrites = vi.spyOn(Storage.prototype, 'setItem')
     await giveToken(TOKEN)
     await waitFor(() => expect(projectSection()).toHaveTextContent(/edit it as owner/))
+    expect(screen.getByRole('button', { name: /^Project .*, editing\. Show its graphs$/ })).toHaveTextContent('Project · Editing')
     // The token is kept for the tab only, and nowhere else.
     expect(localWrites.mock.calls.filter(([key]) => key !== 'gamut.github.token.v1')).toEqual([])
     expect(window.sessionStorage.getItem('gamut.github.token.v1')).toBe(TOKEN)

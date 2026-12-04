@@ -29,7 +29,22 @@ export type DocumentHeaderActions = Readonly<{
   changeDisplay(change: Partial<DisplaySettings>): void
   changePanelStyle(style: PanelStyle): void
   changePerformanceMonitor(shown: boolean): void
+  /** Shows the graphs of the open project, in the Project section of the library. */
+  showProject(): void
 }>
+
+/** The gist project a graph is open from, named at the centre of the header. */
+export type HeaderProject = Readonly<{
+  title: string
+  /** Read-only for its readers, editable by its owner, or pinned to one revision. */
+  mode: 'read-only' | 'editing' | 'pinned'
+}>
+
+const PROJECT_MODES: Readonly<Record<HeaderProject['mode'], string>> = {
+  'read-only': 'Read-only',
+  editing: 'Editing',
+  pinned: 'Pinned revision',
+}
 
 export type DocumentHeaderProps = Readonly<{
   algebraBadge: string
@@ -51,6 +66,8 @@ export type DocumentHeaderProps = Readonly<{
   performanceMonitor: boolean
   /** Whether the display settings that only affect the canvas are offered. */
   renderingSettings: boolean
+  /** The gist project of the open graph, or null outside project mode. */
+  project?: HeaderProject | null
   refs: DocumentHeaderRefs
   actions: DocumentHeaderActions
 }>
@@ -74,6 +91,7 @@ export function DocumentHeader({
   panelStyle,
   performanceMonitor,
   renderingSettings,
+  project = null,
   refs,
   actions,
 }: DocumentHeaderProps) {
@@ -109,6 +127,21 @@ export function DocumentHeader({
         aria-label="Import document file"
         onChange={importDocument}
       />
+      {project && (
+        // Project mode: the project's name and mode, centred; a click shows its graphs.
+        <div className="header-project-slot">
+        <button
+          type="button"
+          className={`header-project is-${project.mode}`}
+          onClick={actions.showProject}
+          aria-label={`Project ${project.title}, ${PROJECT_MODES[project.mode].toLowerCase()}. Show its graphs`}
+          title="Show the graphs of the project"
+        >
+          <span className="header-project-mode" aria-hidden="true">Project · {PROJECT_MODES[project.mode]}</span>
+          <span className="header-project-title" aria-hidden="true">{project.title}</span>
+        </button>
+        </div>
+      )}
       <div className="header-actions">
         {/* Three groups: the open graph, the document file, the display. */}
         <div className="header-group header-group-graph" role="group" aria-label="Graph">

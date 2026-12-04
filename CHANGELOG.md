@@ -9,6 +9,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Project mode in the header**: while a graph of a gist project is open,
+  the centre of the header names the project, with a **Project** badge that
+  gives its mode (*Read-only*, *Editing*, or *Pinned revision*). A click on it
+  shows **Library › Project**.
+
 - **Copy expression** (#465), in the appearance menu of a row, copies the
   row with its appearance (style, color, label, control and the other
   settings of the menu), as **Copy folder** copies a folder. A paste in the
