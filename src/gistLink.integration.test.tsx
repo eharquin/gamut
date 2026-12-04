@@ -125,13 +125,13 @@ describe('gist projects in the application (#428)', () => {
     fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Open Step two from the project' }))
     expect(expression()).toHaveValue('B = vector(0, 2)')
     expect(window.location.hash).toBe(`#gist=${ID}&file=2-two.gamut.json`)
+    // The docked panel stays open, on the graph now open.
+    expect(within(libraryPanel()).getByRole('button', { name: 'Open Step two from the project' })).toHaveAttribute('aria-current', 'true')
     // A changed one is left without asking, and its changes are discarded.
     fireEvent.change(expression(), { target: { value: 'B = vector(0, 7)' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
     fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Open Step three from the project' }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(expression()).toHaveValue('C = vector(3, 3)')
-    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
     fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Open Step two from the project' }))
     expect(expression()).toHaveValue('B = vector(0, 2)')
     expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step two (temporary)')

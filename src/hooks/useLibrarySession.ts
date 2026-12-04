@@ -11,7 +11,7 @@ import {
 } from 'react'
 import type { AlgebraRegistry } from '../algebra/registry'
 import { requireAvailableAlgebra } from '../application/algebraAvailability'
-import type { LibraryArchiveReport, SharedProject } from '../components/LibraryPanel'
+import { LIBRARY_OVERLAY_QUERY, type LibraryArchiveReport, type SharedProject } from '../components/LibraryPanel'
 import {
   documentMigration,
   DocumentFormatError,
@@ -55,6 +55,7 @@ import { MIGRATION_NOTICE_MS } from '../document/migrationNotice'
 import { ArchiveError } from '../document/zipArchive'
 import type { LibraryExample } from '../examples'
 import { useLibraryFolderActions } from './useLibraryFolderActions'
+import { useMediaQuery } from './useMediaQuery'
 import type { ScalarPlayback } from './useScalarPlayback'
 
 type CopyNotice = Readonly<{ message: string; durationMs: number; kind?: 'migration' }>
@@ -215,6 +216,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   /** The gist file of the open graph, while it is the graph of a shared gist as it opened. */
   const [gistFile, setGistFile] = useState<string | null>(sharedGist?.initial.file ?? null)
   const [libraryOpen, setLibraryOpen] = useState(false)
+  const libraryOverlay = useMediaQuery(LIBRARY_OVERLAY_QUERY)
   const [libraryNaming, setLibraryNaming] = useState<Readonly<{ initialName: string }> | null>(null)
   const saveButtonRef = useRef<HTMLButtonElement | null>(null)
   const libraryButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -411,6 +413,15 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     setLibraryOpen(false)
     setLibraryNaming(null)
   }, [])
+  /**
+   * After a graph is opened from the panel: the docked panel stays open, so
+   * that the next graph is one click away; the overlay of a narrow window
+   * covers the graph, so it closes.
+   */
+  const afterOpeningGraph = () => {
+    if (libraryOverlay) closeLibrary()
+    else setLibraryNaming(null)
+  }
   const toggleLibrary = () => {
     if (libraryOpen) {
       closeLibrary()
@@ -503,12 +514,12 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     setSavedRevision(null)
     markSavedOnRender.current = libraryId !== null
     if (ephemeral) endTemporarySession()
-    closeLibrary()
+    afterOpeningGraph()
   }
   const openLibraryEntry = (entry: LibraryEntry) => {
     // The open graph is already there: reopening it would discard its changes.
     if (entry.id === boundId && !ephemeral) {
-      closeLibrary()
+      afterOpeningGraph()
       return
     }
     try {
@@ -642,7 +653,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search
         + gistFragment({ ...sharedGist.reference, file: graph.file }))
     }
-    closeLibrary()
+    afterOpeningGraph()
   }
   const addGistGraphToLibrary = (file: string) => {
     const graph = sharedGist?.graphs.find((candidate) => candidate.file === file)

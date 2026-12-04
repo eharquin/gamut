@@ -9,6 +9,10 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Opening a graph, an example, or a graph of a shared project from the
+  docked Library panel leaves the panel open, so that the next one is one
+  click away. Below 720 px, where the panel covers the graph, it still
+  closes.
 - The library opens at once: the drawings of its graphs follow a few at a
   time instead of delaying the panel, and each one is made only once. The
   graphs of a shared gist project are drawn while the page is idle, so that
