@@ -224,7 +224,10 @@ In the **Project** section:
 - **Save project to my library** copies every graph into a new top-level
   folder named after the project, or a free variant of it, with the folders of
   the project, in one write that overwrites nothing (as `Imported` folders do,
-  STORE-018). The open graph stays temporary.
+  STORE-018). The open graph is copied with its changes, and the reader goes
+  on with that copy: it is opened from My library, which the panel then
+  shows, and it is no longer temporary nor of the project. The owner editing
+  the project stays on the gist.
 - The section says only that the project is read-only and that saving it to
   My library keeps changes locally. It has no algebra filter, since it shows
   every graph of the project, and gives no links to copy: the link of the

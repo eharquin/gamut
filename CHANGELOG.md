@@ -33,6 +33,13 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   **Edit this project…** is offered only on a link with `&edit=1`, or once a
   token is kept on the device, so that readers never see it.
 
+### Fixed
+
+- **Save project to my library** keeps the changes made to the open graph,
+  and the reader goes on with its copy in My library, instead of a temporary
+  graph whose changes were lost, with a note about Import library that did
+  not apply.
+
 ## 0.6.4 - 2026-12-04
 
 Release notes: [docs/releases/0.6.4.md](docs/releases/0.6.4.md); tag
