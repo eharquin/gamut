@@ -219,8 +219,10 @@ In the **Project** section:
   folder named after the project, or a free variant of it, with the folders of
   the project, in one write that overwrites nothing (as `Imported` folders do,
   STORE-018). The open graph stays temporary.
-- **Links to this project** gives the link that follows the gist and the link
-  pinned to the revision shown.
+- The section says only that the project is read-only and that saving it to
+  My library keeps changes locally. It has no algebra filter, since it shows
+  every graph of the project, and gives no links to copy: the link of the
+  project is the one it was opened from.
 - A graph that cannot be opened is listed with its diagnostic and the others
   open; the gist fails only when no graph opens.
 
@@ -262,8 +264,11 @@ read-only, as [above](#gist-projects).
 
 ### Token
 
-**Edit this project…**, in the **Project** section, asks for a token and
-explains how to create one: a
+**Edit this project…**, in the **Project** section, is offered only to the
+owner: on a link that holds `edit=1` (`#gist=<id>&edit=1`), or once a token
+is kept on this device. A reader of the project never sees it; the option
+changes nothing else, and GitHub still refuses a write by anyone but the
+owner. It asks for a token and explains how to create one: a
 [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)
 with the single account permission **Gists: Read and write**, no repository
 access, and an expiration date. A classic token with the `gist` scope is
@@ -356,9 +361,8 @@ over the latest revision. The gist API offers no conditional write, so a change
 made between that read and the write can still be overwritten; the window is
 the time of one request.
 
-A successful write makes the revision it returns the revision of the project.
-**Links to this project** then gives the pinned link of that revision, and the
-address keeps the link that follows the gist,
+A successful write makes the revision it returns the revision of the project,
+and the address keeps the link that follows the gist,
 `#gist=<id>&file=<name>`.
 
 ### Diagnostics

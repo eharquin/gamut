@@ -810,12 +810,12 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     openId: gistFile,
     notes: [...sharedGist.skipped.map(({ file, diagnostic }) => `${file} — ${diagnostic}`), ...sharedGist.warnings],
     link: createGistLink({ ...sharedGist.reference, revision: null, file: null }, applicationUrl),
-    pinnedLink: gistProject.model.revision === null ? null : createGistLink({ ...sharedGist.reference, revision: gistProject.model.revision, file: null }, applicationUrl),
     onOpen: (graph) => openGistGraph(graph.id),
     onAdd: (graph) => addGistGraphToLibrary(graph.id),
     onSave: saveGistProject,
     editing: {
       access: gistProject.access,
+      offered: gistProject.offered,
       login: gistProject.login,
       owner: gistProject.owner,
       busy: gistProject.busy,

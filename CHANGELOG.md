@@ -16,6 +16,14 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   adds it after the focused row, with a new identity. Its color row is kept
   within the same graph.
 
+### Changed
+
+- The **Project** section of the library is quieter: one sentence says that
+  the project is read-only and that saving it to the library keeps changes
+  locally; **Links to this project** and the algebra filter are gone; and
+  **Edit this project…** is offered only on a link with `&edit=1`, or once a
+  token is kept on the device, so that readers never see it.
+
 ## 0.6.4 - 2026-12-04
 
 Release notes: [docs/releases/0.6.4.md](docs/releases/0.6.4.md); tag
