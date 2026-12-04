@@ -1602,11 +1602,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   }
   // Project mode (#428): the open graph is a graph of a gist project.
   const sharedProject = librarySession.sharedProject
-  const headerProject = sharedProject && sharedProject.openId !== null ? {
-    title: sharedProject.title,
-    mode: sharedProject.editing?.access === 'editable' ? 'editing' as const
-      : sharedProject.editing?.access === 'pinned' ? 'pinned' as const : 'read-only' as const,
-  } : null
+  const headerProject = sharedProject && sharedProject.openId !== null ? { title: sharedProject.title } : null
+  // Read-only, in the corner of the canvas, unless the owner is editing the project.
+  const projectReadOnly = headerProject !== null && sharedProject?.editing?.access !== 'editable'
   return (
     <div className={`app-shell${embed ? ' is-embedded' : ''}`}>
       {/* Embed mode (#215) keeps the canvas alone: no header, notices, or panels. */}
@@ -1894,6 +1892,16 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 <path d="M5 6l2 2-2 2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
+            {projectReadOnly && <span
+              className="canvas-read-only"
+              title="You are in read-only mode for this project. Save the project to your library to keep your changes locally."
+            >
+              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="3.25" y="7.25" width="9.5" height="6.5" rx="1.25" fill="none" />
+                <path d="M5.5 7.25V5a2.5 2.5 0 0 1 5 0v2.25" fill="none" strokeLinecap="round" />
+              </svg>
+              Read-only
+            </span>}
             </>}
             {/* Embed mode keeps zoom and recenter, for touch screens without pinch zoom, unless locked. */}
             {!embed?.viewportLocked && <div

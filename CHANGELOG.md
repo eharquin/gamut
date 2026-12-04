@@ -10,9 +10,10 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - **Project mode in the header**: while a graph of a gist project is open,
-  the centre of the header names the project, with a **Project** badge that
-  gives its mode (*Read-only*, *Editing*, or *Pinned revision*). A click on it
-  shows **Library › Project**.
+  the centre of the header gives the project's title over the name of the
+  open graph; a click on the title shows **Library › Project**. A
+  **Read-only** tag sits in the corner of the canvas, unless the owner is
+  editing the project.
 
 - **Copy expression** (#465), in the appearance menu of a row, copies the
   row with its appearance (style, color, label, control and the other
@@ -20,6 +21,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   expression panel, or **Paste** in the add menu (formerly **Paste folder**),
   adds it after the focused row, with a new identity. Its color row is kept
   within the same graph.
+
+### Changed
+
+- The algebra of the header is plain text (its name, in the accent color,
+  with a caret and an information icon) instead of a capsule.
 
 ## 0.6.4 - 2026-12-04
 

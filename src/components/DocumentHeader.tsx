@@ -34,17 +34,7 @@ export type DocumentHeaderActions = Readonly<{
 }>
 
 /** The gist project a graph is open from, named at the centre of the header. */
-export type HeaderProject = Readonly<{
-  title: string
-  /** Read-only for its readers, editable by its owner, or pinned to one revision. */
-  mode: 'read-only' | 'editing' | 'pinned'
-}>
-
-const PROJECT_MODES: Readonly<Record<HeaderProject['mode'], string>> = {
-  'read-only': 'Read-only',
-  editing: 'Editing',
-  pinned: 'Pinned revision',
-}
+export type HeaderProject = Readonly<{ title: string }>
 
 export type DocumentHeaderProps = Readonly<{
   algebraBadge: string
@@ -96,6 +86,13 @@ export function DocumentHeader({
   actions,
 }: DocumentHeaderProps) {
   const importInputRef = useRef<HTMLInputElement>(null)
+  const graphNameField = (
+    <GraphNameField
+      name={graphName}
+      temporaryLabel={temporarySession ? graphName : null}
+      onRename={actions.renameGraph}
+    />
+  )
   const importDocument = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -111,6 +108,7 @@ export function DocumentHeader({
       >
         GAMUT
       </a>
+      <span className="app-title-rule" aria-hidden="true" />
       <AlgebraMenu
         badge={algebraBadge}
         choices={algebraChoices}
@@ -128,28 +126,26 @@ export function DocumentHeader({
         onChange={importDocument}
       />
       {project && (
-        // Project mode: the project's name and mode, centred; a click shows its graphs.
+        // Project mode: the project's title, centred, over the name of the open graph.
         <div className="header-project-slot">
-        <button
-          type="button"
-          className={`header-project is-${project.mode}`}
-          onClick={actions.showProject}
-          aria-label={`Project ${project.title}, ${PROJECT_MODES[project.mode].toLowerCase()}. Show its graphs`}
-          title="Show the graphs of the project"
-        >
-          <span className="header-project-mode" aria-hidden="true">Project · {PROJECT_MODES[project.mode]}</span>
-          <span className="header-project-title" aria-hidden="true">{project.title}</span>
-        </button>
+          <div className="header-project">
+            <button
+              type="button"
+              className="header-project-title"
+              onClick={actions.showProject}
+              aria-label={`Project ${project.title}. Show its graphs`}
+              title="Show the graphs of the project"
+            >
+              {project.title}
+            </button>
+            {graphNameField}
+          </div>
         </div>
       )}
       <div className="header-actions">
         {/* Three groups: the open graph, the document file, the display. */}
         <div className="header-group header-group-graph" role="group" aria-label="Graph">
-          <GraphNameField
-            name={graphName}
-            temporaryLabel={temporarySession ? graphName : null}
-            onRename={actions.renameGraph}
-          />
+          {!project && graphNameField}
           <LibraryCommands
             onSave={actions.saveToLibrary}
             unsavedChanges={unsavedChanges}
