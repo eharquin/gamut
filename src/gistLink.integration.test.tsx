@@ -47,6 +47,11 @@ const project = () => serveGist({
 })
 
 const expression = () => screen.getByRole('textbox', { name: 'Expression 1' })
+/** Saves the project from the three-dot menu beside its title. */
+const saveProject = () => {
+  fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Project actions' }))
+  fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save project to my library' }))
+}
 const libraryPanel = () => screen.getByRole('region', { name: 'Library' })
 
 async function open(fragment: string) {
@@ -228,7 +233,7 @@ describe('gist projects in the application (#428)', () => {
     project()
     await open(`#gist=${ID}`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
-    const save = () => fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save project to my library' }))
+    const save = () => saveProject()
     save()
     fireEvent.click(within(libraryPanel()).getByRole('tab', { name: 'Project' }))
     save()
@@ -250,7 +255,7 @@ describe('gist projects in the application (#428)', () => {
     await open(`#gist=${ID}`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     fireEvent.change(expression(), { target: { value: 'A = vector(5, 0)' } })
-    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save project to my library' }))
+    saveProject()
     const index = JSON.parse(window.localStorage.getItem(LIBRARY_INDEX_KEY)!) as { entries: { id: string; name: string }[] }
     const first = index.entries.find((entry) => entry.name === 'Step one')!
     expect(window.localStorage.getItem(libraryDocumentKey(first.id))).toContain('A = vector(5, 0)')
