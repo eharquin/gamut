@@ -7,7 +7,7 @@ environment for writing multivector expressions and turning them into
 interactive geometric constructions. It is developed as part of PhD research
 and is intended for geometric-algebra research, exploration, and learning.
 
-> **Project status:** Release `0.6.4` shares graphs and whole projects
+> **Project status:** Release `0.6.5` shares graphs and whole projects
 > through GitHub Gists, with short `#gist=` links, and lets the owner of a
 > gist edit its project from the application. It builds on `0.6.0`,
 > which re-evaluates only what a change reaches and adds colors to the
@@ -94,6 +94,12 @@ published stable release deploys the public site automatically; a maintainer
 may also deploy a chosen ref by hand, for browser testing before a release.
 
 ## Release status
+
+Release `0.6.5` gives a gist project a quieter look for its readers: the
+header names the project over the open graph, the canvas says it is
+read-only, and **Save project to my library** keeps the changes of the open
+graph. It also adds **Copy expression** to the appearance menu of a row
+([0.6.5 release notes](docs/releases/0.6.5.md)).
 
 Release `0.6.4` lets the owner of a gist edit its project from GAMUT, with a
 GitHub token limited to gists: Save writes the open graph to the gist, and
