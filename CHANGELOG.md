@@ -7,9 +7,21 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- **Editing a gist project** (#460): the owner of a gist edits its project
+  from GAMUT with a fine-grained personal access token limited to
+  **Gists: Read and write**, given in the **Project** section. **Save**
+  writes the open graph to the gist, and new graph, copy from My library,
+  rename, remove, move, reorder, folders and title write it at once, each as
+  one revision. A write first checks that the gist has not changed elsewhere,
+  and otherwise offers **Reload project** or **Overwrite**. Pinned links and
+  other accounts stay read-only; the token is kept for the tab unless
+  remembered, sent only to `api.github.com`, and removed by **Forget token**.
+
 ### Changed
 
-- Opening a gist project opens the Library panel at once, on its **Project**
+- Opening a gist project opens the Library panel at once (#461), on its **Project**
   section, so that its graphs are in view. Below 720 px, where the panel
   covers the graph, it stays closed.
 

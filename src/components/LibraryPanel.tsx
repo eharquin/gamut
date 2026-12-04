@@ -8,6 +8,7 @@ import { LibraryTree } from './LibraryTree'
 import type { AlgebraDefinition } from '../algebra/algebraDefinition'
 import { readExamples, type LibraryExample } from '../examples'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { GIST_TOKEN_HELP_URL } from '../document/gistWrite'
 
 /**
  * Below this window width the panel opens over the viewport instead of beside
@@ -24,7 +25,12 @@ type Pending =
     | { kind: 'discard'; then: 'open'; entry: LibraryEntry }
     | { kind: 'discard'; then: 'example'; example: LibraryExample }
     | { kind: 'discard'; then: 'project'; example: LibraryExample }
+    | { kind: 'discard'; then: 'project-reload' }
   >
+  | Readonly<{ kind: 'project-rename'; file: string; name: string; draft: string }>
+  | Readonly<{ kind: 'project-remove'; file: string; name: string }>
+  | Readonly<{ kind: 'project-title'; draft: string }>
+  | Readonly<{ kind: 'project-new'; draft: string }>
   | Readonly<{ kind: 'rename'; entry: LibraryEntry; draft: string }>
   | Readonly<{ kind: 'delete-folder'; path: FolderPath; count: number }>
 
@@ -50,6 +56,43 @@ export type SharedProject = Readonly<{
   onAdd(graph: LibraryExample): void
   /** Copies every graph of the project into a new folder of My library. */
   onSave(): void
+  /** Editing the project as its owner (#460); absent where it cannot be edited at all. */
+  editing?: ProjectEditing | null
+}>
+
+/**
+ * Editing a gist project as its owner, with a GitHub token (#460, STORE-022):
+ * every action but Save writes the gist at once, as one revision.
+ */
+export type ProjectEditing = Readonly<{
+  /** Editable by this token's account; pinned to a revision; or read-only otherwise. */
+  access: 'read-only' | 'pinned' | 'editable'
+  /** The account of the token given, if any. */
+  login: string | null
+  /** The account that owns the gist, when GitHub gives it. */
+  owner: string | null
+  /** A write or a check is under way; the actions wait. */
+  busy: boolean
+  diagnostic: string | null
+  /** The gist changed elsewhere: Reload project or Overwrite. */
+  conflict: boolean
+  /** Checks and keeps a token; resolves whether it can be used. */
+  onToken(token: string, remember: boolean): Promise<boolean>
+  onForget(): void
+  onOverwrite(): void
+  onReload(): void
+  onDismiss(): void
+  onNew(name: string): void
+  onRename(file: string, name: string): void
+  onRemove(file: string): void
+  onMove(file: string, folder: FolderPath): void
+  onReorder(file: string, direction: -1 | 1): void
+  onCreateFolder(parent: FolderPath): void
+  onRenameFolder(path: FolderPath, name: string): void
+  onDeleteFolder(path: FolderPath): void
+  onRenameProject(title: string): void
+  /** Adds a copy of a graph of My library to the project. */
+  onCopy(entry: LibraryEntry): void
 }>
 
 /** What a library export or import did: one sentence, and the entries it left out. */
@@ -267,6 +310,8 @@ export function LibraryPanel({
   onOpenExample, onAddExample, onAddScene, graphThumbnail, exampleThumbnail, archiveReport, onDismissArchiveReport, onExportLibrary, onImportLibrary, project = null, onClose,
 }: LibraryPanelProps) {
   const SECTIONS = project ? [PROJECT_SECTION, ...LIBRARY_SECTIONS] : LIBRARY_SECTIONS
+  const editing = project?.editing ?? null
+  const projectEditable = editing?.access === 'editable'
   const ref = useRef<HTMLElement>(null)
   const archiveInputRef = useRef<HTMLInputElement>(null)
   const overlay = useMediaQuery(LIBRARY_OVERLAY_QUERY)
@@ -357,8 +402,30 @@ export function LibraryPanel({
     // Moving between the graphs of a project discards the changes of the open
     // one without asking: they are read-only, and Save keeps a copy. Leaving
     // any other graph with changes, such as one of My library, still asks.
-    if (unsavedChanges && project.openId === null) setPending({ kind: 'discard', then: 'project', example: graph })
+    // An editable project is the storage of its graphs: leaving changes asks (#460).
+    if (unsavedChanges && (project.openId === null || editing?.access === 'editable')) setPending({ kind: 'discard', then: 'project', example: graph })
     else project.onOpen(graph)
+  }
+  const requestProjectReload = () => {
+    if (unsavedChanges && project?.openId != null) setPending({ kind: 'discard', then: 'project-reload' })
+    else editing?.onReload()
+  }
+  const submitProjectForm = (event: FormEvent) => {
+    event.preventDefault()
+    if (!editing || !pending) return
+    if (pending.kind === 'project-rename') {
+      if (!pending.draft.trim()) return
+      if (pending.draft.trim() !== pending.name) editing.onRename(pending.file, pending.draft)
+    } else if (pending.kind === 'project-title') {
+      if (!pending.draft.trim()) return
+      editing.onRenameProject(pending.draft)
+    } else if (pending.kind === 'project-new') {
+      if (!pending.draft.trim()) return
+      editing.onNew(pending.draft)
+    } else {
+      return
+    }
+    setPending(null)
   }
   const submitName = (event: FormEvent) => {
     event.preventDefault()
@@ -395,6 +462,39 @@ export function LibraryPanel({
 
   const confirmation = (() => {
     if (!pending) return null
+    if (pending.kind === 'project-rename' || pending.kind === 'project-title' || pending.kind === 'project-new') {
+      const caption = pending.kind === 'project-rename' ? `Rename “${pending.name}” in the gist`
+        : pending.kind === 'project-title' ? 'Rename the project'
+          : unsavedChanges ? 'Name the new graph; the changes of the open graph will be discarded' : 'Name the new graph of the project'
+      const submit = pending.kind === 'project-new' ? (unsavedChanges ? 'Discard and create' : 'Create') : 'Rename'
+      return (
+        <form className="library-confirm" onSubmit={submitProjectForm}>
+          <label>
+            <span>{caption}</span>
+            <input
+              value={pending.draft}
+              aria-label={pending.kind === 'project-rename' ? `New name for ${pending.name}` : pending.kind === 'project-title' ? 'Project name' : 'New graph name'}
+              onChange={(event) => setPending({ ...pending, draft: event.target.value })}
+            />
+          </label>
+          <div className="library-confirm-actions">
+            <button type="submit" disabled={!pending.draft.trim()}>{submit}</button>
+            <button type="button" onClick={() => setPending(null)}>Cancel</button>
+          </div>
+        </form>
+      )
+    }
+    if (pending.kind === 'project-remove') {
+      return (
+        <div className="library-confirm" role="alertdialog" aria-label="Confirm" aria-describedby="library-confirm-question">
+          <p id="library-confirm-question">Remove “{pending.name}” from the gist? Links pinned to an earlier revision still show it.</p>
+          <div className="library-confirm-actions">
+            <button type="button" className="is-destructive" onClick={() => { setPending(null); editing?.onRemove(pending.file) }}>Remove</button>
+            <button type="button" onClick={() => setPending(null)}>Cancel</button>
+          </div>
+        </div>
+      )
+    }
     if (pending.kind === 'rename') {
       return (
         <form className="library-confirm" onSubmit={submitRename}>
@@ -417,10 +517,12 @@ export function LibraryPanel({
       ? `Delete “${pending.entry.name}” from the library? This cannot be undone.`
       : pending.kind === 'delete-folder'
         ? `Delete the folder “${describeFolder(pending.path)}” with its subfolders and the ${pending.count === 1 ? 'graph' : `${pending.count} graphs`} it contains? This cannot be undone.`
-        : 'The open graph has changes that are not saved in the library. Discard them?'
+        : editing?.access === 'editable' && project?.openId != null
+          ? 'The open graph has changes that are not saved to the gist. Discard them?'
+          : 'The open graph has changes that are not saved in the library. Discard them?'
     const confirm = pending.kind === 'delete' ? 'Delete'
       : pending.kind === 'delete-folder' ? `Delete folder and ${pending.count === 1 ? 'graph' : `${pending.count} graphs`}`
-        : pending.then === 'new' ? 'Discard and create' : 'Discard and open'
+        : pending.then === 'new' ? 'Discard and create' : pending.then === 'project-reload' ? 'Discard and reload' : 'Discard and open'
     return (
       <div className="library-confirm" role="alertdialog" aria-label="Confirm" aria-describedby="library-confirm-question">
         <p id="library-confirm-question">{question}</p>
@@ -435,6 +537,7 @@ export function LibraryPanel({
               else if (pending.then === 'new') onNew()
               else if (pending.then === 'open') onOpen(pending.entry)
               else if (pending.then === 'project') project?.onOpen(pending.example)
+              else if (pending.then === 'project-reload') editing?.onReload()
               else onOpenExample(pending.example)
             }}
           >{confirm}</button>
@@ -489,6 +592,9 @@ export function LibraryPanel({
     // Focus returns to the row's control once the list has reordered.
     requestAnimationFrame(() => document.getElementById(`library-move-${entry.id}`)?.focus())
   }
+  const projectFolderOptions = [{ key: folderKey([]), path: [] as FolderPath, label: 'Top level' },
+    ...[...(project?.folders ?? [])].sort((left, right) => describeFolder(left).localeCompare(describeFolder(right)))
+      .map((path) => ({ key: folderKey(path), path, label: describeFolder(path) }))]
   const folderOptions = [{ key: folderKey([]), path: [] as FolderPath, label: 'Top level' },
     ...[...folders].sort((left, right) => describeFolder(left).localeCompare(describeFolder(right)))
       .map((path) => ({ key: folderKey(path), path, label: describeFolder(path) }))]
@@ -669,11 +775,52 @@ export function LibraryPanel({
             hidden={section !== 'project'}>
             <div className="library-temporary library-project">
               <h3 className="library-project-title">{project.title}</h3>
-              <p>This project is shared from a GitHub Gist and is read-only here: browser storage is not used until you
-                save it. Save project copies its {project.graphs.length === 1 ? 'graph' : `${project.graphs.length} graphs`} into
-                a new folder of My library.</p>
-              <button type="button" className="library-add-scene" onClick={project.onSave}>Save project to my library</button>
+              {projectEditable ? (
+                <p>You own this gist and edit it as {editing.login}. Save writes the open graph to the gist; the actions
+                  below write it at once, each as a new revision. Nothing is stored in this browser.</p>
+              ) : (
+                <p>This project is shared from a GitHub Gist and is read-only here: browser storage is not used until you
+                  save it. Save project copies its {project.graphs.length === 1 ? 'graph' : `${project.graphs.length} graphs`} into
+                  a new folder of My library.</p>
+              )}
+              {editing?.access === 'pinned' && (
+                <p className="library-note">This link is pinned to one revision, which never changes, so it is read-only for
+                  everyone. <a href={project.link}>Open the latest revision</a> to edit the project.</p>
+              )}
+              {editing?.access === 'read-only' && editing.login !== null && (
+                <p className="library-note" role="status">GIST_NOT_OWNER: This gist belongs to {editing.owner ?? 'another account'}, and
+                  the token given is {editing.login}'s, so the project stays read-only.</p>
+              )}
+              <div className="library-project-actions">
+                <button type="button" className="library-add-scene" onClick={project.onSave}>Save project to my library</button>
+                {projectEditable && <>
+                  <button type="button" className="library-new" disabled={editing.busy}
+                    onClick={() => setPending({ kind: 'project-new', draft: 'Untitled graph' })}>+ New graph</button>
+                  <button type="button" className="library-new-folder" disabled={editing.busy}
+                    onClick={() => editing.onCreateFolder([])}>New folder</button>
+                  <button type="button" disabled={editing.busy}
+                    onClick={() => setPending({ kind: 'project-title', draft: project.title })}>Rename project</button>
+                  <button type="button" disabled={editing.busy} onClick={requestProjectReload}>Reload project</button>
+                </>}
+                {editing && editing.login !== null && (
+                  <button type="button" onClick={editing.onForget}>Forget token</button>
+                )}
+              </div>
+              {editing?.access === 'read-only' && editing.login === null && <TokenForm editing={editing} />}
+              {editing?.busy && <p className="library-note" role="status">Writing to GitHub…</p>}
             </div>
+            {editing?.diagnostic && (
+              <div className="library-diagnostic" role="alert">
+                <p>{editing.diagnostic}</p>
+                <div className="library-confirm-actions">
+                  {editing.conflict && <>
+                    <button type="button" onClick={requestProjectReload}>Reload project</button>
+                    <button type="button" className="is-destructive" onClick={editing.onOverwrite}>Overwrite</button>
+                  </>}
+                  <button type="button" onClick={editing.onDismiss}>Dismiss</button>
+                </div>
+              </div>
+            )}
             {project.notes.length > 0 && (
               <div className="library-diagnostic" role="alert">
                 <p>Some files of the project could not be used:</p>
@@ -697,6 +844,22 @@ export function LibraryPanel({
                 isCollapsed={(path) => !searching && collapse.isCollapsed('project', path)}
                 onToggle={(path) => collapse.toggle('project', path)}
                 entryClassName={(graph) => graph.id === project.openId ? 'is-open' : undefined}
+                onMoveEntry={projectEditable ? (id, folder) => editing.onMove(id, folder) : undefined}
+                folderControls={projectEditable ? (path) => ({
+                  renaming: renamingFolder === `project:${folderKey(path)}`,
+                  onRenamingChange: (renaming) => setRenamingFolder(renaming ? `project:${folderKey(path)}` : null),
+                  onRename: (name) => {
+                    if (name.trim() && name.trim() !== path[path.length - 1]) editing.onRenameFolder(path, name)
+                    return null
+                  },
+                  onDelete: () => editing.onDeleteFolder(path),
+                  actions: (
+                    <button type="button" className="folder-action" aria-label={`New folder in ${path[path.length - 1]}`}
+                      title="New folder inside" onClick={() => editing.onCreateFolder(path)}>
+                      <span aria-hidden="true">+</span>
+                    </button>
+                  ),
+                }) : undefined}
                 renderEntry={(graph) => <>
                   <button
                     type="button"
@@ -715,10 +878,41 @@ export function LibraryPanel({
                       <span className="library-algebra">{label(graph.algebraId)}</span>
                     </span>
                   </button>
-                  <button type="button" className="library-add-example" aria-label={`Add ${graph.name} to my library`}
-                    title="Add to my library" onClick={() => project.onAdd(graph)}>
-                    <span aria-hidden="true">+</span> Add to my library
-                  </button>
+                  {projectEditable ? (
+                    <ActionsDisclosure label={`Actions for ${graph.name}`} className="library-card-actions">
+                      <button type="button" aria-label={`Rename ${graph.name}`} disabled={editing.busy}
+                        onClick={() => setPending({ kind: 'project-rename', file: graph.id, name: graph.name, draft: graph.name })}>Rename</button>
+                      <button type="button" aria-label={`Move ${graph.name} up`} disabled={editing.busy}
+                        onClick={() => editing.onReorder(graph.id, -1)}>Move up</button>
+                      <button type="button" aria-label={`Move ${graph.name} down`} disabled={editing.busy}
+                        onClick={() => editing.onReorder(graph.id, 1)}>Move down</button>
+                      {project.folders.length > 0 && (
+                        <label className="library-move-field">
+                          <span aria-hidden="true">Move to</span>
+                          <select
+                            className="library-move"
+                            aria-label={`Move ${graph.name} to folder`}
+                            value={folderKey(graph.folder)}
+                            disabled={editing.busy}
+                            onChange={(event) => {
+                              const target = projectFolderOptions.find((option) => option.key === event.target.value)
+                              if (target) editing.onMove(graph.id, target.path)
+                            }}
+                          >
+                            {projectFolderOptions.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
+                          </select>
+                        </label>
+                      )}
+                      <button type="button" aria-label={`Add ${graph.name} to my library`} onClick={() => project.onAdd(graph)}>Add to my library</button>
+                      <button type="button" className="is-destructive" aria-label={`Remove ${graph.name} from the gist`} disabled={editing.busy}
+                        onClick={() => setPending({ kind: 'project-remove', file: graph.id, name: graph.name })}>Remove</button>
+                    </ActionsDisclosure>
+                  ) : (
+                    <button type="button" className="library-add-example" aria-label={`Add ${graph.name} to my library`}
+                      title="Add to my library" onClick={() => project.onAdd(graph)}>
+                      <span aria-hidden="true">+</span> Add to my library
+                    </button>
+                  )}
                 </>}
               />
             )}
@@ -804,6 +998,10 @@ export function LibraryPanel({
                     onClick={() => setPending({ kind: 'rename', entry, draft: entry.name })}>Rename</button>
                   <button type="button" aria-label={`Duplicate ${entry.name}`}
                     onClick={() => onDuplicate(entry)}>Duplicate</button>
+                  {projectEditable && (
+                    <button type="button" aria-label={`Copy ${entry.name} to the project`} disabled={editing.busy}
+                      onClick={() => editing.onCopy(entry)}>Copy to project</button>
+                  )}
                   {folders.length > 0 && (
                     <label className="library-move-field">
                       <span aria-hidden="true">Move to</span>
@@ -896,5 +1094,46 @@ function ProjectLinks({ link, pinnedLink }: Readonly<{ link: string; pinnedLink:
         </label>
       )}
     </details>
+  )
+}
+
+/**
+ * Asks for the GitHub token that lets the owner of a gist edit its project
+ * (#460, SEC-013): a password field, kept for the tab unless remembered.
+ */
+function TokenForm({ editing }: Readonly<{ editing: ProjectEditing }>) {
+  const [open, setOpen] = useState(false)
+  const [token, setToken] = useState('')
+  const [remember, setRemember] = useState(false)
+  if (!open) {
+    return <button type="button" className="library-project-edit" onClick={() => setOpen(true)}>Edit this project…</button>
+  }
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (await editing.onToken(token, remember)) {
+      setToken('')
+      setOpen(false)
+    }
+  }
+  return (
+    <form className="library-confirm library-token" onSubmit={(event) => { void submit(event) }}>
+      <p>Only the owner of the gist can edit it. Give a GitHub token of that account: create a{' '}
+        <a href={GIST_TOKEN_HELP_URL} target="_blank" rel="noopener noreferrer">fine-grained personal access token</a>{' '}
+        with the single account permission <strong>Gists: Read and write</strong>, no repository access, and an
+        expiration date. It is sent to api.github.com only.</p>
+      <label>
+        <span>GitHub token</span>
+        <input type="password" autoComplete="off" spellCheck={false} value={token}
+          aria-label="GitHub token" onChange={(event) => setToken(event.target.value)} />
+      </label>
+      <label className="library-token-remember">
+        <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+        <span>Remember on this device</span>
+      </label>
+      <div className="library-confirm-actions">
+        <button type="submit" disabled={!token.trim() || editing.busy}>Use token</button>
+        <button type="button" onClick={() => { setToken(''); setOpen(false) }}>Cancel</button>
+      </div>
+    </form>
   )
 }

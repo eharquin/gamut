@@ -345,8 +345,9 @@ API lists at most 300 files of a gist, so an action that would make more than
 
 ### Revisions and conflicts
 
-Before each write, the application reads `GET /gists/<id>` with the token and
-compares its latest revision with the revision the project was read at. When
+Before each write, the application reads the latest revision with the token,
+from `GET /gists/<id>/commits?per_page=1` rather than the whole gist, and
+compares it with the revision the project was read at. When
 they differ, the gist changed elsewhere, for instance from another tab or with
 `gh gist edit`: nothing is written and `GIST_CONFLICT` offers **Reload
 project**, which reads the latest revision (asking first when the open graph

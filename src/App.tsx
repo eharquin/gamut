@@ -1608,7 +1608,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         }))}
         selectedAlgebraId={algebraDefinition.algebraId}
         graphName={graphName}
-        temporarySession={ephemeral}
+        temporarySession={librarySession.temporaryName}
         unsavedChanges={unsavedChanges}
         libraryOpen={libraryOpen}
         sharing={sharing}
