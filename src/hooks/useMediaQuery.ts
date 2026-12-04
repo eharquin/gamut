@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
-const matches = (query: string): boolean => {
+/** Whether a CSS media query matches now; `false` without `matchMedia` or when it throws. */
+export const matches = (query: string): boolean => {
   try {
     return window.matchMedia?.(query).matches ?? false
   } catch {

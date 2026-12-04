@@ -55,7 +55,7 @@ import { MIGRATION_NOTICE_MS } from '../document/migrationNotice'
 import { ArchiveError } from '../document/zipArchive'
 import type { LibraryExample } from '../examples'
 import { useLibraryFolderActions } from './useLibraryFolderActions'
-import { useMediaQuery } from './useMediaQuery'
+import { matches, useMediaQuery } from './useMediaQuery'
 import type { ScalarPlayback } from './useScalarPlayback'
 
 type CopyNotice = Readonly<{ message: string; durationMs: number; kind?: 'migration' }>
@@ -215,7 +215,9 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   const markExampleOnRender = useRef(sharedGist !== null)
   /** The gist file of the open graph, while it is the graph of a shared gist as it opened. */
   const [gistFile, setGistFile] = useState<string | null>(sharedGist?.initial.file ?? null)
-  const [libraryOpen, setLibraryOpen] = useState(false)
+  // A shared project opens with the library on its Project section, docked
+  // beside the graph; below 720 px, where the panel would cover it, it stays closed.
+  const [libraryOpen, setLibraryOpen] = useState(() => !!sharedGist?.project && !matches(LIBRARY_OVERLAY_QUERY))
   const libraryOverlay = useMediaQuery(LIBRARY_OVERLAY_QUERY)
   const [libraryNaming, setLibraryNaming] = useState<Readonly<{ initialName: string }> | null>(null)
   const saveButtonRef = useRef<HTMLButtonElement | null>(null)

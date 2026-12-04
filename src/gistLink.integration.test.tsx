@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { webcrypto } from 'node:crypto'
 import App from './App'
+import { LIBRARY_OVERLAY_QUERY } from './components/LibraryPanel'
 import { serializeCanonicalDocument, toCanonicalDocument, type CanonicalDocument } from './document/canonicalDocument'
 import { ACTIVE_DOCUMENT_KEY } from './document/documentStorage'
 import { expressionDocument } from './document/expressionDocument'
@@ -105,7 +106,8 @@ describe('gist projects in the application (#428)', () => {
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     expect(screen.getByText(/Opened “Thesis figures”, a shared project of 3 graphs/)).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step one (temporary)')
-    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+    // The library is open at once, on the Project section.
+    expect(screen.getByRole('button', { name: 'Library' })).toHaveAttribute('aria-expanded', 'true')
     expect(within(libraryPanel()).getByRole('tab', { name: 'Project' })).toHaveAttribute('aria-selected', 'true')
     const section = within(libraryPanel()).getByRole('tabpanel', { name: 'Project' })
     expect(within(section).getAllByRole('button', { name: /from the project$/ }).map((button) => button.getAttribute('aria-label')))
@@ -120,7 +122,6 @@ describe('gist projects in the application (#428)', () => {
     await open(`#gist=${ID}`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     const writes = vi.spyOn(Storage.prototype, 'setItem')
-    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
     // An unchanged graph is left without confirmation.
     fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Open Step two from the project' }))
     expect(expression()).toHaveValue('B = vector(0, 2)')
@@ -159,7 +160,6 @@ describe('gist projects in the application (#428)', () => {
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     // Three idle periods, one drawing each.
     await new Promise((resolve) => setTimeout(resolve, 400))
-    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
     const section = within(libraryPanel()).getByRole('tabpanel', { name: 'Project' })
     const drawings = [...section.querySelectorAll('svg.scene-thumbnail')]
     expect(drawings).toHaveLength(3)
@@ -167,6 +167,25 @@ describe('gist projects in the application (#428)', () => {
       expect(drawing).not.toHaveAttribute('data-pending')
       expect(drawing.querySelectorAll('line, polygon').length).toBeGreaterThan(0)
     }
+  })
+
+  it('leaves the library closed below 720 px, where it would cover the graph', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === LIBRARY_OVERLAY_QUERY, media: query, onchange: null,
+      addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+    }))
+    project()
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    expect(screen.queryByRole('region', { name: 'Library' })).not.toBeInTheDocument()
+    expect(screen.getByText(/Library › Project lists them/)).toBeInTheDocument()
+  })
+
+  it('leaves the library closed for a gist of one graph', async () => {
+    serveGist({ 'figure.gamut.json': serializeCanonicalDocument(one) })
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    expect(screen.queryByRole('region', { name: 'Library' })).not.toBeInTheDocument()
   })
 
   it('opens the graph a link names', async () => {
@@ -181,7 +200,6 @@ describe('gist projects in the application (#428)', () => {
     project()
     await open(`#gist=${ID}`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
-    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
     fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save project to my library' }))
     fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save project to my library' }))
     const index = JSON.parse(window.localStorage.getItem('gamut.library.v1')!) as { entries: { id: string; name: string; folder: string[] }[] }
@@ -205,7 +223,6 @@ describe('gist projects in the application (#428)', () => {
     await open(`#gist=${ID}`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     expect(screen.getByText(/1 file could not be opened/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
     expect(within(libraryPanel()).getByRole('tabpanel', { name: 'Project' })).toHaveTextContent(/b\.gamut\.json — DOCUMENT_/)
   })
 })

@@ -7,6 +7,12 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Changed
+
+- Opening a gist project opens the Library panel at once, on its **Project**
+  section, so that its graphs are in view. Below 720 px, where the panel
+  covers the graph, it stays closed.
+
 ## 0.6.3 - 2026-12-04
 
 Release notes: [docs/releases/0.6.3.md](docs/releases/0.6.3.md); tag
