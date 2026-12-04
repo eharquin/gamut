@@ -67,6 +67,8 @@ type AppearancePopoverProps = Readonly<{
   /** The evaluated appearance sources, whose errors show under their fields. */
   sources?: ItemAppearanceSources
   colorOnly?: boolean
+  /** In a row's menu: copies the row with its appearance (#465). */
+  onCopy?(): void
   /**
    * The menu of a folder (DOC-013): one section for each kind of object the
    * folder holds, and no label or animation, which belong to each row.
@@ -192,6 +194,7 @@ export function AppearancePopover({
   linesOrientationVisible = false,
   sources = DEFAULT_APPEARANCE_SOURCES,
   colorOnly = false,
+  onCopy,
   folder,
   control,
   locked,
@@ -510,7 +513,7 @@ export function AppearancePopover({
       <header className="appearance-header">
         {/* The kind in the object's color; a folder keeps its name in the text color. */}
         <strong style={folder ? undefined : { color: color ?? studioColor(styleId) }}>{title}</strong>
-        {(!colorOnly || (onDraggableChange && draggable !== undefined)) && (
+        {(!colorOnly || (onDraggableChange && draggable !== undefined) || onCopy) && (
           // Under the kind: the same settings as the eye and the drag button of the expression row.
           <div className="appearance-header-toggles">
             {!colorOnly && (
@@ -549,18 +552,18 @@ export function AppearancePopover({
                 <span aria-hidden="true">Draggable</span>
               </button>
             )}
-            {folder?.onCopy && (
+            {(folder?.onCopy ?? onCopy) && (
               <button
                 type="button"
                 className="appearance-copy"
-                title="Copy the folder and its rows, to paste into any graph"
-                onClick={folder.onCopy}
+                title={folder ? 'Copy the folder and its rows, to paste into any graph' : 'Copy the expression with its appearance, to paste into any graph'}
+                onClick={folder?.onCopy ?? onCopy}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                   <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
                   <path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" />
                 </svg>
-                <span>Copy folder</span>
+                <span>{folder ? 'Copy folder' : 'Copy expression'}</span>
               </button>
             )}
             {folder?.deleteWithContents && <HoldToDeleteButton {...folder.deleteWithContents} />}

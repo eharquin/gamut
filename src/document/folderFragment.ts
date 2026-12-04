@@ -12,6 +12,7 @@ import {
 import { MAX_EXPRESSION_ITEMS, type ExpressionAppearance, type ExpressionDocument, type ExpressionFolder, type ExpressionItem } from './expressionDocument'
 import {
   applyFolderMove,
+  applyItemMove,
   documentFolders,
   folderPaths,
   hasFolder,
@@ -46,6 +47,8 @@ export const FOLDER_FRAGMENT_VERSION = 1
 
 /** The envelope members, in the order they are written. */
 const ENVELOPE_KEYS = ['gamutFragment', 'kind', 'root', 'document'] as const
+/** A row fragment names no folder. */
+const ROW_ENVELOPE_KEYS = ['gamutFragment', 'kind', 'document'] as const
 
 /** Room for the envelope around a document at its size limit. */
 const ENVELOPE_ALLOWANCE = 1_024
@@ -106,34 +109,90 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Reads the envelope of untrusted fragment text: its size, duplicate members,
+ * a closed set of members for its kind, and a known version. Returns the
+ * envelope, whose `document` is still to be read.
+ */
+function readEnvelope(source: string): Readonly<Record<string, unknown>> {
+  if (new TextEncoder().encode(source).byteLength > MAX_DOCUMENT_BYTES + ENVELOPE_ALLOWANCE)
+    fail('LIMIT_DOCUMENT_DECODED_SIZE', 'The copied rows exceed the 4 MiB document limit.')
+  rejectDuplicateKeys(source)
+  let value: unknown
+  try { value = JSON.parse(source) } catch { fail('FRAGMENT_JSON', 'The copied rows are not valid JSON.') }
+  if (!isRecord(value)) fail('FRAGMENT_SHAPE', 'A fragment is a JSON object.')
+  const keys: readonly string[] = value.kind === 'row' ? ROW_ENVELOPE_KEYS : ENVELOPE_KEYS
+  const unknown = Object.keys(value).find((key) => !keys.includes(key))
+  if (unknown !== undefined) fail('FRAGMENT_SHAPE', `A fragment has no member “${unknown}”.`)
+  const version = value.gamutFragment
+  if (typeof version === 'number' && Number.isInteger(version) && version > FOLDER_FRAGMENT_VERSION)
+    fail('FRAGMENT_VERSION', 'The rows were copied from a later version of GAMUT, which this version cannot paste.')
+  if (version !== FOLDER_FRAGMENT_VERSION) fail('FRAGMENT_SHAPE', 'The fragment version is missing or unknown.')
+  if (!isRecord(value.document)) fail('FRAGMENT_SHAPE', 'The fragment document is a JSON object.')
+  return value
+}
+
+/**
  * Reads untrusted fragment text. The envelope is closed and of a known
  * version; the document is read as an imported one, migrations included, and
  * must hold only the folder the envelope names. Throws a
  * `DocumentFormatError` otherwise.
  */
 export function parseFolderFragment(source: string): ParsedFolderFragment {
-  if (new TextEncoder().encode(source).byteLength > MAX_DOCUMENT_BYTES + ENVELOPE_ALLOWANCE)
-    fail('LIMIT_DOCUMENT_DECODED_SIZE', 'The copied folder exceeds the 4 MiB document limit.')
-  rejectDuplicateKeys(source)
-  let value: unknown
-  try { value = JSON.parse(source) } catch { fail('FRAGMENT_JSON', 'The copied folder is not valid JSON.') }
-  if (!isRecord(value)) fail('FRAGMENT_SHAPE', 'A folder fragment is a JSON object.')
-  const unknown = Object.keys(value).find((key) => !(ENVELOPE_KEYS as readonly string[]).includes(key))
-  if (unknown !== undefined) fail('FRAGMENT_SHAPE', `A folder fragment has no member “${unknown}”.`)
-  const version = value.gamutFragment
-  if (typeof version === 'number' && Number.isInteger(version) && version > FOLDER_FRAGMENT_VERSION)
-    fail('FRAGMENT_VERSION', 'The folder was copied from a later version of GAMUT, which this version cannot paste.')
-  if (version !== FOLDER_FRAGMENT_VERSION) fail('FRAGMENT_SHAPE', 'The fragment version is missing or unknown.')
+  return folderOfEnvelope(readEnvelope(source))
+}
+
+function folderOfEnvelope(value: Readonly<Record<string, unknown>>): ParsedFolderFragment {
   if (value.kind !== 'folder') fail('FRAGMENT_SHAPE', 'Only a folder fragment can be pasted.')
   const root = value.root
   if (!isFolderPath(root) || root.length !== 1) fail('FRAGMENT_SHAPE', 'The fragment root is one folder name.')
-  if (!isRecord(value.document)) fail('FRAGMENT_SHAPE', 'The fragment document is a JSON object.')
   const canonical = parseCanonicalDocument(JSON.stringify(value.document))
   const document = fromCanonicalDocument(canonical).document
   if (fragmentRoot(document)[0] !== root[0]) fail('FRAGMENT_SHAPE', 'The fragment root is not the folder it holds.')
   if (document.items.some((item) => !isWithin(itemFolder(item), root)))
     fail('FRAGMENT_SHAPE', 'Every row of a folder fragment lies in its folder.')
   return { document, root, migration: documentMigration(canonical) }
+}
+
+/**
+ * The copy of one row as a document of its own (#465): the row at the top
+ * level, with its source, position, normalization, control, and appearance,
+ * and no folder. Null when the row does not exist.
+ */
+export function rowFragmentDocument(document: ExpressionDocument, itemId: string): ExpressionDocument | null {
+  const item = document.items.find(({ id }) => id === itemId)
+  if (!item) return null
+  const { folder: _folder, ...row } = item
+  const appearance = document.appearance[itemId]
+  return { ...document, items: [row], appearance: appearance ? { [itemId]: appearance } : {}, folders: [] }
+}
+
+/** The fragment text of a canonical row fragment document: the envelope, then the document. */
+export function serializeRowFragment(document: CanonicalDocument): string {
+  if (document.items.length !== 1 || (document.folders ?? []).length > 0) fail('FRAGMENT_SHAPE', 'A row fragment holds exactly one row and no folder.')
+  return `{"gamutFragment":${FOLDER_FRAGMENT_VERSION},"kind":"row","document":${serializeCanonicalDocument(document)}}`
+}
+
+export type ParsedRowFragment = Readonly<{
+  /** The fragment as a document: one row, at the top level. */
+  document: ExpressionDocument
+  migration: DocumentMigration | null
+}>
+
+function rowOfEnvelope(value: Readonly<Record<string, unknown>>): ParsedRowFragment {
+  const canonical = parseCanonicalDocument(JSON.stringify(value.document))
+  const document = fromCanonicalDocument(canonical).document
+  if (document.items.length !== 1 || documentFolders(document).length > 0 || itemFolder(document.items[0]).length > 0)
+    fail('FRAGMENT_SHAPE', 'A row fragment holds exactly one row, at the top level, and no folder.')
+  return { document, migration: documentMigration(canonical) }
+}
+
+/** Reads untrusted fragment text of either kind (#366, #465). */
+export function parseFragment(source: string):
+  | Readonly<{ kind: 'folder' } & ParsedFolderFragment>
+  | Readonly<{ kind: 'row' } & ParsedRowFragment> {
+  const envelope = readEnvelope(source)
+  if (envelope.kind === 'row') return { kind: 'row', ...rowOfEnvelope(envelope) }
+  return { kind: 'folder', ...folderOfEnvelope(envelope) }
 }
 
 function utf8Base64(text: string): string {
@@ -285,4 +344,53 @@ export function pasteFolderFragment(
   if (move === null) return { status: 'applied', document: grafted, path }
   const placed = applyFolderMove(grafted, move)
   return placed.status === 'applied' ? { status: 'applied', document: placed.document, path } : refused(placed.reason)
+}
+
+export type RowPaste =
+  | Readonly<{ status: 'applied'; document: ExpressionDocument }>
+  | Readonly<{ status: 'invalid'; reason: string }>
+
+/**
+ * Pastes the row of a fragment (#465) after the row `placement` names, in
+ * its folder; at the end of a folder it names; or at the end of the top
+ * level. The row takes `itemId` and keeps its source verbatim. Its color row
+ * is kept when the row is pasted into the graph it was copied from and that
+ * row is still there; elsewhere the object falls back to its style (#416).
+ */
+export function pasteRowFragment(
+  document: ExpressionDocument,
+  fragment: ExpressionDocument,
+  placement: ItemPlacement | null,
+  itemId: string,
+): RowPaste {
+  const refused = (reason: string): RowPaste => ({ status: 'invalid', reason })
+  const [row] = fragment.items
+  if (fragment.items.length !== 1 || !row) return refused('A row fragment holds exactly one row.')
+  if (itemId === '' || document.items.some(({ id }) => id === itemId)) return refused('The pasted row needs a new identity.')
+  if (document.items.length + 1 > MAX_EXPRESSION_ITEMS)
+    return refused(`The paste would make more than ${MAX_EXPRESSION_ITEMS} rows; nothing was changed.`)
+  const value = fragment.appearance[row.id]
+  const sameGraph = fragment.id === document.id
+  const appearance = value && value.colorItemId !== undefined && value.colorItemId !== null &&
+    !(sameGraph && document.items.some(({ id }) => id === value.colorItemId))
+    ? { ...value, colorItemId: null }
+    : value
+  const appended: ExpressionDocument = {
+    ...document,
+    items: [...document.items, { ...row, id: itemId }],
+    appearance: appearance ? { ...document.appearance, [itemId]: appearance } : document.appearance,
+  }
+  if (placement === null) return { status: 'applied', document: appended }
+  let move: Parameters<typeof applyItemMove>[1]
+  if ('itemId' in placement) {
+    const anchor = document.items.find(({ id }) => id === placement.itemId)
+    if (!anchor) return refused('The place to paste the row does not exist.')
+    move = { itemId, folder: itemFolder(anchor), anchorId: anchor.id, placement: placement.kind }
+  } else {
+    const folder = 'path' in placement ? placement.path : placement.folder
+    if (folder.length > 0 && !hasFolder(document, folder)) return refused('The place to paste the row does not exist.')
+    move = { itemId, folder }
+  }
+  const placed = applyItemMove(appended, move)
+  return placed.status === 'applied' ? { status: 'applied', document: placed.document } : refused(placed.reason)
 }

@@ -11,7 +11,7 @@ import {
 import { directScalarEdit, formatScalarSource } from '../language/directScalarEdit'
 import { applyFolderMove, applyItemMove, createFolder, deleteFolder, deleteFolderWithContents, itemFolder, renameFolder, updateFolderAppearance, deleteItem } from './expressionFolders'
 import type { FolderPath } from './folderModel'
-import { pasteFolderFragment } from './folderFragment'
+import { pasteFolderFragment, pasteRowFragment } from './folderFragment'
 import type { ItemPlacement } from './expressionFolders'
 
 export type DocumentCommand =
@@ -38,6 +38,8 @@ export type DocumentCommand =
    * the top level, its items taking `itemIds` in order.
    */
   | Readonly<{ kind: 'paste-folder'; fragment: ExpressionDocument; placement: ItemPlacement | null; itemIds: readonly string[] }>
+  /** Pastes the row of a fragment (#465) after the row `placement` names, or at the end, as `itemId`. */
+  | Readonly<{ kind: 'paste-row'; fragment: ExpressionDocument; placement: ItemPlacement | null; itemId: string }>
   | Readonly<{ kind: 'delete-item'; itemId: string }>
   | Readonly<{ kind: 'clear-items' }>
   | Readonly<{ kind: 'update-source'; itemId: string; source: string }>
@@ -135,6 +137,11 @@ export function executeDocumentCommand(
 
   if (command.kind === 'paste-folder') {
     const edit = pasteFolderFragment(document, command.fragment, command.placement, command.itemIds)
+    return edit.status === 'applied' ? { status: 'applied', document: edit.document } : invalid(document, edit.reason)
+  }
+
+  if (command.kind === 'paste-row') {
+    const edit = pasteRowFragment(document, command.fragment, command.placement, command.itemId)
     return edit.status === 'applied' ? { status: 'applied', document: edit.document } : invalid(document, edit.reason)
   }
 

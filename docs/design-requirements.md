@@ -282,9 +282,12 @@ They are stored in canonical format version 8.
   **Delete folder** in its menu, removes its subfolders and items in one
   undoable step (#364). **Copy folder**, in the folder's menu, puts a
   folder with everything it holds on the clipboard, and a paste in the
-  expression panel of any graph, or **Paste folder** in the add menu, adds it
+  expression panel of any graph, or **Paste** in the add menu, adds it
   after the focused row or folder, at the top level, in one undoable step,
-  with fresh identities and its sources unchanged (#366, document format §6). A folder without items keeps
+  with fresh identities and its sources unchanged (#366, document format §6).
+  **Copy expression**, in a row's menu, does the same for one row with its
+  appearance, which a paste adds after the focused row, in its folder
+  (#465). A folder without items keeps
   a place of its own among the rows: it is moved like any other folder, and
   a folder emptied by moving or deleting its rows stays where it was. The document format
   allows nested folders, and a document that holds them is displayed and

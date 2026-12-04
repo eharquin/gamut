@@ -1575,6 +1575,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       else next.add(itemId)
       return next
     }),
+    copyRow: folderClipboard.copyRow,
   }
   const documentHeaderRefs: DocumentHeaderRefs = {
     algebraInfoButtonRef,
