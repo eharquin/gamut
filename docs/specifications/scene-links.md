@@ -198,8 +198,12 @@ A gist with several graphs opens as a project, named after the `title` of its
 manifest, else the description of the gist, else “Shared project”. Its first
 graph is shown, or the one `file` names, and a notice says where the others
 are, followed by the migration notice of that graph when it has one. The header
-names the open graph, followed by “(temporary)”. The library panel opens on a **Project** section, before **My library**,
-that lists the graphs read-only, like **Examples**:
+names the open graph, followed by “(temporary)”. The library panel opens at
+once, docked beside the graph, on a **Project** section, before **My library**,
+that lists the graphs read-only, like **Examples**. Below 720 px, where the
+panel would cover the graph, it stays closed until **Library** opens it.
+
+In the **Project** section:
 
 - Opening a graph of the project keeps the session temporary, writes nothing,
   and replaces the address with `#gist=<id>[.<revision>]&file=<name>`, so that
