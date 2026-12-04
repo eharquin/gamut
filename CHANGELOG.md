@@ -7,11 +7,6 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
-## 0.6.4 - 2026-12-04
-
-Release notes: [docs/releases/0.6.4.md](docs/releases/0.6.4.md); tag
-[`v0.6.4`](https://github.com/eharquin/gamut/releases/tag/v0.6.4).
-
 ### Added
 
 - **Copy expression** (#465), in the appearance menu of a row, copies the
@@ -20,6 +15,11 @@ Release notes: [docs/releases/0.6.4.md](docs/releases/0.6.4.md); tag
   expression panel, or **Paste** in the add menu (formerly **Paste folder**),
   adds it after the focused row, with a new identity. Its color row is kept
   within the same graph.
+
+## 0.6.4 - 2026-12-04
+
+Release notes: [docs/releases/0.6.4.md](docs/releases/0.6.4.md); tag
+[`v0.6.4`](https://github.com/eharquin/gamut/releases/tag/v0.6.4).
 
 ### Added
 
