@@ -120,6 +120,30 @@ describe('gist projects in the application (#428)', () => {
     expect(section).toHaveTextContent('You are in read-only mode for this project.')
   })
 
+  it('names the project at the centre of the header, over the open graph, and marks the canvas read-only', async () => {
+    project()
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    const title = screen.getByRole('button', { name: 'Project Thesis figures. Show its graphs' })
+    expect(title).toHaveTextContent('Thesis figures')
+    expect(title.parentElement).toContainElement(screen.getByRole('textbox', { name: 'Open graph name' }))
+    expect(document.querySelector('.canvas-read-only')).toHaveTextContent('Read-only')
+    fireEvent.click(within(libraryPanel()).getByRole('tab', { name: 'My library' }))
+    fireEvent.click(title)
+    expect(within(libraryPanel()).getByRole('tab', { name: 'Project' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Close library' }))
+    fireEvent.click(title)
+    expect(within(libraryPanel()).getByRole('tab', { name: 'Project' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('shows no project in the header for a gist of one graph', async () => {
+    serveGist({ 'figure.gamut.json': serializeCanonicalDocument(one) })
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    expect(screen.queryByRole('button', { name: /^Project / })).toBeNull()
+    expect(document.querySelector('.canvas-read-only')).toBeNull()
+  })
+
   it('moves between the graphs of the project without writing storage, and names the open one in the address', async () => {
     project()
     await open(`#gist=${ID}`)
@@ -303,6 +327,7 @@ describe('editing a gist project as its owner (#460)', () => {
     const localWrites = vi.spyOn(Storage.prototype, 'setItem')
     await giveToken(TOKEN)
     await waitFor(() => expect(projectSection()).toHaveTextContent(/edit it as owner/))
+    expect(document.querySelector('.canvas-read-only')).toBeNull()
     // The token is kept for the tab only, and nowhere else.
     expect(localWrites.mock.calls.filter(([key]) => key !== 'gamut.github.token.v1')).toEqual([])
     expect(window.sessionStorage.getItem('gamut.github.token.v1')).toBe(TOKEN)

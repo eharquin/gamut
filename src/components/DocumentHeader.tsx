@@ -29,7 +29,12 @@ export type DocumentHeaderActions = Readonly<{
   changeDisplay(change: Partial<DisplaySettings>): void
   changePanelStyle(style: PanelStyle): void
   changePerformanceMonitor(shown: boolean): void
+  /** Shows the graphs of the open project, in the Project section of the library. */
+  showProject(): void
 }>
+
+/** The gist project a graph is open from, named at the centre of the header. */
+export type HeaderProject = Readonly<{ title: string }>
 
 export type DocumentHeaderProps = Readonly<{
   algebraBadge: string
@@ -51,6 +56,8 @@ export type DocumentHeaderProps = Readonly<{
   performanceMonitor: boolean
   /** Whether the display settings that only affect the canvas are offered. */
   renderingSettings: boolean
+  /** The gist project of the open graph, or null outside project mode. */
+  project?: HeaderProject | null
   refs: DocumentHeaderRefs
   actions: DocumentHeaderActions
 }>
@@ -74,10 +81,18 @@ export function DocumentHeader({
   panelStyle,
   performanceMonitor,
   renderingSettings,
+  project = null,
   refs,
   actions,
 }: DocumentHeaderProps) {
   const importInputRef = useRef<HTMLInputElement>(null)
+  const graphNameField = (
+    <GraphNameField
+      name={graphName}
+      temporaryLabel={temporarySession ? graphName : null}
+      onRename={actions.renameGraph}
+    />
+  )
   const importDocument = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -93,6 +108,7 @@ export function DocumentHeader({
       >
         GAMUT
       </a>
+      <span className="app-title-rule" aria-hidden="true" />
       <AlgebraMenu
         badge={algebraBadge}
         choices={algebraChoices}
@@ -109,14 +125,27 @@ export function DocumentHeader({
         aria-label="Import document file"
         onChange={importDocument}
       />
+      {project && (
+        // Project mode: the project's title, centred, over the name of the open graph.
+        <div className="header-project-slot">
+          <div className="header-project">
+            <button
+              type="button"
+              className="header-project-title"
+              onClick={actions.showProject}
+              aria-label={`Project ${project.title}. Show its graphs`}
+              title="Show the graphs of the project"
+            >
+              {project.title}
+            </button>
+            {graphNameField}
+          </div>
+        </div>
+      )}
       <div className="header-actions">
         {/* Three groups: the open graph, the document file, the display. */}
         <div className="header-group header-group-graph" role="group" aria-label="Graph">
-          <GraphNameField
-            name={graphName}
-            temporaryLabel={temporarySession ? graphName : null}
-            onRename={actions.renameGraph}
-          />
+          {!project && graphNameField}
           <LibraryCommands
             onSave={actions.saveToLibrary}
             unsavedChanges={unsavedChanges}

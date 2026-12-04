@@ -12,8 +12,8 @@ type AlgebraMenuProps = Readonly<{
 }>
 
 /**
- * The header capsule: the badge opens a menu of registered algebras, the
- * `i` segment opens the algebra information dialog. Selection is delegated
+ * The algebra of the header: its name opens a menu of registered algebras, the
+ * information icon opens the algebra information dialog. Selection is delegated
  * to the shell, which confirms clearing a document with content.
  */
 export function AlgebraMenu({
@@ -94,7 +94,10 @@ export function AlgebraMenu({
         aria-label="Algebra information"
         onClick={onInfo}
       >
-        <span aria-hidden="true">i</span>
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M8 7.25v4M8 4.9v.1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
       </button>
       {open && (
         <div

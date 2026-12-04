@@ -199,7 +199,13 @@ A gist with several graphs opens as a project, named after the `title` of its
 manifest, else the description of the gist, else “Shared project”. Its first
 graph is shown, or the one `file` names, and a notice says where the others
 are, followed by the migration notice of that graph when it has one. The header
-names the open graph, followed by “(temporary)”. The library panel opens at
+names, at its centre, the project's title over the name of the open graph,
+followed by “(temporary)”; both are cut with an ellipsis when the window is
+narrow, and a click on the title shows **Library › Project**. A small
+**Read-only** tag, with a lock, sits in the top-left corner of the canvas,
+unless the owner is editing the project; its tooltip says that saving the
+project to the library keeps changes locally. Both are shown while a graph
+of the project is open. The library panel opens at
 once, docked beside the graph, on a **Project** section, before **My library**,
 that lists the graphs read-only, like **Examples**, unless the project is
 [editable](#editing-a-gist-project). Below 720 px, where the

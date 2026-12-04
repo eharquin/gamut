@@ -99,24 +99,18 @@
 }
 
 .algebra-badge {
-  padding: 4px 9px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.algebra-badge {
+  height: 28px;
+  padding: 0 8px;
   color: var(--accent);
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font: 600 0.875rem var(--font-sans);
   cursor: pointer;
 }
 
 .algebra-badge:hover {
-  background: color-mix(in srgb, var(--accent-soft) 65%, var(--surface));
+  background: var(--surface-hover);
 }
 
 /* The open graph (name, Save, Library), the document file (Import, Export,
@@ -124,6 +118,71 @@
    at the right end of the header, 6px apart inside a group and separated by a
    wider space and a thin rule (#249, #212). A group that does not fit wraps
    to the next line as a block. */
+/*
+ * Project mode: the project's name, centred between the algebra menu and the
+ * actions. Its slot shrinks to nothing rather than push the actions to a
+ * second line, and the name is cut with an ellipsis.
+ */
+.header-project-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* A thin rule between the wordmark and the algebra. */
+.app-title-rule {
+  width: 1px;
+  height: 20px;
+  margin-right: -8px;
+  background: var(--border-strong);
+}
+
+.header-project {
+  min-width: 0;
+  max-width: min(100%, 560px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.header-project-title {
+  max-width: 100%;
+  padding: 1px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font: 600 0.9rem var(--font-sans);
+  cursor: pointer;
+}
+
+.header-project-title:hover {
+  color: var(--accent);
+}
+
+.header-project-title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The open graph's name, under the project's title, smaller and centred. */
+.header-project .graph-name-field {
+  flex: 0 1 auto;
+  width: min(320px, 100%);
+}
+
+.header-project .graph-name,
+.header-project .graph-name-text {
+  height: 20px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
 .header-actions {
   margin-left: auto;
   display: flex;
@@ -379,6 +438,35 @@
   font: 0.68rem var(--font-mono);
   letter-spacing: 0.04em;
   white-space: nowrap;
+}
+
+.canvas-read-only {
+  position: absolute;
+  top: 8px;
+  left: 42px;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.78rem;
+  pointer-events: auto;
+}
+
+.canvas-read-only svg rect,
+.canvas-read-only svg path {
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+/* Past the expand button too when the panel is collapsed. */
+.panel-expand + .hide-canvas + .canvas-read-only {
+  left: 74px;
 }
 
 .hide-canvas {
@@ -4045,22 +4133,19 @@ body.canvas-gesture .expression-panel {
   gap: 5px;
 }
 
-.algebra-badge-select {
-  border-radius: 999px 0 0 999px;
-  border-right: 0;
+.algebra-badge-info {
+  width: 24px;
+  padding: 0;
+  justify-content: center;
+  color: var(--muted);
 }
 
-.algebra-badge-info {
-  padding-inline: 8px 10px;
-  border-radius: 0 999px 999px 0;
-  border-left: 1px solid var(--accent-border);
-  font-style: italic;
-  font-weight: 700;
-  text-transform: none;
+.algebra-badge-info:hover {
+  color: var(--accent);
 }
 
 .algebra-badge-select.is-open {
-  background: color-mix(in srgb, var(--accent-soft) 65%, var(--surface));
+  background: var(--surface-hover);
 }
 
 .algebra-badge-chevron path {
@@ -4123,10 +4208,7 @@ body.canvas-gesture .expression-panel {
 
 .algebra-menu-badge {
   flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .algebra-menu-name {
