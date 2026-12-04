@@ -7,6 +7,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.6.5 - 2026-12-04
+
+Release notes: [docs/releases/0.6.5.md](docs/releases/0.6.5.md); tag
+[`v0.6.5`](https://github.com/eharquin/gamut/releases/tag/v0.6.5).
+
 ### Added
 
 - **Project mode in the header**: while a graph of a gist project is open,
