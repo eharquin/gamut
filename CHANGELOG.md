@@ -27,6 +27,12 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The algebra of the header is plain text (its name, in the accent color,
   with a caret and an information icon) instead of a capsule.
 
+- The **Project** section of the library is quieter: one sentence says that
+  the project is read-only and that saving it to the library keeps changes
+  locally; **Links to this project** and the algebra filter are gone; and
+  **Edit this project…** is offered only on a link with `&edit=1`, or once a
+  token is kept on the device, so that readers never see it.
+
 ## 0.6.4 - 2026-12-04
 
 Release notes: [docs/releases/0.6.4.md](docs/releases/0.6.4.md); tag

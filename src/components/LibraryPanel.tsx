@@ -50,8 +50,6 @@ export type SharedProject = Readonly<{
   notes: readonly string[]
   /** The link to the project, which follows its latest revision. */
   link: string
-  /** The link to the revision shown, which never changes; null when GitHub did not give it. */
-  pinnedLink: string | null
   onOpen(graph: LibraryExample): void
   onAdd(graph: LibraryExample): void
   /** Copies every graph of the project into a new folder of My library. */
@@ -67,6 +65,11 @@ export type SharedProject = Readonly<{
 export type ProjectEditing = Readonly<{
   /** Editable by this token's account; pinned to a revision; or read-only otherwise. */
   access: 'read-only' | 'pinned' | 'editable'
+  /**
+   * Whether **Edit this project…** is offered: only on a link with `edit=1`,
+   * or once a token is kept on this device, so that readers never see it.
+   */
+  offered: boolean
   /** The account of the token given, if any. */
   login: string | null
   /** The account that owns the gist, when GitHub gives it. */
@@ -549,8 +552,7 @@ export function LibraryPanel({
 
   const searching = query.trim() !== ''
   const shownEntries = filterLibraryEntries(entries, algebraId).filter((entry) => matches(query, entry.name))
-  const shownProjectGraphs = (project?.graphs ?? []).filter((graph) => (algebraId === null || graph.algebraId === algebraId) &&
-    matches(query, graph.name, graph.description))
+  const shownProjectGraphs = (project?.graphs ?? []).filter((graph) => matches(query, graph.name, graph.description))
   const shownExamples = examples.filter((example) => (algebraId === null || example.algebraId === algebraId) &&
     matches(query, example.name, example.description))
   // A filtered list shows the folders that hold a graph of that algebra, and
@@ -759,7 +761,8 @@ export function LibraryPanel({
             </div>
           </form>
         )}
-        <div className="library-filter" role="group" aria-label="Filter by algebra">
+        {/* The Project section shows every graph of the project: it has no algebra filter. */}
+        {section !== 'project' && <div className="library-filter" role="group" aria-label="Filter by algebra">
           {filters.map((filter) => (
             <button
               key={filter.algebraId ?? 'all'}
@@ -768,7 +771,7 @@ export function LibraryPanel({
               onClick={() => setAlgebraId(filter.algebraId)}
             >{filter.label}</button>
           ))}
-        </div>
+        </div>}
         {confirmation}
         {project && (
           <div className="library-section" id="library-section-project" role="tabpanel" aria-labelledby="library-tab-project"
@@ -779,9 +782,8 @@ export function LibraryPanel({
                 <p>You own this gist and edit it as {editing.login}. Save writes the open graph to the gist; the actions
                   below write it at once, each as a new revision. Nothing is stored in this browser.</p>
               ) : (
-                <p>This project is shared from a GitHub Gist and is read-only here: browser storage is not used until you
-                  save it. Save project copies its {project.graphs.length === 1 ? 'graph' : `${project.graphs.length} graphs`} into
-                  a new folder of My library.</p>
+                <p>You are in read-only mode for this project. Save the project to your library to keep your changes
+                  locally.</p>
               )}
               {editing?.access === 'pinned' && (
                 <p className="library-note">This link is pinned to one revision, which never changes, so it is read-only for
@@ -806,7 +808,7 @@ export function LibraryPanel({
                   <button type="button" onClick={editing.onForget}>Forget token</button>
                 )}
               </div>
-              {editing?.access === 'read-only' && editing.login === null && <TokenForm editing={editing} />}
+              {editing?.access === 'read-only' && editing.login === null && editing.offered && <TokenForm editing={editing} />}
               {editing?.busy && <p className="library-note" role="status">Writing to GitHub…</p>}
             </div>
             {editing?.diagnostic && (
@@ -827,18 +829,17 @@ export function LibraryPanel({
                 <ul>{project.notes.map((note) => <li key={note}>{note}</li>)}</ul>
               </div>
             )}
-            <ProjectLinks link={project.link} pinnedLink={project.pinnedLink} />
             {shownProjectGraphs.length === 0 ? (
               <p className="library-empty">{searching
                 ? `No graph of the project matches “${query.trim()}”.`
-                : 'No graph of the project in this algebra.'}</p>
+                : 'This project holds no graph.'}</p>
             ) : (
               <LibraryTree
                 label={project.title}
                 entries={shownProjectGraphs}
                 entryId={(graph) => graph.id}
                 entryFolder={(graph) => graph.folder}
-                folders={searching || algebraId !== null ? [] : project.folders}
+                folders={searching ? [] : project.folders}
                 // The graphs keep the order of the project.
                 order="entries"
                 isCollapsed={(path) => !searching && collapse.isCollapsed('project', path)}
@@ -1075,26 +1076,6 @@ export function LibraryPanel({
     </section>
   )
   return overlay && overlayHost ? createPortal(panel, overlayHost) : panel
-}
-
-/** The links of a shared project, to copy: the one that follows the gist, and the one pinned to this revision. */
-function ProjectLinks({ link, pinnedLink }: Readonly<{ link: string; pinnedLink: string | null }>) {
-  const select = (event: { currentTarget: HTMLInputElement }) => event.currentTarget.select()
-  return (
-    <details className="library-project-links">
-      <summary>Links to this project</summary>
-      <label>
-        <span>Latest revision</span>
-        <input readOnly value={link} onFocus={select} />
-      </label>
-      {pinnedLink && (
-        <label>
-          <span>This revision, which never changes</span>
-          <input readOnly value={pinnedLink} onFocus={select} />
-        </label>
-      )}
-    </details>
-  )
 }
 
 /**
