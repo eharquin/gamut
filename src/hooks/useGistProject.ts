@@ -33,6 +33,11 @@ export function useGistProject(sharedGist: GistContent | null, options: Options)
   const [model, setModel] = useState<ProjectModel | null>(() => sharedGist?.project ? projectModel(sharedGist) : null)
   const pinned = sharedGist?.reference.revision != null
   const [token, setToken] = useState<string | null>(null)
+  // Editing is offered to the owner only: on a link with `edit=1`, or once a
+  // token is kept on this device. Readers of the project never see it.
+  // Only a project that can be edited reads browser storage for it.
+  const [offered] = useState(() => !!sharedGist?.project && !pinned &&
+    (new URLSearchParams(window.location.hash.replace(/^#/, '')).get('edit') === '1' || readGistToken() !== null))
   const [login, setLogin] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [diagnostic, setDiagnostic] = useState<string | null>(null)
@@ -172,6 +177,7 @@ export function useGistProject(sharedGist: GistContent | null, options: Options)
   return {
     model,
     access,
+    offered,
     editable,
     login,
     owner,

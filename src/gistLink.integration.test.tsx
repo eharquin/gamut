@@ -114,7 +114,10 @@ describe('gist projects in the application (#428)', () => {
       .toEqual(['Open Step one from the project', 'Open Step two from the project', 'Open Step three from the project'])
     expect(within(section).getByText('Chapter 2')).toBeInTheDocument()
     expect(within(section).getByRole('button', { name: 'Open Step one from the project' })).toHaveAttribute('aria-current', 'true')
-    expect(within(section).getByDisplayValue(`http://localhost:3000/#gist=${ID}.${REVISION}`)).toBeInTheDocument()
+    // The section is not filtered by algebra and gives no links to copy.
+    expect(within(libraryPanel()).queryByRole('group', { name: 'Filter by algebra' })).toBeNull()
+    expect(within(section).queryByText('Links to this project')).toBeNull()
+    expect(section).toHaveTextContent('You are in read-only mode for this project.')
   })
 
   it('moves between the graphs of the project without writing storage, and names the open one in the address', async () => {
@@ -280,9 +283,13 @@ describe('editing a gist project as its owner (#460)', () => {
 
   afterEach(() => window.sessionStorage.clear())
 
-  it('stays read-only without a token, and asks for one', async () => {
+  it('stays read-only without a token, and offers editing only on a link with edit=1', async () => {
     const { writes } = editableProject()
     await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    expect(within(projectSection()).queryByRole('button', { name: 'Edit this project…' })).toBeNull()
+    cleanup()
+    await open(`#gist=${ID}&edit=1`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     expect(within(projectSection()).getByRole('button', { name: 'Edit this project…' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step one (temporary)')
@@ -291,7 +298,7 @@ describe('editing a gist project as its owner (#460)', () => {
 
   it('lets the owner save the open graph to the gist, and nothing else is stored', async () => {
     const { state, writes } = editableProject()
-    await open(`#gist=${ID}`)
+    await open(`#gist=${ID}&edit=1`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     const localWrites = vi.spyOn(Storage.prototype, 'setItem')
     await giveToken(TOKEN)
@@ -371,7 +378,7 @@ describe('editing a gist project as its owner (#460)', () => {
 
   it('keeps the project read-only for another account, and for a pinned link', async () => {
     const { fetch } = editableProject()
-    await open(`#gist=${ID}`)
+    await open(`#gist=${ID}&edit=1`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     await giveToken(OTHER)
     await waitFor(() => expect(projectSection()).toHaveTextContent(/GIST_NOT_OWNER/))
