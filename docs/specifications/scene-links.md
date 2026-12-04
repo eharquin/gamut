@@ -148,7 +148,8 @@ https://eharquin.github.io/gamut/#gist=<id>&file=<name>.gamut.json
 - **File.** `file=<name>`, percent-encoded, names the graph to show. A name that
   is not a file of the gist, or not a graph, fails with its diagnostic.
 - **Creating a gist.** The application has no GitHub sign-in and does not
-  create gists. Export each graph as JSON and add the files to a gist at
+  create gists; its owner can [edit a project](#editing-a-gist-project) once it
+  exists. Export each graph as JSON and add the files to a gist at
   <https://gist.github.com>, or with `gh gist create *.gamut.json`. A public
   or a secret gist works: a secret gist is readable by anyone with its link.
 
@@ -200,7 +201,8 @@ graph is shown, or the one `file` names, and a notice says where the others
 are, followed by the migration notice of that graph when it has one. The header
 names the open graph, followed by “(temporary)”. The library panel opens at
 once, docked beside the graph, on a **Project** section, before **My library**,
-that lists the graphs read-only, like **Examples**. Below 720 px, where the
+that lists the graphs read-only, like **Examples**, unless the project is
+[editable](#editing-a-gist-project). Below 720 px, where the
 panel would cover the graph, it stays closed until **Library** opens it.
 
 In the **Project** section:
@@ -247,6 +249,132 @@ nested at most seven levels deep, and a manifest that is not valid JSON or not
 version 1 are reported in the **Project** section and ignored; none makes a
 graph fail. Gists hold no directories, so folders come from the manifest only.
 Embed mode opens the graph the link names, or the first, without the panel.
+
+## Editing a gist project
+
+The owner of a gist can edit its project from the application (STORE-022,
+STORE-023, SEC-013, [#460](https://github.com/eharquin/gamut/issues/460)).
+GitHub decides who may write: only the owner of a gist can change it. The
+application is served without a server, so it cannot sign in to GitHub
+through OAuth; it writes with a personal access token that the owner gives
+it instead. Everyone else, and the owner without a token, sees the project
+read-only, as [above](#gist-projects).
+
+### Token
+
+**Edit this project…**, in the **Project** section, asks for a token and
+explains how to create one: a
+[fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)
+with the single account permission **Gists: Read and write**, no repository
+access, and an expiration date. A classic token with the `gist` scope is
+accepted too.
+
+- **Format.** A token is 1 to 255 visible ASCII characters with no space;
+  anything else fails with `GIST_TOKEN_FORMAT` before any request.
+- **Keeping it.** The token is kept for the tab only, in session storage under
+  `gamut.github.token.v1`, unless **Remember on this device** is checked, in
+  which case it is kept in local storage under the same key. This is the only
+  storage a gist session writes before an explicit save, and only on this
+  action.
+- **Use.** It is sent only to `https://api.github.com`, as
+  `Authorization: Bearer <token>`, with `credentials: "omit"`,
+  `referrerPolicy: "no-referrer"`, `cache: "no-store"`, and
+  `redirect: "error"`, so that no redirect can carry it elsewhere. Raw reads
+  from `gist.githubusercontent.com` never carry it. Read-only projects are
+  still read without it.
+- **Never shown.** The token never appears in a link, the address, an export,
+  a library archive, a document, a diagnostic, or the console. The field that
+  takes it is a password field with autocomplete off.
+- **Forgetting it.** The **Project** section names the account the token
+  belongs to and offers **Forget token**, which removes it from session and
+  local storage; the project becomes read-only again, keeping the open graph
+  and its changes. A token GitHub refuses (401) is forgotten the same way, with
+  `GIST_TOKEN_INVALID`.
+- **Embed mode** never reads the token and is never editable.
+
+### Ownership
+
+With a token, the application reads `GET /user` once per token and page and
+compares its `login` with the `owner.login` of the gist, ignoring case. The
+project becomes editable when they match and the link is not pinned to a
+revision. Otherwise it stays read-only and the **Project** section says why:
+another account owns the gist (`GIST_NOT_OWNER`, a notice rather than an
+error), or the link is pinned, with a link to the latest revision to edit it.
+
+### Editing
+
+An editable project is not a temporary session. The header names the open
+graph without “(temporary)”, and **Save** shows its dot while the graph has
+unsaved changes. The gist is the storage of the project: its graphs are never
+written to browser storage, and nothing is saved automatically, since every
+write makes a revision of the gist.
+
+- **Save** writes the open graph, as **Export** serializes it, to its file of
+  the gist. It is the only action that writes a graph's content.
+- **Leaving a graph** with unsaved changes for another graph of the project,
+  or for any other graph, asks to discard them, as for a graph of My library.
+  Closing or reloading the page with unsaved changes asks the browser's
+  confirmation.
+- **New graph** adds an empty graph of the current algebra, named as it asks,
+  and opens it.
+- **Copy to project**, on a graph of My library, adds a copy of it to the
+  project, with a new document identity.
+- **Rename** changes the graph's title in its document. The file keeps its
+  name, so that links with `&file=` keep working.
+- **Remove** deletes the graph's file from the gist after a confirmation.
+  Pinned links of earlier revisions still show it.
+- **Move**, **New folder**, renaming and removing a folder, reordering, and
+  renaming the project change only `gamut.project.json`. A removed folder
+  moves its graphs to the folder above it.
+
+Each of these actions writes at once, in one `PATCH /gists/<id>` that makes
+one revision, as the actions of My library write browser storage at once. The
+first action that changes the order, the folders, or the title writes a
+manifest when the gist has none; it then lists every graph in the order shown.
+
+A new graph's file is named from its title: lowercase ASCII letters, digits,
+and single hyphens, at most 64 characters, with `.gamut.json` appended, and
+`-2`, `-3`, … before it when the name is taken, ignoring case. A title that
+gives no character gives `graph.gamut.json`.
+
+Every file written is the canonical serialization of a validated document,
+within the limits of a JSON import: at most 4 MiB per graph and 64 MiB for
+the graphs together (`LIMIT_DOCUMENT_DECODED_SIZE`, `LIMIT_GIST_SIZE`). The
+API lists at most 300 files of a gist, so an action that would make more than
+300 files fails with `LIMIT_GIST_FILES`. A failed write changes nothing.
+
+### Revisions and conflicts
+
+Before each write, the application reads `GET /gists/<id>` with the token and
+compares its latest revision with the revision the project was read at. When
+they differ, the gist changed elsewhere, for instance from another tab or with
+`gh gist edit`: nothing is written and `GIST_CONFLICT` offers **Reload
+project**, which reads the latest revision (asking first when the open graph
+has unsaved changes), and **Overwrite**, which writes the files of this action
+over the latest revision. The gist API offers no conditional write, so a change
+made between that read and the write can still be overwritten; the window is
+the time of one request.
+
+A successful write makes the revision it returns the revision of the project.
+**Links to this project** then gives the pinned link of that revision, and the
+address keeps the link that follows the gist,
+`#gist=<id>&file=<name>`.
+
+### Diagnostics
+
+| Code | Cause |
+|---|---|
+| `GIST_TOKEN_FORMAT` | The token given is empty, too long, or holds a character a token never has. |
+| `GIST_TOKEN_INVALID` | GitHub refuses the token (401): it is wrong, expired, or revoked. It is forgotten. |
+| `GIST_TOKEN_PERMISSION` | GitHub refuses the write (403 or 404) with a valid token: it lacks the **Gists** permission. |
+| `GIST_NOT_OWNER` | Another account owns the gist: the project stays read-only. A notice, not an error. |
+| `GIST_CONFLICT` | The gist has a newer revision than the one the project was read at. |
+| `GIST_WRITE_FAILED` | GitHub cannot be reached, or refuses the write for another reason (422, 5xx). |
+| `LIMIT_GIST_FILES` | The action would leave the gist with more than 300 files. |
+
+Network failures, rate limits, and hosts other than GitHub give the
+diagnostics of [retrieval](#retrieval-and-validation). No diagnostic contains
+the token or the response body of GitHub.
 
 ## Embedding and scope
 

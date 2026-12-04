@@ -663,6 +663,26 @@ that explicitly include gist links ([#422](https://github.com/eharquin/gamut/iss
   every graph into a new folder of My library without overwriting anything;
   without it, browser storage is never written.
 
+STORE-022 and STORE-023 have **Milestone** commitment and apply to milestones
+that explicitly include gist project editing
+([#460](https://github.com/eharquin/gamut/issues/460)).
+
+- **STORE-022:** A gist project opened from a link that is not pinned to a
+  revision shall become editable when the user has given a GitHub personal
+  access token whose account owns the gist; any other project, and any pinned
+  link, stays read-only as STORE-021 describes. In an editable project,
+  **Save** writes the open graph to its gist file, and the project actions
+  (new graph, copy from My library, rename, remove, move, folders, title)
+  write the gist at once, each in one request that makes one revision. The
+  application never writes the gist without an explicit action and never
+  saves automatically. The token, editing, and writes are specified in
+  [scene links](specifications/scene-links.md#editing-a-gist-project).
+- **STORE-023:** Before each write, the application shall read the latest
+  revision of the gist; when it differs from the revision the project was
+  read at, nothing is written and the user is told, and only an explicit
+  **Overwrite** writes anyway. A write that fails leaves the open graph, its
+  changes, and the project as they were, with a diagnostic.
+
 ## 12. Diagnostics, limits, and security
 
 Diagnostics shall contain a stable code, severity, affected item or property,
@@ -757,6 +777,18 @@ that explicitly include library archives or comment rows, starting with
   relative URLs, is shown as plain text. Active links open in a new browsing
   context with `rel="noopener noreferrer"`, and their destination is exposed
   in a tooltip and the accessible description.
+
+SEC-013 has **Milestone** commitment and applies to milestones that include
+gist project editing ([#460](https://github.com/eharquin/gamut/issues/460)).
+
+- **SEC-013:** A GitHub token given for gist editing (STORE-022) shall be kept
+  for the tab only, in session storage, unless the user asks to remember it on
+  the device. It shall be sent only to `https://api.github.com`, in the
+  `Authorization` header of requests that do not follow redirects, and never
+  appear in a link, an address, an export, an archive, a document, a
+  diagnostic, or the console. **Forget token** removes it from every storage.
+  Embed mode never reads it. The application asks for a fine-grained token
+  limited to the **Gists** account permission and never requests any other.
 
 ## 13. Accessibility
 
