@@ -563,7 +563,10 @@ unchanged.
   inside the panel. Graphs and examples are cards in a gallery whose number
   of columns follows the panel's width, which the user widens to the left
   from the panel's edge; a search narrows both sections by name, and by
-  description for examples. Opening the panel reads storage and writes nothing. The
+  description for examples. Opening the panel reads storage and writes nothing.
+  Opening a graph or an example from the docked panel leaves the panel open,
+  showing which graph is open, so that the next one is one click away; the
+  overlay closes, since it covers the graph. The
   temporary-session behavior of the panel is specified in
   [scene links](specifications/scene-links.md#temporary-sessions-and-storage).
 - **STORE-015:** Examples shall be canonical documents shipped in the source

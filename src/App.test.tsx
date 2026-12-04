@@ -4737,8 +4737,9 @@ describe('local library of named graphs (#212)', () => {
     window.localStorage.clear()
   })
   const libraryMenu = () => screen.getByRole('region', { name: 'Library' })
+  // The docked panel stays open after a graph is opened from it.
   const openLibrary = () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+    if (!screen.queryByRole('region', { name: 'Library' })) fireEvent.click(screen.getByRole('button', { name: 'Library' }))
     return libraryMenu()
   }
   const saveButton = () => screen.getByRole('button', { name: /^Save( \(unsaved changes\))?$/ })
@@ -4968,6 +4969,8 @@ describe('local library of named graphs (#212)', () => {
     let menu = openLibrary()
     fireEvent.click(within(menu).getByRole('button', { name: 'Open First' }))
     expect(source()).toHaveValue('A = vector(1, 0)')
+    // The docked panel stays open, so that the next graph is one click away.
+    expect(within(libraryMenu()).getByRole('button', { name: 'Open First' })).toHaveAttribute('aria-current', 'true')
     expect(nameField()).toHaveValue('First')
     expect(saveButton()).toHaveAccessibleName('Save')
 
@@ -5178,6 +5181,19 @@ describe('local library of named graphs (#212)', () => {
       expect(libraryButton()).toHaveFocus()
     })
 
+    it('closes the overlay when a graph is opened from it, since it covers the graph', () => {
+      narrowWindow()
+      render(<App />)
+      fireEvent.change(source(), { target: { value: 'A = vector(1, 0)' } })
+      saveAs('First')
+      fireEvent.click(within(openLibrary()).getByRole('button', { name: '+ New graph' }))
+      expect(source()).toHaveValue('')
+      expect(screen.queryByRole('region', { name: 'Library' })).not.toBeInTheDocument()
+      fireEvent.click(within(openLibrary()).getByRole('button', { name: 'Open First' }))
+      expect(source()).toHaveValue('A = vector(1, 0)')
+      expect(screen.queryByRole('region', { name: 'Library' })).not.toBeInTheDocument()
+    })
+
     it('dismisses a confirmation with Escape before the overlay', () => {
       narrowWindow()
       render(<App />)
@@ -5237,13 +5253,16 @@ describe('local library of named graphs (#212)', () => {
 
       // The open graph is saved, so the example opens at once, unbound.
       fireEvent.click(within(panel).getByRole('button', { name: 'Open example PGA 2D Triangle Example' }))
-      expect(screen.queryByRole('region', { name: 'Library' })).not.toBeInTheDocument()
+      // The docked panel stays open, on the section the example was opened from.
+      expect(within(libraryMenu()).getByRole('tab', { name: 'Examples' })).toHaveAttribute('aria-selected', 'true')
       expect(source()).toHaveValue('A = point(-2, 1)')
       expect(nameField()).toHaveValue('')
       expect(saveButton()).toHaveAccessibleName('Save (unsaved changes)')
       expect(index()).toHaveLength(2)
 
       // An example opened unchanged is left without confirmation (#266).
+      // Opened again, the panel shows My library.
+      fireEvent.click(libraryButton())
       panel = openLibrary()
       expect(within(panel).getByRole('tab', { name: 'My library' })).toHaveAttribute('aria-selected', 'true')
       expect(within(panel).getByRole('button', { name: 'Open VGA 2D Rotation Example' })).not.toHaveAttribute('aria-current')
