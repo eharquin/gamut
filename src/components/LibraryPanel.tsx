@@ -778,7 +778,13 @@ export function LibraryPanel({
           <div className="library-section" id="library-section-project" role="tabpanel" aria-labelledby="library-tab-project"
             hidden={section !== 'project'}>
             <div className="library-temporary library-project">
-              <h3 className="library-project-title">{project.title}</h3>
+              <div className="library-project-head">
+                <h3 className="library-project-title">{project.title}</h3>
+                <ActionsDisclosure label="Project actions">
+                  <button type="button" className="library-save-project"
+                    onClick={() => { if (project.onSave()) setSection('mine') }}>Save project to my library</button>
+                </ActionsDisclosure>
+              </div>
               {projectEditable ? (
                 <p>You own this gist and edit it as {editing.login}. Save writes the open graph to the gist; the actions
                   below write it at once, each as a new revision. Nothing is stored in this browser.</p>
@@ -794,15 +800,7 @@ export function LibraryPanel({
                 <p className="library-note" role="status">GIST_NOT_OWNER: This gist belongs to {editing.owner ?? 'another account'}, and
                   the token given is {editing.login}'s, so the project stays read-only.</p>
               )}
-              <div className="library-project-actions">
-                <button type="button" className="library-add-scene"
-                  onClick={() => { if (project.onSave()) setSection('mine') }}>
-                  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M8 2.5v7M5 6.75 8 9.75l3-3M2.75 10.5v1.75c0 .55.45 1 1 1h8.5c.55 0 1-.45 1-1V10.5" fill="none"
-                      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  Save project to my library
-                </button>
+              {(projectEditable || (editing && editing.login !== null)) && <div className="library-project-actions">
                 {projectEditable && <>
                   <button type="button" className="library-new" disabled={editing.busy}
                     onClick={() => setPending({ kind: 'project-new', draft: 'Untitled graph' })}>+ New graph</button>
@@ -815,7 +813,7 @@ export function LibraryPanel({
                 {editing && editing.login !== null && (
                   <button type="button" onClick={editing.onForget}>Forget token</button>
                 )}
-              </div>
+              </div>}
               {editing?.access === 'read-only' && editing.login === null && editing.offered && <TokenForm editing={editing} />}
               {editing?.busy && <p className="library-note" role="status">Writing to GitHub…</p>}
             </div>

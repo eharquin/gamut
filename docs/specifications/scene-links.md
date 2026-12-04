@@ -221,7 +221,8 @@ In the **Project** section:
   still asks.
 - **Add to my library** on a graph copies it into a folder named after the
   project.
-- **Save project to my library** copies every graph into a new top-level
+- **Save project to my library**, in the **Project actions** menu (⋯) at
+  the right of the project's title, copies every graph into a new top-level
   folder named after the project, or a free variant of it, with the folders of
   the project, in one write that overwrites nothing (as `Imported` folders do,
   STORE-018). The open graph is copied with its changes, and the reader goes
