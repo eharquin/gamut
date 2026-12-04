@@ -4777,7 +4777,9 @@ describe('local library of named graphs (#212)', () => {
     expect(stored(original.id).items[0].source).toBe(originalSource)
     expect(stored(variant.id).items[0].source).toBe('V1 = vector(9, 9)')
     expect(nameField()).toHaveValue('Rotation variant')
-    expect(saveButton()).toHaveAccessibleName('Save')
+    // The panel stays open, as the user opened it.
+    expect(libraryMenu()).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Graph' })).getByRole('button', { name: /^Save/ })).toHaveAccessibleName('Save')
   })
 
   describe('saving while sliders play (#265)', () => {
@@ -4920,6 +4922,23 @@ describe('local library of named graphs (#212)', () => {
     fireEvent.blur(nameField())
     expect(index()).toMatchObject([{ name: 'Named here' }])
     expect(saveButton()).toHaveAccessibleName('Save')
+  })
+
+  it('keeps the library panel open after a save when the user had opened it', () => {
+    render(<App />)
+    openLibrary()
+    fireEvent.click(saveButton())
+    const name = within(libraryMenu()).getByRole('textbox', { name: 'Graph name' })
+    fireEvent.change(name, { target: { value: 'Open panel' } })
+    fireEvent.click(within(libraryMenu()).getByRole('button', { name: 'Save' }))
+    expect(screen.getByText('Saved “Open panel” to the library.')).toBeInTheDocument()
+    expect(within(libraryMenu()).getByRole('button', { name: 'Open Open panel' })).toHaveAttribute('aria-current', 'true')
+
+    // A later save of the saved graph leaves the panel open too.
+    fireEvent.change(source(), { target: { value: 'vector(5, 6)' } })
+    fireEvent.click(saveButton())
+    expect(libraryMenu()).toBeInTheDocument()
+    expect(stored('local-document').items[0].source).toBe('vector(5, 6)')
   })
 
   it('asks for a name in the library panel the first time, then saves under the title', () => {

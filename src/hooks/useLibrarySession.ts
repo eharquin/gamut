@@ -243,6 +243,8 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   const saveButtonRef = useRef<HTMLButtonElement | null>(null)
   const libraryButtonRef = useRef<HTMLButtonElement | null>(null)
   const libraryReturnFocusRef = useRef<HTMLButtonElement | null>(null)
+  /** Set when Save opened the panel only to ask for a name: the save closes it again. */
+  const closeLibraryAfterSave = useRef(false)
   const currentCanonical = useMemo(
     () => toCanonicalDocument(expressionDoc, theme, resolvedStyles, resolvedOrientation),
     [expressionDoc, theme, resolvedStyles, resolvedOrientation],
@@ -443,6 +445,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     return document
   }
   const closeLibrary = useCallback(() => {
+    closeLibraryAfterSave.current = false
     setLibraryOpen(false)
     setLibraryNaming(null)
   }, [])
@@ -518,7 +521,10 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       setDocumentDiagnostic(null)
     }
     setLibraryNaming(null)
-    setLibraryOpen(false)
+    // A panel the user opened stays open; one Save opened to ask for a name closes.
+    if (closeLibraryAfterSave.current) setLibraryOpen(false)
+    else if (libraryOpen) saveButtonRef.current?.focus()
+    closeLibraryAfterSave.current = false
     setCopyNotice({ message: `Saved “${name}” to the library.`, durationMs: 2500 })
     return true
   }
@@ -534,6 +540,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     // The first save asks for a name in the library panel.
     currentLibrary()
     libraryReturnFocusRef.current = saveButtonRef.current
+    closeLibraryAfterSave.current = !libraryOpen
     setLibraryNaming({ initialName: expressionDoc.title.trim() || 'Untitled graph' })
     setLibraryOpen(true)
   }
