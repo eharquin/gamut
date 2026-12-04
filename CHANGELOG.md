@@ -35,6 +35,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Save project to my library** keeps the changes made to the open graph,
+  and the reader goes on with its copy in My library, instead of a temporary
+  graph whose changes were lost, with a note about Import library that did
+  not apply.
+
 - Saving a graph to the library no longer closes a library panel the user
   had opened; the panel closes only when Save opened it to ask for a name.
 

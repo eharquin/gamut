@@ -53,7 +53,8 @@ export type SharedProject = Readonly<{
   onOpen(graph: LibraryExample): void
   onAdd(graph: LibraryExample): void
   /** Copies every graph of the project into a new folder of My library. */
-  onSave(): void
+  /** Returns whether the project was saved. */
+  onSave(): boolean
   /** Editing the project as its owner (#460); absent where it cannot be edited at all. */
   editing?: ProjectEditing | null
 }>
@@ -794,7 +795,14 @@ export function LibraryPanel({
                   the token given is {editing.login}'s, so the project stays read-only.</p>
               )}
               <div className="library-project-actions">
-                <button type="button" className="library-add-scene" onClick={project.onSave}>Save project to my library</button>
+                <button type="button" className="library-add-scene"
+                  onClick={() => { if (project.onSave()) setSection('mine') }}>
+                  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 2.5v7M5 6.75 8 9.75l3-3M2.75 10.5v1.75c0 .55.45 1 1 1h8.5c.55 0 1-.45 1-1V10.5" fill="none"
+                      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  Save project to my library
+                </button>
                 {projectEditable && <>
                   <button type="button" className="library-new" disabled={editing.busy}
                     onClick={() => setPending({ kind: 'project-new', draft: 'Untitled graph' })}>+ New graph</button>

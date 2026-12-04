@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { webcrypto } from 'node:crypto'
 import App from './App'
 import { LIBRARY_OVERLAY_QUERY } from './components/LibraryPanel'
+import { LIBRARY_INDEX_KEY, libraryDocumentKey } from './document/documentLibrary'
 import { serializeCanonicalDocument, toCanonicalDocument, type CanonicalDocument } from './document/canonicalDocument'
 import { ACTIVE_DOCUMENT_KEY } from './document/documentStorage'
 import { expressionDocument } from './document/expressionDocument'
@@ -227,9 +228,11 @@ describe('gist projects in the application (#428)', () => {
     project()
     await open(`#gist=${ID}`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
-    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save project to my library' }))
-    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save project to my library' }))
-    const index = JSON.parse(window.localStorage.getItem('gamut.library.v1')!) as { entries: { id: string; name: string; folder: string[] }[] }
+    const save = () => fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save project to my library' }))
+    save()
+    fireEvent.click(within(libraryPanel()).getByRole('tab', { name: 'Project' }))
+    save()
+    const index = JSON.parse(window.localStorage.getItem(LIBRARY_INDEX_KEY)!) as { entries: { id: string; name: string; folder: string[] }[] }
     expect(index.entries.map((entry) => [entry.name, entry.folder ?? []])).toEqual([
       ['Saved', []],
       ['Step one', ['Thesis figures']],
@@ -240,9 +243,24 @@ describe('gist projects in the application (#428)', () => {
       ['Step three', ['Thesis figures 2', 'Chapter 2']],
     ])
     expect(new Set(index.entries.map((entry) => entry.id)).size).toBe(7)
-    // The open graph stays temporary, and the active document is untouched.
-    expect(window.localStorage.getItem(ACTIVE_DOCUMENT_KEY)).toBe(source)
-    expect(window.location.hash).toBe(`#gist=${ID}`)
+  })
+
+  it('keeps the changes of the open graph when the project is saved, and goes on from My library', async () => {
+    project()
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    fireEvent.change(expression(), { target: { value: 'A = vector(5, 0)' } })
+    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save project to my library' }))
+    const index = JSON.parse(window.localStorage.getItem(LIBRARY_INDEX_KEY)!) as { entries: { id: string; name: string }[] }
+    const first = index.entries.find((entry) => entry.name === 'Step one')!
+    expect(window.localStorage.getItem(libraryDocumentKey(first.id))).toContain('A = vector(5, 0)')
+    // The open graph is the library copy now: no longer temporary, nor of the project.
+    expect(window.location.hash).toBe('')
+    expect(within(libraryPanel()).getByRole('tab', { name: 'My library' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(libraryPanel()).queryByText(/Import library is unavailable/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Project / })).toBeNull()
+    expect(document.querySelector('.canvas-read-only')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step one')
   })
 
   it('lists a graph that cannot be opened, and opens the others', async () => {
