@@ -149,9 +149,9 @@ export function AddMenu({ addButtonRef, full, onAddExpression, onAddComment, onA
             <kbd aria-hidden="true">/</kbd>
           </button>
           {onPasteFolder && (
-            <button type="button" role="menuitem" aria-label="Paste folder" disabled={full} onClick={() => choose(onPasteFolder)}>
+            <button type="button" role="menuitem" aria-label="Paste" disabled={full} onClick={() => choose(onPasteFolder)}>
               <PasteIcon size={15} />
-              <span className="add-menu-label">Paste folder</span>
+              <span className="add-menu-label">Paste</span>
             </button>
           )}
         </div>

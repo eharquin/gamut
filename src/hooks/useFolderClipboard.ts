@@ -10,9 +10,12 @@ import {
   folderFragmentDocument,
   fragmentFromHtml,
   fragmentSources,
-  parseFolderFragment,
+  parseFragment,
   pasteFolderFragment,
+  pasteRowFragment,
+  rowFragmentDocument,
   serializeFolderFragment,
+  serializeRowFragment,
 } from '../document/folderFragment'
 import { folderKey, folderName, type FolderPath } from '../document/folderModel'
 import { folderPlainName } from '../presentation/annotationText'
@@ -38,6 +41,8 @@ type Options = Readonly<{
 
 export type FolderClipboard = Readonly<{
   copyFolder(path: FolderPath): void
+  /** Copies one row with its appearance (#465). */
+  copyRow(itemId: string): void
   /** Pastes a copied folder from a paste event in the panel, outside the source editors. */
   onPanelPaste(event: ClipboardEvent<HTMLElement>): void
   /** Reads the clipboard and pastes the folder it holds at the end of the graph. */
@@ -102,13 +107,48 @@ export function useFolderClipboard({
       : `Folder ${name} was not copied: the browser refused access to the clipboard.`, NOTICE_MS))
   }, [document, toCanonical, notify])
 
+  const copyRow = useCallback((itemId: string) => {
+    const fragment = rowFragmentDocument(document, itemId)
+    if (!fragment) return
+    let data
+    try {
+      data = folderClipboardData(serializeRowFragment(toCanonical(fragment)), fragmentSources(fragment))
+    } catch (error) {
+      notify(`The expression was not copied: ${error instanceof Error ? error.message : String(error)}`, NOTICE_MS)
+      return
+    }
+    void writeClipboard(data).then((written) => notify(written
+      ? 'Expression copied with its appearance. Paste it into any graph with Ctrl+V or ⌘V in the expression panel.'
+      : 'The expression was not copied: the browser refused access to the clipboard.', NOTICE_MS))
+  }, [document, toCanonical, notify])
+
   const pasteFolder = useCallback((text: string, placement: ItemPlacement | null) => {
     let parsed
     try {
-      parsed = parseFolderFragment(text)
+      parsed = parseFragment(text)
     } catch (error) {
       const reason = error instanceof DocumentFormatError ? `${error.code}: ${error.message}` : String(error)
-      notify(`The copied folder cannot be pasted. ${reason}`, NOTICE_MS)
+      notify(`The copied rows cannot be pasted. ${reason}`, NOTICE_MS)
+      return
+    }
+    if (parsed.kind === 'row') {
+      const [itemId] = newItemIds(1)
+      const result = pasteRowFragment(document, parsed.document, placement, itemId)
+      if (result.status !== 'applied') {
+        notify(result.reason, NOTICE_MS)
+        return
+      }
+      beforeEdit()
+      executeCommand({ kind: 'paste-row', fragment: parsed.document, placement, itemId })
+      const other = parsed.document.algebra.algebraId !== document.algebra.algebraId
+        ? algebraLabel(parsed.document.algebra.algebraId)
+        : null
+      pending.current = {
+        itemIds: [itemId],
+        head: 'Expression pasted',
+        tail: other === null ? '' : ` Copied from ${other}; it may not evaluate in ${algebraLabel(document.algebra.algebraId)}.`,
+      }
+      requestAnimationFrame(() => rowElements.current.get(itemId)?.querySelector<HTMLElement>('[role="textbox"], textarea, input')?.focus())
       return
     }
     const { document: fragment } = parsed
@@ -138,7 +178,7 @@ export function useFolderClipboard({
     }
     const key = folderKey(result.path)
     requestAnimationFrame(() => folderRowElements.current.get(key)?.querySelector<HTMLElement>('.folder-toggle')?.focus())
-  }, [document, newItemIds, beforeEdit, executeCommand, notify, algebraLabel, folderRowElements])
+  }, [document, newItemIds, beforeEdit, executeCommand, notify, algebraLabel, folderRowElements, rowElements])
 
   /**
    * After the row or the folder that holds the focus, or at the end. The
@@ -165,7 +205,7 @@ export function useFolderClipboard({
       text = fragmentFromHtml(event.clipboardData.getData('text/html'))
     } catch (error) {
       event.preventDefault()
-      notify(`The copied folder cannot be pasted. ${error instanceof Error ? error.message : String(error)}`, NOTICE_MS)
+      notify(`The copied rows cannot be pasted. ${error instanceof Error ? error.message : String(error)}`, NOTICE_MS)
       return
     }
     if (text === null) return
@@ -176,20 +216,20 @@ export function useFolderClipboard({
   const pasteFromClipboard = useCallback(() => {
     void readClipboardHtml().then((html) => {
       if (html === 'unavailable') {
-        notify('This browser does not let GAMUT read the clipboard. Press Ctrl+V or ⌘V in the expression panel to paste a folder.', NOTICE_MS)
+        notify('This browser does not let GAMUT read the clipboard. Press Ctrl+V or ⌘V in the expression panel to paste a folder or an expression.', NOTICE_MS)
         return
       }
       let text
       try {
         text = html === null ? null : fragmentFromHtml(html)
       } catch (error) {
-        notify(`The copied folder cannot be pasted. ${error instanceof Error ? error.message : String(error)}`, NOTICE_MS)
+        notify(`The copied rows cannot be pasted. ${error instanceof Error ? error.message : String(error)}`, NOTICE_MS)
         return
       }
-      if (text === null) notify('The clipboard holds no copied folder. Copy one with Copy folder, in the appearance menu of a folder.', NOTICE_MS)
+      if (text === null) notify('The clipboard holds no copied folder or expression. Copy one with Copy folder or Copy expression, in its appearance menu.', NOTICE_MS)
       else pasteFolder(text, null)
     })
   }, [notify, pasteFolder])
 
-  return { copyFolder, onPanelPaste, pasteFromClipboard }
+  return { copyFolder, copyRow, onPanelPaste, pasteFromClipboard }
 }

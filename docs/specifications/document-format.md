@@ -779,11 +779,13 @@ source: without one it renders at the origin and inherits nothing, while a
 plain reference or an index keeps the selected identity and its position.
 These rules do not alter algebra-engine operations.
 
-## 6. Folder fragments
+## 6. Folder and row fragments
 
 A folder copied from one graph and pasted into another
 ([#366](https://github.com/eharquin/gamut/issues/366)) travels through the
-clipboard as a *folder fragment*. A fragment is untrusted input, read like an
+clipboard as a *folder fragment*, and a single row
+([#465](https://github.com/eharquin/gamut/issues/465)) as a
+[*row fragment*](#row-fragments). A fragment is untrusted input, read like an
 imported document.
 
 ```json
@@ -796,7 +798,7 @@ imported document.
 ```
 
 The envelope is closed: it has exactly the members `gamutFragment`, the
-fragment version, currently `1`; `kind`, currently only `"folder"`; `root`,
+fragment version, currently `1`; `kind`, `"folder"` here; `root`,
 the path of the copied folder, a single folder name; and `document`. The
 document is a canonical document of this format (§2), validated and migrated
 by the rules of §4 as an imported document is. It holds the copied folder at
@@ -829,7 +831,7 @@ between browsers; a custom clipboard format would be read only by the
 browser that wrote it.
 
 **Pasting.** A paste in the expression panel outside a source editor or a
-name field, or **Paste folder** in the add menu, grafts the folder after the
+name field, or **Paste** in the add menu, grafts the folder after the
 row or folder that holds the focus, or at the end of the top level. Since the
 interface keeps every folder at the top level, a paste from inside a folder
 goes after that top-level folder. The folder takes the first of `Name`,
@@ -840,3 +842,32 @@ to names the graph does not define get their ordinary diagnostics, and the
 status message counts them; a fragment of another algebra or interpretation
 is pasted with a warning. A paste that would exceed the item, folder, or
 depth limits is refused without change. The paste is one history step.
+
+### Row fragments
+
+**Copy expression**, in the appearance menu of a row, copies that row alone
+with its appearance ([#465](https://github.com/eharquin/gamut/issues/465)):
+
+```json
+{
+  "gamutFragment": 1,
+  "kind": "row",
+  "document": { "formatVersion": 15, "languageVersion": 3, "...": "..." }
+}
+```
+
+The envelope has exactly the members `gamutFragment`, `kind`, `"row"`, and
+`document`, without `root`. The document holds exactly one item, at the top
+level, with its source, position, normalization, control, and appearance, and
+no folder; it is read and limited as for a folder fragment, with the same
+diagnostics. A release that knows only folder fragments refuses a row
+fragment with `FRAGMENT_SHAPE`.
+
+Copying writes the row's source as `text/plain`, and the fragment in
+`text/html` as above. Pasting, by the same paths as a folder, adds the row
+after the focused row, in its folder; at the end of a focused folder; or at
+the end of the graph. It takes a fresh identity and keeps its source
+verbatim. Its color row (§2, `colorItemId`) is kept when the row is pasted
+into the graph it was copied from, identified by the document identity, and
+that row still exists; elsewhere the object falls back to its style. Names
+and algebras are reported as for a folder. The paste is one history step.

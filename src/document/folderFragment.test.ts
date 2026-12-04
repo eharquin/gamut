@@ -10,8 +10,12 @@ import {
   fragmentFromHtml,
   fragmentSources,
   parseFolderFragment,
+  parseFragment,
   pasteFolderFragment,
+  pasteRowFragment,
+  rowFragmentDocument,
   serializeFolderFragment,
+  serializeRowFragment,
 } from './folderFragment'
 import { MAX_EXPRESSION_FOLDERS } from './folderModel'
 
@@ -254,5 +258,90 @@ describe('pasting a folder', () => {
     expect(refuse(target(), ['p0', 'p0', 'p2'])).toContain('identities')
     expect(refuse(target(), ['p0', 'p1'])).toContain('identities')
     expect(refuse(target(), undefined, { kind: 'after', itemId: 'missing' })).toContain('does not exist')
+  })
+})
+
+describe('row fragments (#465)', () => {
+  /** A graph with a color row C and a row b, in folder F, colored by C. */
+  const colored = (): ExpressionDocument => ({
+    ...expressionDocument([
+      { id: 'c', source: 'C = rgb(1, 0, 0)' },
+      { id: 'b', source: 'b = 2', folder: ['F'], positionSource: '(1, 2)', normalization: 'euclidean' },
+    ], { b: { style: 'blue-3', label: 'B', colorItemId: 'c' } }, { id: 'graph', title: 'Graph' }),
+    folders: [{ path: ['F'], collapsed: false }],
+  })
+  const copiedRow = (document: ExpressionDocument, itemId: string) =>
+    serializeRowFragment(toCanonicalDocument(rowFragmentDocument(document, itemId)!, 'system'))
+  const read = (text: string) => {
+    const parsed = parseFragment(text)
+    if (parsed.kind !== 'row') throw new Error('not a row')
+    return parsed.document
+  }
+
+  it('copies one row with everything but its folder', () => {
+    const text = copiedRow(colored(), 'b')
+    expect(JSON.parse(text)).toMatchObject({ gamutFragment: 1, kind: 'row' })
+    expect(Object.keys(JSON.parse(text))).toEqual(['gamutFragment', 'kind', 'document'])
+    const row = read(text)
+    expect(row.items).toEqual([{ id: 'b', source: 'b = 2', positionSource: '(1, 2)', normalization: 'euclidean' }])
+    expect(row.appearance.b).toMatchObject({ style: 'blue-3', label: 'B', colorItemId: 'c' })
+    expect(row.folders ?? []).toEqual([])
+    expect(rowFragmentDocument(colored(), 'missing')).toBeNull()
+    // A folder fragment still reads as one.
+    expect(parseFragment(copied(source(), ['F'])).kind).toBe('folder')
+  })
+
+  it('refuses a row fragment that is not one row at the top level', () => {
+    const valid = JSON.parse(copiedRow(colored(), 'b')) as Record<string, unknown>
+    const document = valid.document as Record<string, unknown>
+    const items = document.items as Record<string, unknown>[]
+    expect(code(() => parseFragment(JSON.stringify({ ...valid, root: ['F'] })))).toBe('FRAGMENT_SHAPE')
+    expect(code(() => parseFragment(JSON.stringify({ ...valid, gamutFragment: 2 })))).toBe('FRAGMENT_VERSION')
+    const appearance = document.appearance as Record<string, unknown>
+    expect(code(() => parseFragment(JSON.stringify({ ...valid, document: {
+      ...document, items: [...items, { ...items[0], id: 'other' }], appearance: { ...appearance, other: appearance.b },
+    } })))).toBe('FRAGMENT_SHAPE')
+    expect(code(() => parseFolderFragment(JSON.stringify(valid)))).toBe('FRAGMENT_SHAPE')
+  })
+
+  it('pastes after a row, in its folder, at the end of a folder, or at the end of the graph', () => {
+    const fragment = read(copiedRow(colored(), 'b'))
+    const after = pasteRowFragment(target(), fragment, { kind: 'after', itemId: 'y' }, 'new')
+    expect(after.status).toBe('applied')
+    if (after.status !== 'applied') return
+    expect(layout(after.document)).toEqual(['x', '[H]', '  y', '  new', 'z'])
+    const end = pasteRowFragment(target(), fragment, null, 'new')
+    if (end.status !== 'applied') throw new Error(end.reason)
+    expect(layout(end.document)).toEqual(['x', '[H]', '  y', 'z', 'new'])
+    const inFolder = pasteRowFragment(target(), fragment, { kind: 'after-folder', path: ['H'] }, 'new')
+    if (inFolder.status !== 'applied') throw new Error(inFolder.reason)
+    expect(layout(inFolder.document)).toEqual(['x', '[H]', '  y', '  new', 'z'])
+    expect(after.document.items.find(({ id }) => id === 'new')?.source).toBe('b = 2')
+    expect(after.document.appearance.new).toMatchObject({ style: 'blue-3', label: 'B' })
+  })
+
+  it('keeps the color row in the graph it was copied from, and drops it elsewhere', () => {
+    const fragment = read(copiedRow(colored(), 'b'))
+    const same = pasteRowFragment(colored(), fragment, { kind: 'after', itemId: 'b' }, 'new')
+    if (same.status !== 'applied') throw new Error(same.reason)
+    expect(same.document.appearance.new.colorItemId).toBe('c')
+    const other = pasteRowFragment({ ...target(), id: 'other-graph' }, fragment, null, 'new')
+    if (other.status !== 'applied') throw new Error(other.reason)
+    expect(other.document.appearance.new.colorItemId).toBeNull()
+    expect(other.document.appearance.new.style).toBe('blue-3')
+  })
+
+  it('refuses a taken identity, a missing anchor, and the item limit, and is one undo step', () => {
+    const fragment = read(copiedRow(colored(), 'b'))
+    expect(pasteRowFragment(target(), fragment, null, 'x').status).toBe('invalid')
+    expect(pasteRowFragment(target(), fragment, { kind: 'after', itemId: 'gone' }, 'new').status).toBe('invalid')
+    const full = expressionDocument(Array.from({ length: MAX_EXPRESSION_ITEMS }, (_, index) => ({ id: `i${index}`, source: '' })))
+    expect(pasteRowFragment(full, fragment, null, 'new').status).toBe('invalid')
+    const pasted = executeDocumentCommand(target(), { kind: 'paste-row', fragment, placement: null, itemId: 'new' })
+    expect(pasted.status).toBe('applied')
+    let history = createDocumentHistory(target())
+    history = documentHistoryReducer(history, { type: 'execute', command: { kind: 'paste-row', fragment, placement: null, itemId: 'new' } })
+    history = documentHistoryReducer(history, { type: 'undo' })
+    expect(history.present.items.map(({ id }) => id)).toEqual(['x', 'y', 'z'])
   })
 })

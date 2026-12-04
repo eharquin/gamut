@@ -82,6 +82,8 @@ export type ExpressionRowActions = Readonly<{
   toggleNormalizationChoice(itemId: string): void
   closeNormalizationChoice(): void
   toggleListExpanded(itemId: string): void
+  /** Copies the row with its appearance to the clipboard (#465). */
+  copyRow(itemId: string): void
 }>
 
 const COMPONENT_NAMES: Readonly<Record<ColorFunctionName, readonly [string, string, string]>> = {
@@ -230,6 +232,7 @@ export function ExpressionRow({
     toggleNormalizationChoice,
     closeNormalizationChoice,
     toggleListExpanded,
+    copyRow,
   },
 }: ExpressionRowProps) {
   const annotation = item.kind === 'annotation'
@@ -936,6 +939,7 @@ export function ExpressionRow({
             evaluation.primitive?.kind === 'oriented-area' &&
             evaluation.primitive.shape.kind === 'parallelogram'}
           colorOnly={!drawable}
+          onCopy={() => copyRow(item.id)}
           control={scalarControlAvailable ? effectiveControl : undefined}
           locked={appearanceLocks}
           reducedMotion={reducedMotion}

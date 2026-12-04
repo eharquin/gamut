@@ -408,11 +408,11 @@ describe('interface scenarios', () => {
     // Each item that a row can do too shows the key that does it there; a copied folder is pasted (#366).
     fireEvent.click(toggle)
     const menu = screen.getByRole('menu', { name: 'Add' })
-    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['ExpressionEnter', 'Comment"', 'Folder/', 'Paste folder'])
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['ExpressionEnter', 'Comment"', 'Folder/', 'Paste'])
     // The first item takes focus; the arrows move through the items, Escape closes and returns to the arrow.
     expect(within(menu).getByRole('menuitem', { name: 'Add expression' })).toHaveFocus()
     key(menu, 'ArrowUp')
-    expect(within(menu).getByRole('menuitem', { name: 'Paste folder' })).toHaveFocus()
+    expect(within(menu).getByRole('menuitem', { name: 'Paste' })).toHaveFocus()
     key(menu, 'ArrowUp')
     expect(within(menu).getByRole('menuitem', { name: 'New folder' })).toHaveFocus()
     key(menu, 'Escape')

@@ -159,7 +159,7 @@ describe('copying a folder into another graph (#366)', () => {
 
     const before = sources()
     paste(handleFor('B = 5'), { 'text/html': '<pre data-gamut-fragment="e30=">{}</pre>' })
-    expect(notice()).toBe('The copied folder cannot be pasted. FRAGMENT_SHAPE: The fragment version is missing or unknown.')
+    expect(notice()).toBe('The copied rows cannot be pasted. FRAGMENT_SHAPE: The fragment version is missing or unknown.')
     expect(sources()).toEqual(before)
     // Clipboard HTML without a fragment is not a folder paste.
     paste(handleFor('B = 5'), { 'text/html': '<p>Hello</p>', 'text/plain': 'Hello' })
@@ -182,7 +182,7 @@ describe('copying a folder into another graph (#366)', () => {
     })])
     open(target())
     fireEvent.click(screen.getByRole('button', { name: 'More to add' }))
-    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Paste folder' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' })) })
     await waitFor(() => expect(folderButton('Sums')).toBeInTheDocument())
     expect(sources()).toEqual(['B = 5', 'C = B + 1', 'S = 2'])
     cleanup()
@@ -190,8 +190,56 @@ describe('copying a folder into another graph (#366)', () => {
     stubClipboard()
     open(target())
     fireEvent.click(screen.getByRole('button', { name: 'More to add' }))
-    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Paste folder' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' })) })
     await waitFor(() => expect(notice()).toBe(
-      'This browser does not let GAMUT read the clipboard. Press Ctrl+V or ⌘V in the expression panel to paste a folder.'))
+      'This browser does not let GAMUT read the clipboard. Press Ctrl+V or ⌘V in the expression panel to paste a folder or an expression.'))
+  })
+})
+
+describe('copying an expression with its appearance (#465)', () => {
+  /** A graph with a color row C and a vector P colored by it, with a style and a label. */
+  const styled = () => expressionDocument(
+    [{ id: 'item-1', source: 'C = rgb(1, 0, 0)' }, { id: 'item-2', source: 'P = vector(1, 2)' }],
+    { 'item-2': { style: 'teal-3', label: 'Pivot', colorItemId: 'item-1' } },
+    { id: 'styled', title: 'Styled' },
+  )
+
+  it('copies an expression from its menu and pastes it, with its appearance, into another graph', async () => {
+    open(styled())
+    fireEvent.click(screen.getByRole('button', { name: 'Open Vector menu for Pivot' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Vector' })).getByRole('button', { name: 'Copy expression' }))
+    await waitFor(() => expect(notice()).toBe(
+      'Expression copied with its appearance. Paste it into any graph with Ctrl+V or ⌘V in the expression panel.'))
+    expect(written?.['text/plain']).toBe('P = vector(1, 2)')
+    const clipboard = { ...written! }
+    cleanup()
+
+    open(target())
+    paste(handleFor('B = 5'), clipboard)
+    expect(sources()).toEqual(['B = 5', 'P = vector(1, 2)', 'C = B + 1'])
+    await waitFor(() => expect(notice()).toBe('Expression pasted.'))
+    await waitFor(() => {
+      const document = stored()
+      const pasted = document.items[1]
+      expect(pasted.id).not.toBe('item-2')
+      expect(document.appearance[pasted.id]).toMatchObject({ style: 'teal-3', label: 'Pivot', colorItemId: null })
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
+    expect(sources()).toEqual(['B = 5', 'C = B + 1'])
+  })
+
+  it('keeps the color row when pasted into the same graph, and reports the duplicate name', async () => {
+    open(styled())
+    fireEvent.click(screen.getByRole('button', { name: 'Open Vector menu for Pivot' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Vector' })).getByRole('button', { name: 'Copy expression' }))
+    await waitFor(() => expect(written).not.toBeNull())
+    fireEvent.keyDown(document, { key: 'Escape' })
+    paste(handleFor('P = vector(1, 2)'), { ...written! })
+    expect(sources()).toEqual(['C = rgb(1, 0, 0)', 'P = vector(1, 2)', 'P = vector(1, 2)'])
+    await waitFor(() => expect(notice()).toBe('Expression pasted; 1 row declares a name already declared in this graph.'))
+    await waitFor(() => {
+      const document = stored()
+      expect(document.appearance[document.items[2].id].colorItemId).toBe('item-1')
+    })
   })
 })
