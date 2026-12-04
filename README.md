@@ -7,7 +7,7 @@ environment for writing multivector expressions and turning them into
 interactive geometric constructions. It is developed as part of PhD research
 and is intended for geometric-algebra research, exploration, and learning.
 
-> **Project status:** Release `0.6.2` shares graphs and whole projects
+> **Project status:** Release `0.6.3` shares graphs and whole projects
 > through GitHub Gists, with short `#gist=` links. It builds on `0.6.0`,
 > which re-evaluates only what a change reaches and adds colors to the
 > language, and on the expression language, library, folders and VGA(2) and
@@ -93,6 +93,11 @@ published stable release deploys the public site automatically; a maintainer
 may also deploy a chosen ref by hand, for browser testing before a release.
 
 ## Release status
+
+Release `0.6.3` makes the library quicker to use with a gist project: the
+panel opens at once, the drawings of the project's graphs are made in
+advance, and the docked panel stays open after a graph is opened from it
+([0.6.3 release notes](docs/releases/0.6.3.md)).
 
 Release `0.6.2` lets the graphs of a gist project be opened one after the
 other without a confirmation: the changes of the open graph are discarded,

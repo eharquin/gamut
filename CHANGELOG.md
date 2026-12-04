@@ -7,6 +7,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.6.3 - 2026-12-04
+
+Release notes: [docs/releases/0.6.3.md](docs/releases/0.6.3.md); tag
+[`v0.6.3`](https://github.com/eharquin/gamut/releases/tag/v0.6.3).
+
 ### Changed
 
 - Opening a graph, an example, or a graph of a shared project from the
