@@ -111,6 +111,12 @@ export type GistContent = Readonly<{
   skipped: readonly Readonly<{ file: string; diagnostic: string }>[]
   /** Problems that do not affect the graphs, such as a manifest entry naming no file. */
   warnings: readonly string[]
+  /** The login of the gist's owner, when GitHub gives it; only the owner can edit the project (#460). */
+  owner: string | null
+  /** How many files the gist holds, graphs or not. */
+  fileCount: number
+  /** Whether the gist holds a `gamut.project.json` manifest, valid or not. */
+  hasManifest: boolean
 }>
 
 export type GistOptions = Readonly<{
@@ -149,7 +155,7 @@ function rateLimited(response: Response): boolean {
 }
 
 /** Reads a body, failing as soon as it exceeds `limit` bytes rather than once it is whole. */
-async function readLimited(response: Response, limit: number, code: string, message: string): Promise<Uint8Array> {
+export async function readLimited(response: Response, limit: number, code: string, message: string): Promise<Uint8Array> {
   const declared = Number(response.headers.get('content-length'))
   if (Number.isFinite(declared) && declared > limit) fail(code, message)
   if (!response.body) {
@@ -182,9 +188,9 @@ async function readLimited(response: Response, limit: number, code: string, mess
 }
 
 type ApiFile = Readonly<{ filename: string; content: string | null; truncated: boolean; rawUrl: string | null; size: number }>
-type ApiGist = Readonly<{ description: string; revision: string | null; files: readonly ApiFile[] }>
+type ApiGist = Readonly<{ description: string; revision: string | null; owner: string | null; files: readonly ApiFile[] }>
 
-function apiGist(bytes: Uint8Array): ApiGist {
+export function apiGist(bytes: Uint8Array): ApiGist {
   let value: unknown
   try {
     value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
@@ -211,7 +217,9 @@ function apiGist(bytes: Uint8Array): ApiGist {
   const history = Array.isArray(gist.history) ? gist.history as unknown[] : []
   const latest = history[0] as Record<string, unknown> | undefined
   const revision = typeof latest?.version === 'string' && /^[0-9a-f]{40}$/.test(latest.version) ? latest.version : null
-  return { description: typeof gist.description === 'string' ? gist.description.trim() : '', revision, files }
+  const owner = typeof gist.owner === 'object' && gist.owner !== null && typeof (gist.owner as Record<string, unknown>).login === 'string'
+    ? (gist.owner as Record<string, string>).login : null
+  return { description: typeof gist.description === 'string' ? gist.description.trim() : '', revision, owner, files }
 }
 
 /** The bytes of a file: its inline content, or its raw address when the API truncated it. */
@@ -248,7 +256,7 @@ function isWellFormed(text: string): boolean {
 
 const rateLimitMessage = 'GitHub limits how often a network may read gists without signing in (60 times an hour), and that limit is reached. Try again later, or from another network.' + FALLBACK
 
-const isGraphFile = (name: string) => name.toLowerCase().endsWith(GIST_DOCUMENT_SUFFIX) && name.length > GIST_DOCUMENT_SUFFIX.length
+export const isGraphFile = (name: string) => name.toLowerCase().endsWith(GIST_DOCUMENT_SUFFIX) && name.length > GIST_DOCUMENT_SUFFIX.length
 const byFileName = (left: string, right: string) => left.localeCompare(right, 'en', { numeric: true, sensitivity: 'base' }) || (left < right ? -1 : left > right ? 1 : 0)
 const describe = (error: unknown, fallback: string) =>
   error instanceof DocumentFormatError ? `${error.code}: ${error.message}` : error instanceof Error && error.message ? error.message : fallback
@@ -418,6 +426,9 @@ export async function readGist(reference: GistReference, options: GistOptions = 
     initial,
     skipped,
     warnings,
+    owner: gist.owner,
+    fileCount: gist.files.length,
+    hasManifest: manifestFile !== undefined,
   }
 }
 

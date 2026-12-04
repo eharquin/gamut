@@ -226,3 +226,172 @@ describe('gist projects in the application (#428)', () => {
     expect(within(libraryPanel()).getByRole('tabpanel', { name: 'Project' })).toHaveTextContent(/b\.gamut\.json — DOCUMENT_/)
   })
 })
+
+describe('editing a gist project as its owner (#460)', () => {
+  const TOKEN = 'github_pat_11OWNER0123456789_secret'
+  const OTHER = 'github_pat_11OTHER0123456789_secret'
+
+  /** A gist on a fake GitHub that keeps its files and revisions, and only lets its owner write. */
+  function serveEditableGist(files: Record<string, string>) {
+    const state = { files: { ...files }, revision: REVISION, count: 0 }
+    const writes: Record<string, unknown>[] = []
+    const gist = () => ({
+      id: ID,
+      description: '',
+      owner: { login: 'Owner' },
+      files: Object.fromEntries(Object.entries(state.files).map(([filename, content]) => [filename, { filename, content, truncated: false, size: content.length }])),
+      history: [{ version: state.revision }],
+    })
+    const fetch = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const href = String(input)
+      const authorization = (init.headers as Record<string, string> | undefined)?.Authorization
+      const login = authorization === `Bearer ${TOKEN}` ? 'owner' : authorization === `Bearer ${OTHER}` ? 'someone' : null
+      if (href === 'https://api.github.com/user') return login ? new Response(JSON.stringify({ login })) : new Response('{}', { status: 401 })
+      if (href === `https://api.github.com/gists/${ID}/commits?per_page=1`) return new Response(JSON.stringify([{ version: state.revision }]))
+      if (href === `https://api.github.com/gists/${ID}` && init.method === 'PATCH') {
+        if (login !== 'owner') return new Response('{}', { status: 404 })
+        const body = JSON.parse(String(init.body)) as { files: Record<string, { content: string } | null> }
+        writes.push(body.files)
+        for (const [name, file] of Object.entries(body.files)) {
+          if (file === null) delete state.files[name]
+          else state.files[name] = file.content
+        }
+        state.count += 1
+        state.revision = String(state.count).padStart(40, 'c')
+        return new Response(JSON.stringify(gist()))
+      }
+      if (href.startsWith(`https://api.github.com/gists/${ID}`)) return new Response(JSON.stringify(gist()))
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetch)
+    return { state, writes, fetch }
+  }
+  const editableProject = () => serveEditableGist({
+    '1-one.gamut.json': serializeCanonicalDocument(one),
+    '2-two.gamut.json': serializeCanonicalDocument(two),
+  })
+  const projectSection = () => within(libraryPanel()).getByRole('tabpanel', { name: 'Project' })
+
+  async function giveToken(token: string) {
+    fireEvent.click(within(projectSection()).getByRole('button', { name: 'Edit this project…' }))
+    fireEvent.change(within(projectSection()).getByLabelText('GitHub token'), { target: { value: token } })
+    fireEvent.click(within(projectSection()).getByRole('button', { name: 'Use token' }))
+  }
+
+  afterEach(() => window.sessionStorage.clear())
+
+  it('stays read-only without a token, and asks for one', async () => {
+    const { writes } = editableProject()
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    expect(within(projectSection()).getByRole('button', { name: 'Edit this project…' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step one (temporary)')
+    expect(writes).toEqual([])
+  })
+
+  it('lets the owner save the open graph to the gist, and nothing else is stored', async () => {
+    const { state, writes } = editableProject()
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    const localWrites = vi.spyOn(Storage.prototype, 'setItem')
+    await giveToken(TOKEN)
+    await waitFor(() => expect(projectSection()).toHaveTextContent(/edit it as owner/))
+    // The token is kept for the tab only, and nowhere else.
+    expect(localWrites.mock.calls.filter(([key]) => key !== 'gamut.github.token.v1')).toEqual([])
+    expect(window.sessionStorage.getItem('gamut.github.token.v1')).toBe(TOKEN)
+    expect(window.localStorage.getItem('gamut.github.token.v1')).toBeNull()
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step one'))
+
+    fireEvent.change(expression(), { target: { value: 'A = vector(6, 0)' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save (unsaved changes)' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(Object.keys(writes[0])).toEqual(['1-one.gamut.json'])
+    expect(state.files['1-one.gamut.json']).toContain('A = vector(6, 0)')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument())
+    expect(localWrites.mock.calls.filter(([key]) => key !== 'gamut.github.token.v1')).toEqual([])
+    expect(window.location.href).not.toContain(TOKEN)
+    expect(document.body.textContent).not.toContain(TOKEN)
+  })
+
+  it('asks before leaving a changed graph of an editable project', async () => {
+    editableProject()
+    window.sessionStorage.setItem('gamut.github.token.v1', TOKEN)
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(projectSection()).toHaveTextContent(/edit it as owner/))
+    fireEvent.change(expression(), { target: { value: 'A = vector(6, 0)' } })
+    fireEvent.click(within(projectSection()).getByRole('button', { name: 'Open Step two from the project' }))
+    expect(within(libraryPanel()).getByRole('alertdialog')).toHaveTextContent('not saved to the gist')
+    expect(expression()).toHaveValue('A = vector(6, 0)')
+  })
+
+  it('renames, adds and removes graphs, each in one write', async () => {
+    const { state, writes } = editableProject()
+    window.sessionStorage.setItem('gamut.github.token.v1', TOKEN)
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(projectSection()).toHaveTextContent(/edit it as owner/))
+
+    fireEvent.click(within(projectSection()).getByRole('button', { name: 'Actions for Step two' }))
+    fireEvent.click(within(projectSection()).getByRole('button', { name: 'Rename Step two' }))
+    fireEvent.change(within(libraryPanel()).getByLabelText('New name for Step two'), { target: { value: 'Second step' } })
+    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Rename' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(Object.keys(writes[0])).toEqual(['2-two.gamut.json'])
+    expect(state.files['2-two.gamut.json']).toContain('"title":"Second step"')
+
+    fireEvent.click(within(projectSection()).getByRole('button', { name: '+ New graph' }))
+    fireEvent.change(within(libraryPanel()).getByLabelText('New graph name'), { target: { value: 'Third step' } })
+    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Create' }))
+    await waitFor(() => expect(writes).toHaveLength(2))
+    expect(Object.keys(writes[1])).toEqual(['third-step.gamut.json'])
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Third step'))
+    expect(window.location.hash).toBe(`#gist=${ID}&file=third-step.gamut.json`)
+
+    fireEvent.click(within(projectSection()).getByRole('button', { name: 'Actions for Step one' }))
+    fireEvent.click(within(projectSection()).getByRole('button', { name: 'Remove Step one from the gist' }))
+    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(writes).toHaveLength(3))
+    expect(writes[2]).toEqual({ '1-one.gamut.json': null })
+    expect(Object.keys(state.files).sort()).toEqual(['2-two.gamut.json', 'third-step.gamut.json'])
+  })
+
+  it('writes nothing when the gist changed elsewhere, until Overwrite', async () => {
+    const { state, writes } = editableProject()
+    window.sessionStorage.setItem('gamut.github.token.v1', TOKEN)
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(projectSection()).toHaveTextContent(/edit it as owner/))
+    state.revision = 'd'.repeat(40)
+    fireEvent.change(expression(), { target: { value: 'A = vector(6, 0)' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save (unsaved changes)' }))
+    await waitFor(() => expect(projectSection()).toHaveTextContent(/GIST_CONFLICT/))
+    expect(writes).toEqual([])
+    fireEvent.click(within(projectSection()).getByRole('button', { name: 'Overwrite' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(state.files['1-one.gamut.json']).toContain('A = vector(6, 0)')
+  })
+
+  it('keeps the project read-only for another account, and for a pinned link', async () => {
+    const { fetch } = editableProject()
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
+    await giveToken(OTHER)
+    await waitFor(() => expect(projectSection()).toHaveTextContent(/GIST_NOT_OWNER/))
+    expect(within(projectSection()).queryByRole('button', { name: '+ New graph' })).not.toBeInTheDocument()
+    cleanup()
+
+    fetch.mockClear()
+    window.sessionStorage.setItem('gamut.github.token.v1', TOKEN)
+    await open(`#gist=${ID}.${REVISION}`)
+    await waitFor(() => expect(projectSection()).toHaveTextContent(/pinned to one revision/))
+    expect(fetch.mock.calls.map(([input]) => String(input))).not.toContain('https://api.github.com/user')
+    expect(within(projectSection()).queryByRole('button', { name: '+ New graph' })).not.toBeInTheDocument()
+  })
+
+  it('forgets a token GitHub refuses', async () => {
+    editableProject()
+    window.localStorage.setItem('gamut.github.token.v1', 'github_pat_revoked')
+    await open(`#gist=${ID}`)
+    await waitFor(() => expect(projectSection()).toHaveTextContent(/GIST_TOKEN_INVALID/))
+    expect(window.localStorage.getItem('gamut.github.token.v1')).toBeNull()
+    expect(document.body.textContent).not.toContain('github_pat_revoked')
+  })
+})

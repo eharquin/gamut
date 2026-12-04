@@ -13,6 +13,19 @@ import type { AlgebraRegistry } from '../algebra/registry'
 import { requireAvailableAlgebra } from '../application/algebraAvailability'
 import { LIBRARY_OVERLAY_QUERY, type LibraryArchiveReport, type SharedProject } from '../components/LibraryPanel'
 import {
+  addProjectGraph,
+  createProjectFolder,
+  deleteProjectFolder,
+  moveProjectGraph,
+  removeProjectGraph,
+  renameProject,
+  renameProjectFolder,
+  renameProjectGraph,
+  reorderProjectGraph,
+  saveProjectGraph,
+} from '../document/gistProjectEdits'
+import { useGistProject } from './useGistProject'
+import {
   documentMigration,
   DocumentFormatError,
   fromCanonicalDocument,
@@ -48,7 +61,7 @@ import {
   type LibraryRead,
 } from '../document/documentLibrary'
 import { ACTIVE_DOCUMENT_KEY, discardKeptDocument, readKeptDocument } from '../document/documentStorage'
-import { createGistLink, gistFragment, type GistContent } from '../document/gistLink'
+import { createGistLink, gistFragment, type GistContent, type GistGraph } from '../document/gistLink'
 import { sameContentButViewport, type ExpressionDocument } from '../document/expressionDocument'
 import { describeArchiveImport, exportLibraryArchive, importLibraryArchive } from '../document/libraryArchive'
 import { MIGRATION_NOTICE_MS } from '../document/migrationNotice'
@@ -205,7 +218,8 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   const [boundId, setBoundId] = useState<string | null>(libraryStart.boundId)
   /** The last saved revision of the open graph, which unsaved changes are measured against. */
   const [savedRevision, setSavedRevision] = useState<CanonicalDocument | null>(libraryStart.saved)
-  const markSavedOnRender = useRef(false)
+  // A graph of a gist is its own saved revision too, which an editable project measures changes against (#460).
+  const markSavedOnRender = useRef(sharedGist !== null)
   /**
    * The example the open graph was opened from, as rendered, while the graph is
    * not in the library: leaving it asks for confirmation only once it differs.
@@ -215,6 +229,12 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   const markExampleOnRender = useRef(sharedGist !== null)
   /** The gist file of the open graph, while it is the graph of a shared gist as it opened. */
   const [gistFile, setGistFile] = useState<string | null>(sharedGist?.initial.file ?? null)
+  // The project of the gist, which its owner can edit with a token (#460).
+  const gistProject = useGistProject(sharedGist, {
+    validate: (document) => requireAvailableAlgebra(algebraRegistry, fromCanonicalDocument(document, restoreOptions).document.algebra),
+  })
+  /** Whether the open graph is a graph of a project its owner edits: Save writes it to the gist. */
+  const projectBound = gistProject.editable && gistFile !== null
   // A shared project opens with the library on its Project section, docked
   // beside the graph; below 720 px, where the panel would cover it, it stays closed.
   const [libraryOpen, setLibraryOpen] = useState(() => !!sharedGist?.project && !matches(LIBRARY_OVERLAY_QUERY))
@@ -245,7 +265,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
    * keeps the previous source, since comparable sources leave the viewport out.
    */
   const comparableCache = useRef<Readonly<{ document: typeof expressionDoc; source: string }> | null>(null)
-  const comparesCurrent = boundId !== null || exampleRevision !== null
+  const comparesCurrent = boundId !== null || exampleRevision !== null || projectBound
   const currentSource = useMemo(() => {
     if (!comparesCurrent) return null
     const cached = comparableCache.current
@@ -263,22 +283,33 @@ export function useLibrarySession(options: LibrarySessionOptions) {
    * zoom are view settings and do not count.
    */
   const unsavedChanges = useMemo(() => {
+    if (projectBound) return savedSource !== null && currentSource !== savedSource
     if (boundId === null || savedSource === null) return hasContent(expressionDoc)
     return currentSource !== savedSource
-  }, [boundId, savedSource, currentSource, expressionDoc])
+  }, [projectBound, boundId, savedSource, currentSource, expressionDoc])
   /**
    * Whether leaving the open graph discards work: its unsaved changes, except
    * that an example opened unchanged can be left without confirmation, although
    * Save still shows it as unsaved until it is in the library.
    */
-  const discardableChanges = boundId === null && exampleSource !== null
+  const discardableChanges = projectBound ? unsavedChanges : boundId === null && exampleSource !== null
     ? currentSource !== exampleSource
     : unsavedChanges
   // A graph of a shared project is named, since the project has several (#428).
-  const graphName = ephemeral ? (sharedGist?.project ? `${expressionDoc.title.trim() || 'Untitled graph'} (temporary)` : 'Shared scene (temporary)') : boundId === null ? '' : expressionDoc.title.trim() || 'Untitled graph'
+  const graphName = projectBound ? expressionDoc.title.trim() || 'Untitled graph' : ephemeral ? (sharedGist?.project ? `${expressionDoc.title.trim() || 'Untitled graph'} (temporary)` : 'Shared scene (temporary)') : boundId === null ? '' : expressionDoc.title.trim() || 'Untitled graph'
   useEffect(() => {
     document.title = `${graphName || 'Untitled'} · GAMUT`
   }, [graphName])
+  // The gist is the only storage of an editable project: leaving the page with changes asks.
+  useEffect(() => {
+    if (!projectBound || !unsavedChanges) return
+    const ask = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [projectBound, unsavedChanges])
   // Records which library graph the autosaved active document is, so that a
   // reload binds it again; nothing is written in a temporary session.
   useEffect(() => {
@@ -492,6 +523,10 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     return true
   }
   const saveToLibraryRequest = () => {
+    if (projectBound) {
+      saveOpenProjectGraph()
+      return
+    }
     if (boundId !== null && !ephemeral) {
       commitLibrarySave(expressionDoc.title.trim() || 'Untitled graph')
       return
@@ -570,6 +605,10 @@ export function useLibrarySession(options: LibrarySessionOptions) {
    * saved there under that name, as its first save would.
    */
   const renameOpenGraph = (name: string) => {
+    if (projectBound && gistFile !== null) {
+      if (name.trim() && name !== graphName) renameGistGraph(gistFile, name)
+      return
+    }
     if (ephemeral || name === graphName) return
     if (boundId === null) {
       if (!commitLibrarySave(name)) libraryReturnFocusRef.current = libraryButtonRef.current
@@ -634,8 +673,9 @@ export function useLibrarySession(options: LibrarySessionOptions) {
    * and the address names the graph, so that a reload or a copied address
    * shows it again.
    */
-  const openGistGraph = (file: string) => {
-    const graph = sharedGist?.graphs.find((candidate) => candidate.file === file)
+  const projectGraphs: readonly GistGraph[] = gistProject.model?.graphs ?? sharedGist?.graphs ?? []
+  const openGistGraph = (file: string, graphs: readonly GistGraph[] = projectGraphs) => {
+    const graph = graphs.find((candidate) => candidate.file === file)
     if (!graph || !sharedGist) return
     const restored = fromCanonicalDocument(graph.document, restoreOptions)
     try {
@@ -649,6 +689,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     setBoundId(null)
     setSavedRevision(null)
     markExampleOnRender.current = true
+    markSavedOnRender.current = true
     setGistFile(graph.file)
     showMigrationNotice(documentMigration(graph.document))
     if (ephemeral) {
@@ -658,7 +699,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     afterOpeningGraph()
   }
   const addGistGraphToLibrary = (file: string) => {
-    const graph = sharedGist?.graphs.find((candidate) => candidate.file === file)
+    const graph = projectGraphs.find((candidate) => candidate.file === file)
     if (!graph || !sharedGist) return
     try {
       // The copy goes into a folder named after the project, as Save project would put it.
@@ -671,19 +712,20 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   }
   /** Copies every graph of a shared project into a new folder of My library, overwriting nothing (#428). */
   const saveGistProject = () => {
-    if (!sharedGist) return
+    const project = gistProject.model
+    if (!sharedGist || !project) return
     try {
       const written = importGraphsToLibrary(
         browserLibraryStorage(),
-        sharedGist.title,
-        sharedGist.graphs.map((graph) => ({ document: graph.document, name: graph.name, folder: graph.folder })),
-        sharedGist.folders,
+        project.title,
+        project.graphs.map((graph) => ({ document: graph.document, name: graph.name, folder: graph.folder })),
+        project.folders,
         libraryOptions(),
       )
       setLibrary({ entries: written.entries, folders: written.folders, diagnostic: null })
-      const count = sharedGist.graphs.length
+      const count = project.graphs.length
       setCopyNotice({
-        message: `Saved ${count} ${count === 1 ? 'graph' : 'graphs'} of “${sharedGist.title}” to the folder “${written.folder.join(' / ')}” of My library.`
+        message: `Saved ${count} ${count === 1 ? 'graph' : 'graphs'} of “${project.title}” to the folder “${written.folder.join(' / ')}” of My library.`
           + (ephemeral ? ' The open graph stays a temporary copy: open it from My library to keep your changes.' : ''),
         durationMs: 5000,
       })
@@ -691,9 +733,72 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       reportLibraryFailure(error, 'LIBRARY_WRITE_FAILED: The project could not be saved to the library. Nothing was saved.')
     }
   }
-  const sharedProject: SharedProject | null = sharedGist?.project ? {
-    title: sharedGist.title,
-    graphs: sharedGist.graphs.map((graph) => ({
+  /** Saves the open graph of an editable project to its gist file (STORE-022). */
+  const saveOpenProjectGraph = () => {
+    const file = gistFile
+    if (file === null) return
+    if (playback.anyPlaying) playback.stopAll('the graph was saved')
+    const document = toCanonicalDocument(expressionDoc, theme, resolvedStyles, resolvedOrientation)
+    const name = expressionDoc.title.trim() || 'Untitled graph'
+    void gistProject.commit((model) => saveProjectGraph(model, file, document), () => {
+      setSavedRevision(document)
+      setCopyNotice({ message: `Saved “${name}” to the gist.`, durationMs: 2500 })
+    })
+  }
+  const renameGistGraph = (file: string, name: string) => {
+    void gistProject.commit((model) => renameProjectGraph(model, file, name), () => {
+      if (file !== gistFile) return
+      setSavedRevision((saved) => saved && { ...saved, metadata: { ...saved.metadata, title: name.trim() } })
+      dispatchHistory({ type: 'update-title', title: name.trim() })
+    })
+  }
+  /** A new empty graph of the current algebra, added to the project and opened. */
+  const newGistGraph = (name: string) => {
+    const document = toCanonicalDocument({
+      ...expressionDoc,
+      id: crypto.randomUUID(),
+      title: name.trim() || 'Untitled graph',
+      description: '',
+      items: [{ id: 'item-1', source: '' }],
+      appearance: {},
+      folders: [],
+    }, theme)
+    void gistProject.commit((model) => addProjectGraph(model, document), (next) => {
+      const added = next.graphs[next.graphs.length - 1]
+      if (added) openGistGraph(added.file, next.graphs)
+    })
+  }
+  /** Adds a copy of a graph of My library to the project, with a new identity. */
+  const copyToGistProject = (entry: LibraryEntry) => {
+    let document: CanonicalDocument
+    try {
+      const stored = loadFromLibrary(browserLibraryStorage(), entry.id)
+      document = { ...stored, id: crypto.randomUUID(), metadata: { ...stored.metadata, title: entry.name } }
+    } catch (error) {
+      reportLibraryFailure(error, `LIBRARY_ENTRY_INVALID: “${entry.name}” could not be read.`)
+      return
+    }
+    void gistProject.commit((model) => addProjectGraph(model, document), () => {
+      setCopyNotice({ message: `Copied “${entry.name}” to the project.`, durationMs: 2500 })
+    })
+  }
+  const removeGistGraph = (file: string) => {
+    void gistProject.commit((model) => removeProjectGraph(model, file), () => {
+      // The open graph stays open, as a graph that is no longer saved anywhere.
+      if (file === gistFile) setGistFile(null)
+    })
+  }
+  /** Reads the latest revision again, and shows the open graph as it is there. */
+  const reloadGistProject = async () => {
+    const content = await gistProject.reload()
+    if (!content || gistFile === null) return
+    if (content.graphs.some((graph) => graph.file === gistFile)) openGistGraph(gistFile, content.graphs)
+    else setGistFile(null)
+  }
+
+  const sharedProject: SharedProject | null = sharedGist?.project && gistProject.model ? {
+    title: gistProject.model.title,
+    graphs: gistProject.model.graphs.map((graph) => ({
       id: graph.file,
       name: graph.name,
       description: graph.document.metadata.description,
@@ -701,14 +806,37 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       folder: graph.folder,
       document: graph.document,
     })),
-    folders: sharedGist.folders,
+    folders: gistProject.model.folders,
     openId: gistFile,
     notes: [...sharedGist.skipped.map(({ file, diagnostic }) => `${file} — ${diagnostic}`), ...sharedGist.warnings],
     link: createGistLink({ ...sharedGist.reference, revision: null, file: null }, applicationUrl),
-    pinnedLink: sharedGist.revision === null ? null : createGistLink({ ...sharedGist.reference, revision: sharedGist.revision, file: null }, applicationUrl),
+    pinnedLink: gistProject.model.revision === null ? null : createGistLink({ ...sharedGist.reference, revision: gistProject.model.revision, file: null }, applicationUrl),
     onOpen: (graph) => openGistGraph(graph.id),
     onAdd: (graph) => addGistGraphToLibrary(graph.id),
     onSave: saveGistProject,
+    editing: {
+      access: gistProject.access,
+      login: gistProject.login,
+      owner: gistProject.owner,
+      busy: gistProject.busy,
+      diagnostic: gistProject.diagnostic,
+      conflict: gistProject.conflict,
+      onToken: gistProject.giveToken,
+      onForget: gistProject.forgetToken,
+      onOverwrite: () => { void gistProject.overwrite() },
+      onReload: () => { void reloadGistProject() },
+      onDismiss: gistProject.dismiss,
+      onNew: newGistGraph,
+      onRename: renameGistGraph,
+      onRemove: removeGistGraph,
+      onMove: (file, folder) => { void gistProject.commit((model) => moveProjectGraph(model, file, folder)) },
+      onReorder: (file, direction) => { void gistProject.commit((model) => reorderProjectGraph(model, file, direction)) },
+      onCreateFolder: (parent) => { void gistProject.commit((model) => createProjectFolder(model, parent)) },
+      onRenameFolder: (path, name) => { void gistProject.commit((model) => renameProjectFolder(model, path, name)) },
+      onDeleteFolder: (path) => { void gistProject.commit((model) => deleteProjectFolder(model, path)) },
+      onRenameProject: (title) => { void gistProject.commit((model) => renameProject(model, title)) },
+      onCopy: copyToGistProject,
+    },
   } : null
 
   return {
@@ -723,6 +851,8 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     unsavedChanges,
     discardableChanges,
     graphName,
+    /** The header names a temporary graph, which cannot be renamed there. */
+    temporaryName: ephemeral && !projectBound,
     archiveReport,
     dismissArchiveReport: () => setArchiveReport(null),
     exportLibrary,

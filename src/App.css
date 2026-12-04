@@ -4559,6 +4559,50 @@ line.manipulation-focus-ring {
   cursor: pointer;
 }
 
+/* Editing a gist project as its owner (#460). */
+.library-project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.library-project-actions button,
+.library-project-edit {
+  justify-self: flex-start;
+  padding: 4px 8px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: 600 0.74rem var(--font-mono);
+  cursor: pointer;
+}
+
+.library-project-actions .library-add-scene {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+.library-project-actions button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.library-token input[type='password'] {
+  font-family: var(--font-mono);
+}
+
+.library-confirm .library-token-remember {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.library-confirm .library-token-remember input {
+  margin: 0;
+  padding: 0;
+}
+
 .library-algebra {
   padding: 1px 6px;
   color: var(--muted);
