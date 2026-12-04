@@ -711,27 +711,55 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     }
   }
   /** Copies every graph of a shared project into a new folder of My library, overwriting nothing (#428). */
-  const saveGistProject = () => {
+  /**
+   * Copies every graph of the project into a new folder of My library, the
+   * open graph with its changes. A reader then goes on with the library copy
+   * of the open graph, so that its changes are kept locally from now on; the
+   * owner editing the project stays on the gist. Returns whether it was saved.
+   */
+  const saveGistProject = (): boolean => {
     const project = gistProject.model
-    if (!sharedGist || !project) return
+    if (!sharedGist || !project) return false
+    if (playback.anyPlaying) playback.stopAll('the project was saved')
+    const openIndex = gistFile === null ? -1 : project.graphs.findIndex((graph) => graph.file === gistFile)
+    const openName = expressionDoc.title.trim() || (openIndex >= 0 ? project.graphs[openIndex].name : 'Untitled graph')
+    const current = toCanonicalDocument(expressionDoc, theme, resolvedStyles, resolvedOrientation)
+    let written: ReturnType<typeof importGraphsToLibrary>
     try {
-      const written = importGraphsToLibrary(
+      written = importGraphsToLibrary(
         browserLibraryStorage(),
         project.title,
-        project.graphs.map((graph) => ({ document: graph.document, name: graph.name, folder: graph.folder })),
+        project.graphs.map((graph, index) => index === openIndex
+          ? { document: current, name: openName, folder: graph.folder }
+          : { document: graph.document, name: graph.name, folder: graph.folder }),
         project.folders,
         libraryOptions(),
       )
-      setLibrary({ entries: written.entries, folders: written.folders, diagnostic: null })
-      const count = project.graphs.length
-      setCopyNotice({
-        message: `Saved ${count} ${count === 1 ? 'graph' : 'graphs'} of “${project.title}” to the folder “${written.folder.join(' / ')}” of My library.`
-          + (ephemeral ? ' The open graph stays a temporary copy: open it from My library to keep your changes.' : ''),
-        durationMs: 5000,
-      })
     } catch (error) {
       reportLibraryFailure(error, 'LIBRARY_WRITE_FAILED: The project could not be saved to the library. Nothing was saved.')
+      return false
     }
+    setLibrary({ entries: written.entries, folders: written.folders, diagnostic: null })
+    const count = project.graphs.length
+    let rest = ''
+    if (openIndex >= 0 && !projectBound) {
+      // The graphs were added at the end of the library, in project order.
+      const id = written.entries[written.entries.length - count + openIndex].id
+      if (id !== expressionDoc.id) dispatchHistory({ type: 'update-identity', id })
+      if (openName !== expressionDoc.title) dispatchHistory({ type: 'update-title', title: openName })
+      setBoundId(id)
+      setGistFile(null)
+      setSavedRevision(toCanonicalDocument({ ...expressionDoc, id, title: openName }, theme, resolvedStyles, resolvedOrientation))
+      // Reloading must reopen the saved copy, not the shared project.
+      if (ephemeral) endTemporarySession()
+      setDocumentDiagnostic(null)
+      rest = ` “${openName}” is now open from My library.`
+    }
+    setCopyNotice({
+      message: `Saved ${count} ${count === 1 ? 'graph' : 'graphs'} of “${project.title}” to the folder “${written.folder.join(' / ')}” of My library.${rest}`,
+      durationMs: 5000,
+    })
+    return true
   }
   /** Saves the open graph of an editable project to its gist file (STORE-022). */
   const saveOpenProjectGraph = () => {
