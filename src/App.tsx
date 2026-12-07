@@ -51,7 +51,7 @@ import {
   type ExpressionDocument,
   type ExpressionItem,
 } from './document/expressionDocument'
-import { hasContent, type DocumentCommand } from './document/documentCommands'
+import { type DocumentCommand } from './document/documentCommands'
 import {
   createDocumentHistory,
   documentHistoryReducer,
@@ -121,6 +121,7 @@ import {
   isInterfaceAccent,
   type InterfaceAccent,
 } from './presentation/interfaceAccent'
+import { algebraShortName } from './presentation/algebraName'
 import { AlgebraMenu } from './components/AlgebraMenu'
 import './App.css'
 
@@ -1310,7 +1311,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   })
   const {
     library, boundId, libraryOpen, libraryNaming, saveButtonRef, libraryButtonRef, libraryReturnFocusRef,
-    unsavedChanges, discardableChanges, graphName, archiveReport, libraryFolderActions,
+    unsavedChanges, discardableChanges, graphName, savedIn, archiveReport, libraryFolderActions,
     closeLibrary, toggleLibrary, keepFormerDocument, commitLibrarySave, saveToLibraryRequest,
     openLibraryEntry, newLibraryGraph, renameLibraryEntry, renameOpenGraph, duplicateLibraryEntry,
     deleteLibraryEntry, openExample, addExampleToLibrary, exportLibrary, importLibrary,
@@ -1360,8 +1361,10 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
 
   /**
    * Applies a registered definition with its standard interpretation and
-   * visualizer (ALG-004). A document with content is cleared first, after
-   * confirmation, in the same history entry so one undo restores both.
+   * visualizer (ALG-004). The expressions stay as they are and are read again
+   * in the new algebra: `A = (1, 1)` is a point of either. A graph saved in
+   * My library or in a project asks first, since its next save stores it in
+   * the new algebra; one undo restores the former algebra.
    */
   const selectAlgebra = (algebraId: string) => {
     const definition = algebraRegistry.definitions().find((candidate) => candidate.algebraId === algebraId)
@@ -1369,16 +1372,15 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     const conventionVersion = definition.conventionVersions[definition.conventionVersions.length - 1]
     const validation = definition.validateParameters({})
     if (validation.status !== 'valid') return
-    const showcase = showcaseDocument(definition)
-    const clearing = hasContent(expressionDoc)
-    if (clearing && !window.confirm(
-      `Switching to ${definition.badge} replaces every expression of this document with its example. Continue?`,
+    const from = algebraShortName(algebraDefinition.badge)
+    const to = algebraShortName(definition.badge)
+    if (savedIn !== null && !window.confirm(
+      `“${graphName}” is saved ${savedIn === 'project' ? 'in the project' : 'in My library'} as a ${from} graph. ` +
+      `Switching to ${to} keeps its expressions, which are read again in ${to}; ` +
+      `saving it then stores it as a ${to} graph. Continue?`,
     )) return
     if (playback.anyPlaying) playback.stopAll()
     setAppearanceItemId(null)
-    setExpandedListIds(new Set())
-    dispatchHistory({ type: 'begin-transaction' })
-    if (expressionDoc.items.length > 0 || documentFolders(expressionDoc).length > 0) executeCommand({ kind: 'clear-items' })
     executeCommand({
       kind: 'select-algebra',
       algebra: {
@@ -1390,24 +1392,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       interpretation: { interpretationId: definition.standardInterpretationId, interpretationVersion: 1 },
       // A NoViz document stays a calculator in the new algebra.
       visualizerId: noViz ? null : definition.standardVisualizerId,
-      title: showcase?.title ?? `${definition.badge} example`,
-      description: showcase?.description ?? '',
     })
-    // The switch lands on the algebra's showcase example, as listed in Examples (#217).
-    if (showcase) {
-      for (const folder of documentFolders(showcase)) executeCommand({ kind: 'create-folder', path: folder.path })
-      for (const item of showcase.items) executeCommand({ kind: 'insert-item', item })
-      for (const [itemId, appearance] of Object.entries(showcase.appearance))
-        if (appearance) executeCommand({ kind: 'update-appearance', itemId, appearance })
-      for (const folder of documentFolders(showcase)) {
-        if (folder.collapsed) dispatchHistory({ type: 'set-folder-collapsed', path: folder.path, collapsed: true })
-        if (folder.appearance || folder.overwrite?.length)
-          executeCommand({ kind: 'update-folder-appearance', path: folder.path, appearance: folder.appearance, overwrite: folder.overwrite })
-      }
-    }
-    nextId.current = (showcase?.items.length ?? 0) + 1
-    dispatchHistory({ type: 'commit-transaction' })
-    setViewportAnnouncement(`${definition.badge} selected; its example document was loaded.`)
+    setViewportAnnouncement(`${to} selected; the expressions were kept.`)
   }
 
   const clearAllExpressions = () => {

@@ -197,37 +197,28 @@ describe('semantic document commands', () => {
     }))
   })
 
-  it('selects an algebra with its interpretation and visualizer only on an empty document', () => {
+  it('selects an algebra with its interpretation and visualizer, keeping the content as it is', () => {
     const selection = {
       kind: 'select-algebra' as const,
       algebra: { algebraId: 'org.multivector.pga', definitionVersion: 1, conventionVersion: 1, parameters: { dimension: 2 } },
       interpretation: { interpretationId: 'org.multivector.pga-2d', interpretationVersion: 1 },
       visualizerId: 'org.multivector.pga-2d',
-      title: 'PGA 2D Triangle Example',
-      description: 'A triangle.',
     }
-    const empty = expressionDocument(
-      [{ id: 'item-1', source: '' }, { id: 'item-2', source: '   ' }],
-      {},
-      { id: 'kept-identity', title: 'VGA 2D Rotation Example', description: 'A rotation.' },
+    const document = expressionDocument(
+      [{ id: 'item-1', source: 'A = (1, 1)' }, { id: 'item-2', source: 'B = (2, 0)', positionSource: '(2, 0)' }],
+      { 'item-1': { style: 'red-4' } },
+      { id: 'kept-identity', title: 'Two points', description: 'Valid in VGA and PGA.' },
     )
-    const applied = executeDocumentCommand(empty, selection)
+    const applied = executeDocumentCommand(document, selection)
     expect(applied.status).toBe('applied')
     expect(applied.document.id).toBe('kept-identity')
-    expect(applied.document.title).toBe('PGA 2D Triangle Example')
-    expect(applied.document.description).toBe('A triangle.')
+    expect(applied.document.title).toBe('Two points')
+    expect(applied.document.description).toBe('Valid in VGA and PGA.')
     expect(applied.document.algebra).toEqual(selection.algebra)
     expect(applied.document.interpretation).toEqual(selection.interpretation)
     expect(applied.document.view.visualizerId).toBe('org.multivector.pga-2d')
-    expect(applied.document.items).toHaveLength(2)
-
-    const withContent = expressionDocument([{ id: 'item-1', source: 'V = vector(1, 2)' }])
-    const refused = executeDocumentCommand(withContent, selection)
-    expect(refused.status).toBe('invalid')
-    expect(refused.document).toBe(withContent)
-
-    const withPosition = expressionDocument([{ id: 'item-1', source: '', positionSource: '(1, 2)' }])
-    expect(executeDocumentCommand(withPosition, selection).status).toBe('invalid')
+    expect(applied.document.items).toBe(document.items)
+    expect(applied.document.appearance).toBe(document.appearance)
   })
 
   it('merges list primitive styles per block, keeping the settings it does not name', () => {

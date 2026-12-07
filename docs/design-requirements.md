@@ -580,8 +580,13 @@ unchanged.
   library** stores a copy with a new document identity (DOC-007) in **My
   library**, under the example's folder path, creating the folders that are
   missing; it never asks where to put it. Each algebra definition names one
-  example as its showcase; the first run and switching to that algebra load
-  exactly that example, so the showcase has one source.
+  example as its showcase; the first run loads exactly that example, so the
+  showcase has one source. Switching algebra loads no example: the open
+  graph keeps its expressions, folders, and appearance as they are, read
+  again in the new algebra (`A = (1, 1)` is a point of VGA(2) and of PGA(2)),
+  in one undoable step. A graph saved in **My library** or in a project asks
+  first, since its next save stores it in the new algebra; a graph never
+  saved switches at once.
 - **STORE-016:** **My library** and **Examples** shall be organized in
   nestable folders following the common folder model of DOC-013 and the
   folder limits of the

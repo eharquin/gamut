@@ -6,14 +6,14 @@ versors, and direct manipulation.
 
 ## Select the algebra
 
-1. Activate the `VGA · 2D` badge in the header: a menu lists the registered
-   algebras. Choose `PGA · 2D — Projective Geometric Algebra`.
-2. If the document has content, confirm that it will be replaced. The badge now
-   reads `PGA · 2D`, the PGA showcase is loaded, and the `i` segment of the
-   capsule opens the algebra information.
+1. Activate `VGA`, in the middle of the expression panel's toolbar: a menu lists the registered
+   algebras. Choose `PGA — Projective Geometric Algebra`.
+2. The menu now reads `PGA` (its full name in the tooltip), and the `i` beside it opens
+   the algebra information. The expressions are kept and read again in PGA;
+   a graph saved in **My library** asks first.
+3. Open the PGA showcase from **Library**, **Examples**.
 
-Replacing and switching form one history entry: `Ctrl+Z` restores both the
-previous expressions and the previous algebra.
+The switch is one history entry: `Ctrl+Z` restores the previous algebra.
 
 ## Read the showcase
 
