@@ -7,6 +7,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.6.6 - 2026-12-07
+
+Release notes: [docs/releases/0.6.6.md](docs/releases/0.6.6.md); tag
+[`v0.6.6`](https://github.com/eharquin/gamut/releases/tag/v0.6.6).
+
 ### Added
 
 - **The logo** (#482), centred in the header, is drawn from its own GAMUT

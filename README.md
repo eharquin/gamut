@@ -7,7 +7,7 @@ environment for writing multivector expressions and turning them into
 interactive geometric constructions. It is developed as part of PhD research
 and is intended for geometric-algebra research, exploration, and learning.
 
-> **Project status:** Release `0.6.5` shares graphs and whole projects
+> **Project status:** Release `0.6.6` shares graphs and whole projects
 > through GitHub Gists, with short `#gist=` links, and lets the owner of a
 > gist edit its project from the application. It builds on `0.6.0`,
 > which re-evaluates only what a change reaches and adds colors to the
@@ -94,6 +94,13 @@ published stable release deploys the public site automatically; a maintainer
 may also deploy a chosen ref by hand, for browser testing before a release.
 
 ## Release status
+
+Release `0.6.6` renews the look of the interface: the system's font, the
+expressions in JetBrains Mono, a neutral dark theme, an accent color to
+choose, and the logo, drawn from its own GAMUT graph, which a long press
+opens. Switching algebra keeps the graph's expressions, **Panel options**
+gathers the options of the expression panel, and Ctrl+S saves the open
+graph ([0.6.6 release notes](docs/releases/0.6.6.md)).
 
 Release `0.6.5` gives a gist project a quieter look for its readers: the
 header names the project over the open graph, the canvas says it is
