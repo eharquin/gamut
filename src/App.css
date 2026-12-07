@@ -5675,9 +5675,10 @@ body.reordering-items .folder-handle {
 }
 
 /* A folder's header is the first card of its box; alone, when it holds no
-   visible row, it is a card of its own. */
+   visible row, it is a card of its own. It keeps the ground of the lines
+   style, which sets it apart from its rows. */
 .expression-panel.is-cards [data-kind='folder'] .folder-row {
-  background: var(--surface);
+  background: var(--surface-soft);
   border: 1px solid var(--border);
   border-radius: 10px;
 }
