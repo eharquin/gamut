@@ -36,6 +36,12 @@ function algebraTitle(short: string): string {
   return short === 'PGA' ? 'Projective Geometric Algebra' : 'Vector Geometric Algebra'
 }
 
+/** Adds an expression as a user does: + opens the add menu, Expression adds the row. */
+function addExpression(): void {
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Add expression' }))
+}
+
 function openSettings(): HTMLElement {
   const trigger = screen.getByRole('button', { name: 'Settings' })
   fireEvent.click(trigger)
@@ -333,7 +339,7 @@ describe('VGA 2D vertical slice', () => {
       target: { value: '(1, 2)' },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'V2 = e2' },
     })
@@ -341,7 +347,7 @@ describe('VGA 2D vertical slice', () => {
       target: { value: '(-1, 3)' },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 3' }), {
       target: { value: 'V = [V1, V2]' },
     })
@@ -850,7 +856,7 @@ describe('VGA 2D vertical slice', () => {
     render(<App />)
     const scalar = screen.getByRole('textbox', { name: 'Expression 1' })
     fireEvent.change(scalar, { target: { value: 's = 2' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const vector = screen.getByRole('textbox', { name: 'Expression 2' })
     fireEvent.change(vector, { target: { value: 'V1 = vector(s, 1)' } })
     const head = screen.getByRole('button', { name: 'Move head of V1' })
@@ -919,7 +925,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'V = vector(2, 1)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'W = vector(1, 0)' },
     })
@@ -953,7 +959,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'V = vector(2, 1)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'W = vector(1, 0)' },
     })
@@ -981,7 +987,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'V = vector(2, 1)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'W = vector(1, 0)' },
     })
@@ -1004,7 +1010,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'V1 = vector(1, 0)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'V2 = vector(0, 1)' },
     })
@@ -1042,7 +1048,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'V = vector(2, 1)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'W = vector(1, 0)' },
     })
@@ -1077,7 +1083,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'V1 = vector(1, 0)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'V2 = vector(0, 1)' },
     })
@@ -1107,11 +1113,11 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'V1 = vector(1, 0)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'V2 = vector(0, 1)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 3' }), {
       target: { value: 'V3 = vector(-1, 0)' },
     })
@@ -1149,7 +1155,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Position 1' }), {
       target: { value: '(1, 1)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'V = vector(1, 0)' },
     })
@@ -1174,14 +1180,14 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Position 1' }), {
       target: { value: 'V2.position' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'V2 = vector(1, 0)' },
     })
     fireEvent.change(screen.getByRole('textbox', { name: 'Position 2' }), {
       target: { value: 'B.position' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 3' }), {
       target: { value: 'B = V1 ^ V2' },
     })
@@ -1207,7 +1213,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'V = vector(2, 1)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'W = vector(1, 0)' },
     })
@@ -1234,7 +1240,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Position 1' }), {
       target: { value: 'B.head' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'B = vector(0, 1)' },
     })
@@ -1251,7 +1257,7 @@ describe('VGA 2D vertical slice', () => {
     const { container } = render(<App />)
     const vectorSource = screen.getByRole('textbox', { name: 'Expression 1' })
     fireEvent.change(vectorSource, { target: { value: 'V = vector(2, 1)' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'B = 4e12' },
     })
@@ -1431,11 +1437,11 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'A = 1' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'B = 2' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 3' }), {
       target: { value: 'C = 3' },
     })
@@ -1483,7 +1489,7 @@ describe('VGA 2D vertical slice', () => {
   it('moves the row of a focused expression with Alt+Arrow and keeps its caret', () => {
     render(<App />)
     for (const [index, value] of ['A = 1', 'B = 2', 'C = 3'].entries()) {
-      if (index > 0) fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+      if (index > 0) addExpression()
       fireEvent.change(screen.getByRole('textbox', { name: `Expression ${index + 1}` }), {
         target: { value },
       })
@@ -1520,7 +1526,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'A = 1' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'B = 2' },
     })
@@ -1550,7 +1556,7 @@ describe('VGA 2D vertical slice', () => {
   it('drops a dragged row exactly where the indicator was shown', () => {
     render(<App />)
     for (const [index, value] of ['A = 1', 'B = 2', 'C = 3', 'D = 4'].entries()) {
-      if (index > 0) fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+      if (index > 0) addExpression()
       fireEvent.change(screen.getByRole('textbox', { name: `Expression ${index + 1}` }), {
         target: { value },
       })
@@ -1772,7 +1778,7 @@ describe('VGA 2D vertical slice', () => {
     render(<App />)
     const first = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 1' })
     fireEvent.change(first, { target: { value: 'a = 1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const second = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 2' })
     fireEvent.change(second, { target: { value: 'b = 2' } })
     const firstRow = first.closest('.expression-item') as HTMLElement
@@ -1814,7 +1820,7 @@ describe('VGA 2D vertical slice', () => {
     render(<App />)
     const first = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 1' })
     fireEvent.change(first, { target: { value: 'a = 1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const second = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 2' })
     fireEvent.change(second, { target: { value: 'b = 2' } })
     const firstRow = first.closest('.expression-item') as HTMLElement
@@ -1843,7 +1849,7 @@ describe('VGA 2D vertical slice', () => {
     render(<App />)
     const first = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 1' })
     fireEvent.change(first, { target: { value: 'a = 1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const second = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 2' })
     fireEvent.change(second, { target: { value: 'b = 2' } })
     const firstRow = first.closest('.expression-item') as HTMLElement
@@ -1868,7 +1874,7 @@ describe('VGA 2D vertical slice', () => {
     render(<App />)
     const first = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 1' })
     fireEvent.change(first, { target: { value: 'a = 1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const second = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 2' })
     fireEvent.change(second, { target: { value: 'b = 2' } })
     const firstRow = first.closest('.expression-item') as HTMLElement
@@ -1904,7 +1910,7 @@ describe('VGA 2D vertical slice', () => {
       name: 'Step source',
     }), { target: { value: '1' } })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const animatedSource = screen.getByRole<HTMLInputElement>('textbox', {
       name: 'Expression 2',
     })
@@ -1920,7 +1926,7 @@ describe('VGA 2D vertical slice', () => {
       name: 'Step source',
     }), { target: { value: '1' } })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const independentSource = screen.getByRole<HTMLInputElement>('textbox', {
       name: 'Expression 3',
     })
@@ -1967,7 +1973,7 @@ describe('VGA 2D vertical slice', () => {
     const inputs: HTMLInputElement[] = []
     sources.forEach((source, index) => {
       if (index > 0) {
-        fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+        addExpression()
       }
       const input = screen.getByRole<HTMLInputElement>('textbox', {
         name: `Expression ${index + 1}`,
@@ -2030,7 +2036,7 @@ describe('VGA 2D vertical slice', () => {
     expect(trigger).toHaveFocus()
 
     openSettings()
-    const outsideControl = screen.getByRole('button', { name: 'Add expression' })
+    const outsideControl = screen.getByRole('button', { name: 'Add' })
     fireEvent.pointerDown(outsideControl)
     expect(screen.queryByRole('switch', { name: 'Grid' })).not.toBeInTheDocument()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
@@ -2203,7 +2209,7 @@ describe('VGA 2D vertical slice', () => {
   it('adds independent expressions and renders their vectors in list order', () => {
     render(<App />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const second = screen.getByRole('textbox', { name: 'Expression 2' })
     fireEvent.change(second, { target: { value: 'vector(-1, 2)' } })
 
@@ -2221,10 +2227,10 @@ describe('VGA 2D vertical slice', () => {
 
     const first = screen.getByRole('textbox', { name: 'Expression 1' })
     fireEvent.change(first, { target: { value: 'V1 = vector(1, 1)' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const second = screen.getByRole('textbox', { name: 'Expression 2' })
     fireEvent.change(second, { target: { value: 'V2 = vector(2, 1)' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const third = screen.getByRole('textbox', { name: 'Expression 3' })
     fireEvent.change(third, { target: { value: 'B = V1 * V2' } })
 
@@ -2395,11 +2401,11 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), {
       target: { value: 'V = vector(2, 0)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'W = vector(0, 2)' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 3' }), {
       target: { value: 'B = V ^ W' },
     })
@@ -2782,7 +2788,7 @@ describe('VGA 2D vertical slice', () => {
   it('keeps sibling results when one expression is invalid or deleted', () => {
     render(<App />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     const first = screen.getByRole('textbox', { name: 'Expression 1' })
     const second = screen.getByRole('textbox', { name: 'Expression 2' })
     fireEvent.change(first, { target: { value: 'vector(1)' } })
@@ -2980,7 +2986,7 @@ describe('VGA 2D vertical slice', () => {
     vi.useFakeTimers()
     try {
       render(<App />)
-      fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+      addExpression()
       fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
         target: { value: 'e1 ^ e2' },
       })
@@ -3359,7 +3365,7 @@ describe('PGA 2D foundation workflow', () => {
     // Every showcase row evaluates; the tests below start from a single new
     // row, without the appearance the showcase example gives its rows.
     expect(screen.queryByText(/^(LANG|ALG)_/)).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     for (const textbox of screen.getAllByRole('textbox', { name: /^(Expression|Annotation) \d+$/ }).slice(0, -1)) {
       fireEvent.change(textbox, { target: { value: '' } })
       fireEvent.keyDown(textbox, { key: 'Backspace' })
@@ -3449,7 +3455,7 @@ describe('PGA 2D foundation workflow', () => {
     selectPga()
     const first = screen.getByRole('textbox', { name: 'Expression 1' })
     fireEvent.change(first, { target: { value: 'A = point(0, 0)' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     // P's first point sits just above and right of A, where A's label goes.
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), {
       target: { value: 'P = [point(0.15, 0.15), point(3, 0), point(3, 3)]' },
@@ -4097,7 +4103,7 @@ describe('stroke width and opacity from the appearance menu (#221)', () => {
   it('draws a width that follows a scalar, and falls back to the default with a red line', () => {
     render(<App />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'V = vector(2, 1)' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), { target: { value: 'w = 2' } })
     const shaft = () => document.querySelector('line.vector[aria-label="V"]') as SVGLineElement
     expect(shaft()).not.toHaveAttribute('style')
@@ -4300,7 +4306,7 @@ describe('labels edited under the expression and placed from the menu (#226)', (
   it('moves an automatic label away from another point', () => {
     render(<App />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'V = vector(2, 1)' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    addExpression()
     // W's base handle sits just above and right of V's head.
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), { target: { value: 'W = vector(1, 1)' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Position 2' }), { target: { value: '(2.15, 1.15)' } })
@@ -4826,7 +4832,7 @@ describe('local library of named graphs (#212)', () => {
 
   describe('saving while sliders play (#265)', () => {
     const addScalar = (index: number, text: string) => {
-      if (index > 1) fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+      if (index > 1) addExpression()
       const field = screen.getByRole<HTMLInputElement>('textbox', { name: `Expression ${index}` })
       fireEvent.change(field, { target: { value: text } })
       return { field, row: field.closest('.expression-item') as HTMLElement }
@@ -5041,7 +5047,7 @@ describe('local library of named graphs (#212)', () => {
 
     // New asks before discarding unsaved changes, inside the menu.
     fireEvent.change(source(), { target: { value: 'A = vector(9, 9)' } })
-    fireEvent.click(within(openLibrary()).getByRole('button', { name: '+ New graph' }))
+    fireEvent.click(within(openLibrary()).getByRole('button', { name: 'New graph' }))
     const confirm = within(libraryMenu()).getByRole('alertdialog', { name: 'Confirm' })
     expect(confirm).toHaveTextContent('not saved in the library')
     fireEvent.click(within(confirm).getByRole('button', { name: 'Discard and create' }))
@@ -5270,7 +5276,7 @@ describe('local library of named graphs (#212)', () => {
       render(<App />)
       fireEvent.change(source(), { target: { value: 'A = vector(1, 0)' } })
       saveAs('First')
-      fireEvent.click(within(openLibrary()).getByRole('button', { name: '+ New graph' }))
+      fireEvent.click(within(openLibrary()).getByRole('button', { name: 'New graph' }))
       expect(source()).toHaveValue('')
       expect(screen.queryByRole('region', { name: 'Library' })).not.toBeInTheDocument()
       fireEvent.click(within(openLibrary()).getByRole('button', { name: 'Open First' }))

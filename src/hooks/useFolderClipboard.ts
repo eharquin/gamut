@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type ClipboardEvent, type RefObject } from 'react'
-import { readClipboardHtml, writeClipboard } from '../application/clipboard'
+import { writeClipboard } from '../application/clipboard'
 import type { EvaluatedDocumentItem } from '../application/evaluateDocument'
 import { DocumentFormatError, type CanonicalDocument } from '../document/canonicalDocument'
 import type { DocumentCommand } from '../document/documentCommands'
@@ -45,8 +45,6 @@ export type FolderClipboard = Readonly<{
   copyRow(itemId: string): void
   /** Pastes a copied folder from a paste event in the panel, outside the source editors. */
   onPanelPaste(event: ClipboardEvent<HTMLElement>): void
-  /** Reads the clipboard and pastes the folder it holds at the end of the graph. */
-  pasteFromClipboard(): void
 }>
 
 const NOTICE_MS = 6000
@@ -213,23 +211,5 @@ export function useFolderClipboard({
     pasteFolder(text, placementOf(event.target))
   }, [notify, pasteFolder, placementOf])
 
-  const pasteFromClipboard = useCallback(() => {
-    void readClipboardHtml().then((html) => {
-      if (html === 'unavailable') {
-        notify('This browser does not let GAMUT read the clipboard. Press Ctrl+V or ⌘V in the expression panel to paste a folder or an expression.', NOTICE_MS)
-        return
-      }
-      let text
-      try {
-        text = html === null ? null : fragmentFromHtml(html)
-      } catch (error) {
-        notify(`The copied rows cannot be pasted. ${error instanceof Error ? error.message : String(error)}`, NOTICE_MS)
-        return
-      }
-      if (text === null) notify('The clipboard holds no copied folder or expression. Copy one with Copy folder or Copy expression, in its appearance menu.', NOTICE_MS)
-      else pasteFolder(text, null)
-    })
-  }, [notify, pasteFolder])
-
-  return { copyFolder, copyRow, onPanelPaste, pasteFromClipboard }
+  return { copyFolder, copyRow, onPanelPaste }
 }

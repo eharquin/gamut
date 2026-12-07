@@ -85,8 +85,7 @@ To be completed on every browser in the table above, on the release build.
   them back; with the keyboard, hold Enter.
 - [ ] **Copy folder** in one graph and paste it with Ctrl+V or ⌘V into a graph
   in another tab and another browser; read the summary; paste again and get
-  `Name 2`; paste into an expression and get its sources one per line; use
-  **Paste folder** in the add menu.
+  `Name 2`; paste into an expression and get its sources one per line.
 - [ ] In a folder of vectors and lines, turn on **Color** only: every row takes
   the color and keeps its stroke, the master switch is mixed, and a row's
   menu shows **Color** disabled naming the folder; turn on **Vectors**: only

@@ -49,7 +49,7 @@ const stored = () => parseCanonicalDocument(window.localStorage.getItem(ACTIVE_D
 
 /** Opens the add menu of the toolbar and chooses one of its items. */
 function openAddMenuItem(name: string) {
-  fireEvent.click(screen.getByRole('button', { name: 'More to add' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }))
   fireEvent.click(screen.getByRole('menuitem', { name }))
 }
 

@@ -192,7 +192,7 @@ describe('scene sharing in the application', () => {
         fireEvent.click(within(within(menu()).getByRole('alertdialog')).getByRole('button', { name: /^Discard/ }))
       } else {
         fireEvent.click(screen.getByRole('button', { name: 'Library' }))
-        fireEvent.click(within(menu()).getByRole('button', { name: action === 'New' ? '+ New graph' : 'Open Other' }))
+        fireEvent.click(within(menu()).getByRole('button', { name: action === 'New' ? 'New graph' : 'Open Other' }))
         fireEvent.click(within(within(menu()).getByRole('alertdialog')).getByRole('button', { name: /^Discard/ }))
       }
       await waitFor(() => expect(screen.getByRole('textbox', { name: 'Open graph name' })).not.toHaveValue('Shared scene (temporary)'))

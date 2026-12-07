@@ -330,7 +330,7 @@ write makes a revision of the gist.
   or for any other graph, asks to discard them, as for a graph of My library.
   Closing or reloading the page with unsaved changes asks the browser's
   confirmation.
-- **New graph** adds an empty graph of the current algebra, named as it asks,
+- **New graph** (the **+** button) adds an empty graph of the current algebra, named as it asks,
   and opens it.
 - **Copy to project**, on a graph of My library, adds a copy of it to the
   project, with a new document identity.
@@ -338,7 +338,7 @@ write makes a revision of the gist.
   name, so that links with `&file=` keep working.
 - **Remove** deletes the graph's file from the gist after a confirmation.
   Pinned links of earlier revisions still show it.
-- **Move**, **New folder**, renaming and removing a folder, reordering, and
+- **Move**, **Add folder**, renaming and removing a folder, reordering, and
   renaming the project change only `gamut.project.json`. A removed folder
   moves its graphs to the folder above it.
 

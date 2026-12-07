@@ -111,7 +111,7 @@ const key = (field: HTMLElement, name: string, options: Record<string, unknown> 
 
 /** Opens the add menu of the toolbar and chooses one of its items. */
 function openAddMenuItem(name: string) {
-  fireEvent.click(screen.getByRole('button', { name: 'More to add' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }))
   fireEvent.click(screen.getByRole('menuitem', { name }))
 }
 
@@ -417,30 +417,29 @@ describe('interface scenarios', () => {
 
   it('adds an expression, a comment, or a folder from the add menu, by pointer and keyboard', async () => {
     open(doc(['A = 1']))
-    const toggle = screen.getByRole('button', { name: 'More to add' })
+    const toggle = screen.getByRole('button', { name: 'Add' })
+    expect(toggle).toHaveAttribute('aria-haspopup', 'menu')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    // + adds an expression directly.
-    fireEvent.click(screen.getByRole('button', { name: 'Add expression' }))
+    // + opens the menu; Expression adds a row.
+    openAddMenuItem('Add expression')
     expect(panel()).toEqual(['A = 1', ''])
     // The menu adds a comment, which is a note to write in.
     openAddMenuItem('Add comment')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(panel()).toEqual(['A = 1', '', '"'])
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Annotation 3' })).toHaveFocus())
-    // Each item that a row can do too shows the key that does it there; a copied folder is pasted (#366).
+    // Each item shows the key that does the same in a row; a copied folder is pasted with Ctrl/Cmd+V.
     fireEvent.click(toggle)
     const menu = screen.getByRole('menu', { name: 'Add' })
-    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['ExpressionEnter', 'Comment"', 'Folder/', 'Paste'])
-    // The first item takes focus; the arrows move through the items, Escape closes and returns to the arrow.
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['ExpressionEnter', 'Comment"', 'Folder/'])
+    // The first item takes focus; the arrows move through the items, Escape closes and returns to +.
     expect(within(menu).getByRole('menuitem', { name: 'Add expression' })).toHaveFocus()
-    key(menu, 'ArrowUp')
-    expect(within(menu).getByRole('menuitem', { name: 'Paste' })).toHaveFocus()
     key(menu, 'ArrowUp')
     expect(within(menu).getByRole('menuitem', { name: 'New folder' })).toHaveFocus()
     key(menu, 'Escape')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(toggle).toHaveFocus()
-    // ArrowDown on the arrow opens the menu too.
+    // ArrowDown on + opens the menu too.
     key(toggle, 'ArrowDown')
     fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'New folder' }))
     expect(screen.getByRole('textbox', { name: 'Name of folder New folder' })).toHaveFocus()

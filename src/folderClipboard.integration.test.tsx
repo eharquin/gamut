@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { parseCanonicalDocument, serializeCanonicalDocument, toCanonicalDocument } from './document/canonicalDocument'
@@ -12,11 +12,9 @@ let written: Record<string, string> | null = null
 class TestClipboardItem {
   readonly items: Record<string, Blob>
   constructor(items: Record<string, Blob>) { this.items = items }
-  get types() { return Object.keys(this.items) }
-  async getType(type: string) { return this.items[type] }
 }
 
-function stubClipboard(read?: () => Promise<TestClipboardItem[]>) {
+function stubClipboard() {
   vi.stubGlobal('ClipboardItem', TestClipboardItem)
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
@@ -24,7 +22,6 @@ function stubClipboard(read?: () => Promise<TestClipboardItem[]>) {
       write: vi.fn(async (items: TestClipboardItem[]) => {
         written = Object.fromEntries(await Promise.all(Object.entries(items[0].items).map(async ([type, blob]) => [type, await blob.text()])))
       }),
-      ...(read ? { read: vi.fn(read) } : {}),
     },
   })
 }
@@ -172,27 +169,6 @@ describe('copying a folder into another graph (#366)', () => {
     paste(handleFor('B = 5'), clipboardOf(source(), ['Sums']))
     expect(notice()).toBe('The paste would make more than 256 folders; nothing was changed.')
     expect(screen.queryByRole('button', { name: /^Folder Sums, level/ })).toBeNull()
-  })
-
-  it('pastes from the add menu at the end of the graph, or says how to paste when the clipboard cannot be read', async () => {
-    const clipboard = clipboardOf(source(), ['Sums'])
-    stubClipboard(async () => [new TestClipboardItem({
-      'text/plain': new Blob([clipboard['text/plain']]),
-      'text/html': new Blob([clipboard['text/html']]),
-    })])
-    open(target())
-    fireEvent.click(screen.getByRole('button', { name: 'More to add' }))
-    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' })) })
-    await waitFor(() => expect(folderButton('Sums')).toBeInTheDocument())
-    expect(sources()).toEqual(['B = 5', 'C = B + 1', 'S = 2'])
-    cleanup()
-
-    stubClipboard()
-    open(target())
-    fireEvent.click(screen.getByRole('button', { name: 'More to add' }))
-    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' })) })
-    await waitFor(() => expect(notice()).toBe(
-      'This browser does not let GAMUT read the clipboard. Press Ctrl+V or ⌘V in the expression panel to paste a folder or an expression.'))
   })
 })
 

@@ -831,7 +831,7 @@ between browsers; a custom clipboard format would be read only by the
 browser that wrote it.
 
 **Pasting.** A paste in the expression panel outside a source editor or a
-name field, or **Paste** in the add menu, grafts the folder after the
+name field grafts the folder after the
 row or folder that holds the focus, or at the end of the top level. Since the
 interface keeps every folder at the top level, a paste from inside a folder
 goes after that top-level folder. The folder takes the first of `Name`,
