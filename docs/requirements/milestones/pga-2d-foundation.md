@@ -23,7 +23,8 @@ interpretation and visualizer identifiers.
 A user, without developer tools, shall be able to:
 
 - start a new PGA(2) document, or switch an empty document to PGA(2), and see
-  the algebra identified in the header and the algebra information dialog;
+  the algebra identified at the top of the expression panel and the algebra
+  information dialog;
 - write points with `point(x, y)` and `point(x, y, w)`, ideal points with
   `ipoint(x, y)`, and lines with `line(a, b, c)`;
 - meet two lines with `^`, join two points with `&`, test incidence with

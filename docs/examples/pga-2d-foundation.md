@@ -158,7 +158,7 @@ already declares `A`, `B`, and `C`.
 ## Save, reload, export, and import
 
 1. Reload the page: the algebra, interpretation, sources, and appearance return
-   from local storage, and the badge still reads `PGA · 2D`.
+   from local storage, and the algebra menu still reads `PGA`.
 2. Export the document and re-import it: the algebra record `org.multivector.pga`
    with `{ "dimension": 2 }`, the interpretation `org.multivector.pga-2d`, and
    the visualizer are preserved.

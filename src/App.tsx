@@ -87,6 +87,8 @@ import { LibraryPanel } from './components/LibraryPanel'
 import { SceneThumbnail } from './components/SceneThumbnail'
 import { prepareSceneThumbnails } from './components/sceneThumbnailDrawing'
 import { showcaseExample } from './examples'
+import { logoExample } from './examples/logoGraphs'
+import { matches } from './hooks/useMediaQuery'
 import { selectDroppedDocument } from './document/droppedDocument'
 import { MIGRATION_NOTICE_MS, migrationNotice } from './document/migrationNotice'
 import { createSceneLink, decodeSceneFragment, hasSceneFragment, SHARE_URL_WARNING_LENGTH } from './document/sceneLink'
@@ -119,6 +121,7 @@ import {
   isInterfaceAccent,
   type InterfaceAccent,
 } from './presentation/interfaceAccent'
+import { AlgebraMenu } from './components/AlgebraMenu'
 import './App.css'
 
 // Composition root: the runtime's registered definitions. A document's
@@ -1312,6 +1315,13 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     openLibraryEntry, newLibraryGraph, renameLibraryEntry, renameOpenGraph, duplicateLibraryEntry,
     deleteLibraryEntry, openExample, addExampleToLibrary, exportLibrary, importLibrary,
   } = librarySession
+  // A long press on the header logo, which closes its G, opens the logo
+  // graph of the theme on screen.
+  const openLogoGraph = () => {
+    const dark = theme === 'dark' || (theme === 'system' && matches('(prefers-color-scheme: dark)'))
+    const example = logoExample(dark ? 'dark' : 'light')
+    if (example) openExample(example)
+  }
   /** The viewport the library panel is laid over on a narrow window. */
   const [viewportHost, setViewportHost] = useState<HTMLElement | null>(null)
 
@@ -1621,14 +1631,16 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     }),
     copyRow: folderClipboard.copyRow,
   }
+  const algebraChoices = algebraRegistry.definitions().map((definition) => ({
+    algebraId: definition.algebraId,
+    badge: definition.badge,
+    name: definition.info({}).name,
+  }))
   const documentHeaderRefs: DocumentHeaderRefs = {
-    algebraInfoButtonRef,
     saveButtonRef,
     libraryButtonRef,
   }
   const documentHeaderActions: DocumentHeaderActions = {
-    selectAlgebra,
-    showAlgebraInfo: () => setInfoDialog('algebra'),
     renameGraph: renameOpenGraph,
     saveToLibrary: saveToLibraryRequest,
     toggleLibrary,
@@ -1644,6 +1656,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       if (!libraryOpen) toggleLibrary()
       else document.getElementById('library-tab-project')?.click()
     },
+    openLogoGraph,
   }
   // Project mode (#428): the open graph is a graph of a gist project.
   const sharedProject = librarySession.sharedProject
@@ -1655,13 +1668,12 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       {/* Embed mode (#215) keeps the canvas alone: no header, notices, or panels. */}
       {!embed && <>
       <DocumentHeader
-        algebraBadge={algebraDefinition.badge}
-        algebraChoices={algebraRegistry.definitions().map((definition) => ({
-          algebraId: definition.algebraId,
-          badge: definition.badge,
-          name: definition.info({}).name,
-        }))}
-        selectedAlgebraId={algebraDefinition.algebraId}
+        history={{
+          canUndo: history.past.length > 0,
+          canRedo: history.future.length > 0,
+          onUndo: () => dispatchHistoryWithFocus('undo'),
+          onRedo: () => dispatchHistoryWithFocus('redo'),
+        }}
         graphName={graphName}
         temporarySession={librarySession.temporaryName}
         unsavedChanges={unsavedChanges}
@@ -1715,33 +1727,16 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onAddFolder={folders.createFolder}
               onPasteFolder={folderClipboard.pasteFromClipboard}
             />
-            <div className="expression-history-controls" role="group" aria-label="Expression history">
-              <button
-                type="button"
-                className="history-command"
-                disabled={history.past.length === 0}
-                aria-label="Undo document change"
-                title="Undo (Ctrl/Cmd+Z)"
-                onClick={() => dispatchHistoryWithFocus('undo')}
-              >
-                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-                  <path d="M6.5 3.5L3 7l3.5 3.5" />
-                  <path d="M3.5 7h7.25a4.25 4.25 0 0 1 0 8.5H8" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                className="history-command"
-                disabled={history.future.length === 0}
-                aria-label="Redo document change"
-                title="Redo (Ctrl/Cmd+Shift+Z)"
-                onClick={() => dispatchHistoryWithFocus('redo')}
-              >
-                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-                  <path d="M11.5 3.5L15 7l-3.5 3.5" />
-                  <path d="M14.5 7H7.25a4.25 4.25 0 0 0 0 8.5H10" />
-                </svg>
-              </button>
+            {/* The algebra the rows are read in, centred; undo and redo, in the header, can change it too. */}
+            <div className="expression-toolbar-algebra">
+              <AlgebraMenu
+                badge={algebraDefinition.badge}
+                choices={algebraChoices}
+                selectedAlgebraId={algebraDefinition.algebraId}
+                onSelect={selectAlgebra}
+                onInfo={() => setInfoDialog('algebra')}
+                infoButtonRef={algebraInfoButtonRef}
+              />
             </div>
             {noViz && <>
               <span className="workspace-mode" role="status">NoViz calculator</span>
@@ -1855,7 +1850,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               <span className="expression-reference-chevron" aria-hidden="true">▾</span>
               <span aria-hidden="true">?</span>
               <span>Expression reference</span>
-              <span className="expression-reference-badge">{algebraDefinition.badge}</span>
             </button>
           </div>
           <section

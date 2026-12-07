@@ -8,15 +8,36 @@
 
 .app-header {
   min-height: 56px;
-  display: flex;
+  /* Three columns, the outer two of equal width, so the logo is centred. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 14px;
+  column-gap: 14px;
   padding: 0 22px;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
   flex-shrink: 0;
   padding-block: 8px;
+}
+
+.header-start,
+.header-end {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* Left, above the expression panel: undo and redo, then the project. */
+.header-start {
+  gap: 14px;
+}
+
+/* Undo and redo: the history of the whole graph, algebra included. */
+.header-history {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
 .share-result {
@@ -62,16 +83,31 @@
 }
 
 .app-title {
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  border-radius: 4px;
   text-decoration: none;
+  /* The long press is the logo's own: no callout, selection or drag. */
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
 }
 
-.app-title:hover {
-  color: var(--accent);
+
+/* The logo: G and A in ink, M, U and T in a lighter tone, both from the theme. */
+.app-logo {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+
+.app-logo-ink {
+  stroke: var(--logo-ink);
+}
+
+.app-logo-mut {
+  stroke: var(--logo-mut);
+  stroke-opacity: 0.5;
 }
 
 .app-title:focus-visible,
@@ -119,31 +155,16 @@
    wider space and a thin rule (#249, #212). A group that does not fit wraps
    to the next line as a block. */
 /*
- * Project mode: the project's name, centred between the algebra menu and the
- * actions. Its slot shrinks to nothing rather than push the actions to a
- * second line, and the name is cut with an ellipsis.
+ * Project mode: the project's name, at the left of the header, over the name
+ * of the open graph. It shrinks rather than push the logo, and the name
+ * is cut with an ellipsis.
  */
-.header-project-slot {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  justify-content: center;
-}
-
-/* A thin rule between the wordmark and the algebra. */
-.app-title-rule {
-  width: 1px;
-  height: 20px;
-  margin-right: -8px;
-  background: var(--border-strong);
-}
-
 .header-project {
   min-width: 0;
   max-width: min(100%, 560px);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .header-project-title {
@@ -169,7 +190,7 @@
   outline-offset: 1px;
 }
 
-/* The open graph's name, under the project's title, smaller and centred. */
+/* The open graph's name, under the project's title, smaller. */
 .header-project .graph-name-field {
   flex: 0 1 auto;
   width: min(320px, 100%);
@@ -178,7 +199,7 @@
 .header-project .graph-name,
 .header-project .graph-name-text {
   height: 20px;
-  text-align: center;
+  text-align: left;
   font-size: 0.78rem;
   color: var(--muted);
 }
@@ -514,14 +535,17 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
-/* Undo and redo sit in the middle of the toolbar, whatever is on either side. */
-.expression-history-controls {
+/* The algebra sits in the middle of the toolbar, whatever is on either side.
+   Its transform makes it a stacking context: the z-index lifts it, and the
+   menu it opens, above the expression rows below. */
+.expression-toolbar-algebra {
   position: absolute;
   inset-inline-start: 50%;
   transform: translateX(-50%);
+  z-index: 15;
   display: flex;
   align-items: center;
-  gap: 4px;
+  white-space: nowrap;
 }
 
 .history-command svg {
@@ -669,12 +693,6 @@ h2 {
 
 .expression-reference-button[aria-expanded='false'] .expression-reference-chevron {
   transform: rotate(-90deg);
-}
-
-.expression-reference-badge {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 0.66rem;
 }
 
 /* Shares the panel height between the list and the open reference. */
@@ -4085,8 +4103,26 @@ body.canvas-gesture .expression-panel {
 }
 
 @media (max-width: 760px) {
+  /* Narrow: the logo and undo and redo first, the commands wrap below. */
   .app-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
     padding: 0 16px;
+    padding-block: 8px;
+  }
+
+  .app-title {
+    order: -2;
+  }
+
+  /* Its children join the header's own line wrapping. */
+  .header-end {
+    display: contents;
+  }
+
+  .header-start {
+    order: -1;
   }
 
   .header-actions {
@@ -4213,6 +4249,17 @@ body.canvas-gesture .expression-panel {
   gap: 5px;
 }
 
+/* The algebra's short name, PGA or VGA, is the button that opens the menu. */
+.algebra-badge-select {
+  height: 30px;
+  gap: 6px;
+  color: var(--text);
+}
+
+.algebra-badge-name {
+  font: 600 0.88rem var(--font-sans);
+}
+
 .algebra-badge-info {
   width: 24px;
   padding: 0;
@@ -4236,10 +4283,11 @@ body.canvas-gesture .expression-panel {
 .algebra-menu {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 15;
-  min-width: 300px;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(var(--panel-width, 100vw) - 20px);
   display: flex;
   flex-direction: column;
   padding: 4px;
