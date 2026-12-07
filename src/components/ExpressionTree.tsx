@@ -73,7 +73,7 @@ export function ExpressionTree({ document, folders, renderItem, folderActions, o
     const afterInFolder = after !== undefined && after.row.kind === 'entry' && folderKey(after.row.folder) === folderKey(row.folder)
     return inFolder(rows[index - 1]) ? afterInFolder ? 'middle' : 'last' : afterInFolder ? 'first' : 'only'
   }
-  return rows.map(({ row, hidden }, index) => {
+  const shown = rows.map(({ row, hidden }, index) => {
     const group = groupOf(index)
     if (row.kind === 'entry') {
       return (
@@ -85,6 +85,7 @@ export function ExpressionTree({ document, folders, renderItem, folderActions, o
     }
     const key = folderKey(row.path)
     const dropClass = target?.kind === 'before-folder' && folderKey(target.path) === key ? 'drop-before'
+      : target?.kind === 'after-folder' && folderKey(target.path) === key ? 'drop-after'
       : target?.kind === 'into-folder' && folderKey(target.path) === key ? 'drop-into' : undefined
     return (
       <div key={`folder:${key}`} className="folder-member" hidden={hidden} style={indent(row.depth)} data-kind="folder" data-group={group}>
@@ -129,4 +130,8 @@ export function ExpressionTree({ document, folders, renderItem, folderActions, o
       </div>
     )
   })
+  // A row dropped at the end goes after every row, past a last folder even
+  // when it is collapsed: the mark is under the last row shown, not on the
+  // last item, which may be hidden in that folder.
+  return target?.kind === 'end' ? [...shown, <div key="drop-end" className="drop-end-marker" aria-hidden="true" />] : shown
 }

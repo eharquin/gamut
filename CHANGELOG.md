@@ -39,8 +39,9 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   keeps those of the canvas and of the interface.
 
 - The handle that moves a row or a folder is a grey strip along its left
-  edge, shown with the row, instead of a column of dots; in the cards style
-  it follows the rounded corners of its card.
+  edge, always shown and darker when its row is under the pointer or
+  focused, instead of a column of dots; in the cards style it follows the
+  rounded corners of its card.
 
 - **+** in the expression toolbar opens the add menu (**Expression**,
   **Comment**, **Folder**); a copied folder or expression is pasted with
@@ -48,6 +49,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   graph** is a **+** and **New folder** becomes **Add folder** (#484).
 
 ### Fixed
+
+- A row can be dragged past a last folder that is collapsed: the bottom of a
+  collapsed folder's header drops the row after the folder, and the mark of a
+  drop at the end of the list shows under the last row shown, instead of on a
+  row hidden in that folder.
 
 - Typing in a numeric field of a folder's appearance menu keeps the focus in
   the field, instead of moving it to **Visible** after each character (#476).
