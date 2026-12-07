@@ -46,7 +46,7 @@ import { folderPlainName } from '../presentation/annotationText'
 /** Where a dragged row would land, shown by the panel while dragging. */
 export type DropTarget =
   | Readonly<{ kind: 'before' | 'after'; itemId: string }>
-  | Readonly<{ kind: 'before-folder'; path: FolderPath }>
+  | Readonly<{ kind: 'before-folder' | 'after-folder'; path: FolderPath }>
   | Readonly<{ kind: 'into-folder'; path: FolderPath }>
   | Readonly<{ kind: 'end' }>
 
@@ -306,7 +306,17 @@ export function useExpressionFolders({
         if (row.kind === 'entry') return row.folder.length === 0 ? { kind: upper ? 'before' : 'after', itemId: row.entry.id } : null
         return row.path.length === 1 ? { kind: 'before-folder', path: row.path } : null
       }
-      if (row.kind === 'folder') return upper ? { kind: 'before-folder', path: row.path } : { kind: 'into-folder', path: row.path }
+      if (row.kind === 'folder') {
+        // A collapsed folder shows nothing below its header: the bottom quarter
+        // of the header drops the row after the folder, which would otherwise
+        // be out of reach when the folder is the last row of a full panel.
+        if (isFolderCollapsed(document, row.path)) {
+          const offset = (clientY - rect.top) / rect.height
+          if (offset < 0.25) return { kind: 'before-folder', path: row.path }
+          return offset > 0.75 ? { kind: 'after-folder', path: row.path } : { kind: 'into-folder', path: row.path }
+        }
+        return upper ? { kind: 'before-folder', path: row.path } : { kind: 'into-folder', path: row.path }
+      }
       if (dragged.kind === 'item' && row.entry.id === dragged.itemId) return null
       return { kind: upper ? 'before' : 'after', itemId: row.entry.id }
     }

@@ -1813,8 +1813,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                   targets.draggableByConstruction(entry.item, entry.evaluation.entity)}
                 reducedMotion={reducedMotion}
                 dropBefore={target?.kind === 'before' && target.itemId === itemId}
-                dropAfter={(target?.kind === 'after' && target.itemId === itemId) ||
-                  (target?.kind === 'end' && index === evaluatedItems.length - 1)}
+                dropAfter={target?.kind === 'after' && target.itemId === itemId}
                 listExpanded={expandedListIds.has(entry.item.id)}
                 appearanceOpen={appearanceItemId === entry.item.id}
                 normalizationChoiceActive={normalizationChoiceId === entry.item.id}

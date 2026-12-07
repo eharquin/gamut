@@ -1102,18 +1102,15 @@ h2 {
   border: 0;
   cursor: grab;
   touch-action: none;
-  opacity: 0;
-  transition: opacity 100ms ease, background 120ms ease;
+  transition: background 120ms ease;
 }
 
+/* With its row under the pointer or focused, the strip darkens a step. */
 .expression-item:hover .reorder-handle,
 .expression-item:focus-within .reorder-handle,
+.folder-row:hover .folder-handle,
+.folder-row:focus-within .folder-handle,
 .reorder-handle:focus-visible {
-  opacity: 1;
-}
-
-/* Under the pointer, the strip darkens a step. */
-.reorder-handle:hover {
   background: color-mix(in srgb, var(--text) 13%, transparent);
 }
 
@@ -1124,7 +1121,16 @@ body.reordering-items {
 
 body.reordering-items .reorder-handle {
   cursor: grabbing;
-  opacity: 1;
+}
+
+/* Where a row dropped at the end of the list goes: under the last row shown. */
+.drop-end-marker {
+  flex-shrink: 0;
+  height: 2px;
+  margin-top: -2px;
+  position: relative;
+  z-index: 1;
+  background: var(--accent);
 }
 
 /* Inset shadow avoids layout shift from a separate indicator element. */
@@ -5127,6 +5133,10 @@ html.has-embed-background .canvas-frame {
   box-shadow: inset 0 2px 0 0 var(--accent);
 }
 
+.folder-row.drop-after {
+  box-shadow: inset 0 -2px 0 0 var(--accent);
+}
+
 .folder-row.drop-into {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
@@ -5199,7 +5209,6 @@ html.has-embed-background .canvas-frame {
 
 .folder-row .folder-handle {
   align-self: stretch;
-  opacity: 0;
 }
 
 /* The number of rows shows with the row's actions. */
@@ -5210,12 +5219,6 @@ html.has-embed-background .canvas-frame {
 
 .folder-row:hover .folder-count,
 .folder-row:focus-within .folder-count {
-  opacity: 1;
-}
-
-.folder-row:hover .folder-handle,
-.folder-row:focus-within .folder-handle,
-body.reordering-items .folder-handle {
   opacity: 1;
 }
 

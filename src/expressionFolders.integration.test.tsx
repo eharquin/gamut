@@ -389,6 +389,67 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     expect(visibleSources()).toEqual(['B = 2', 'A = 1', 'C = A + B'])
   })
 
+  it('drops a row after a last folder that is collapsed, marked under that folder', () => {
+    open({
+      ...flat(),
+      items: flat().items.map((item, index) => index === 2 ? { ...item, folder: ['Sums'] } : item),
+      folders: [{ path: ['Sums'], collapsed: true }],
+    })
+    const header = folderButton('Sums').closest('.folder-row') as HTMLElement
+    const rows = screen.getAllByRole('textbox', { name: /^Expression \d+$/ })
+      .map((element) => element.closest('.expression-item') as HTMLElement)
+    rows.forEach((row, index) => {
+      row.getBoundingClientRect = () => (row.closest('[hidden]')
+        ? { top: 0, bottom: 0, height: 0 } : { top: index * 40, bottom: 40 + index * 40, height: 40 }) as DOMRect
+    })
+    header.getBoundingClientRect = () => ({ top: 80, bottom: 110, height: 30 }) as DOMRect
+    fireEvent.pointerDown(handleFor('A = 1'), { pointerId: 1 })
+    // A collapsed folder's header has three zones: before, into, and after it,
+    // which a full panel leaves as the only way past a last folder.
+    fireEvent.pointerMove(window, { clientY: 84 })
+    expect(header).toHaveClass('drop-before')
+    fireEvent.pointerMove(window, { clientY: 95 })
+    expect(header).toHaveClass('drop-into')
+    fireEvent.pointerMove(window, { clientY: 107 })
+    expect(header).toHaveClass('drop-after')
+    expect(document.querySelector('.drop-end-marker')).toBeNull()
+    // Below the collapsed folder, the mark is under it, at the end of the list,
+    // not on the row hidden in the folder.
+    fireEvent.pointerMove(window, { clientY: 130 })
+    const marker = document.querySelector('.drop-end-marker')
+    expect(marker).not.toBeNull()
+    let shown = marker!.previousElementSibling
+    while (shown?.hasAttribute('hidden')) shown = shown.previousElementSibling
+    expect(shown).toContainElement(header)
+    expect(document.querySelector('.drop-before, .drop-after, .drop-into')).toBeNull()
+    fireEvent.pointerUp(window, { pointerId: 1 })
+    expect(document.querySelector('.drop-end-marker')).toBeNull()
+    expect(folderButton('Sums')).toHaveAccessibleName('Folder Sums, level 1, 1 row')
+    expect(visibleSources()).toEqual(['B = 2', 'A = 1'])
+    expect(stored().items.map(({ source }) => source)).toEqual(['B = 2', 'C = A + B', 'A = 1'])
+  })
+
+  it('drops a row after a collapsed folder from the bottom of its header', () => {
+    open({
+      ...flat(),
+      items: flat().items.map((item, index) => index === 2 ? { ...item, folder: ['Sums'] } : item),
+      folders: [{ path: ['Sums'], collapsed: true }],
+    })
+    const header = folderButton('Sums').closest('.folder-row') as HTMLElement
+    screen.getAllByRole('textbox', { name: /^Expression \d+$/ })
+      .map((element) => element.closest('.expression-item') as HTMLElement)
+      .forEach((row, index) => {
+        row.getBoundingClientRect = () => (row.closest('[hidden]')
+          ? { top: 0, bottom: 0, height: 0 } : { top: index * 40, bottom: 40 + index * 40, height: 40 }) as DOMRect
+      })
+    header.getBoundingClientRect = () => ({ top: 80, bottom: 110, height: 30 }) as DOMRect
+    fireEvent.pointerDown(handleFor('A = 1'), { pointerId: 1 })
+    fireEvent.pointerMove(window, { clientY: 107 })
+    fireEvent.pointerUp(window, { pointerId: 1 })
+    expect(folderButton('Sums')).toHaveAccessibleName('Folder Sums, level 1, 1 row')
+    expect(stored().items.map(({ source }) => source)).toEqual(['B = 2', 'C = A + B', 'A = 1'])
+  })
+
   it('drops a dragged folder before another folder, never into it', () => {
     open({
       ...flat(),
@@ -708,7 +769,8 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     const header = folderButton('Sums').closest('.folder-row') as HTMLElement
     header.getBoundingClientRect = () => ({ top: 120, bottom: 150, height: 30 }) as DOMRect
     fireEvent.pointerDown(handleFor('A = 1'), { pointerId: 1 })
-    fireEvent.pointerMove(window, { clientY: 145 })
+    // The middle of a collapsed folder's header; its bottom quarter is after it.
+    fireEvent.pointerMove(window, { clientY: 135 })
     expect(header).toHaveClass('drop-into')
     fireEvent.pointerUp(window, { pointerId: 1 })
     // Moving into a collapsed folder expands it, so the moved row stays visible.
