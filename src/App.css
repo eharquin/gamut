@@ -5729,6 +5729,22 @@ html.has-embed-background .canvas-frame {
   margin-left: auto;
 }
 
+/* In the panel toolbar, a plain icon button as the collapse button beside it (#492). */
+.panel-options .settings-menu-button {
+  background: transparent;
+  border: 0;
+}
+
+.panel-options .settings-menu-button:hover,
+.panel-options .settings-menu-button.is-open {
+  color: var(--accent);
+  background: var(--surface-active);
+}
+
+.panel-options .settings-menu-button:focus-visible {
+  outline-offset: 2px;
+}
+
 .panel-options ~ .panel-collapse {
   margin-left: 0;
 }
