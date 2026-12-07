@@ -157,7 +157,6 @@ export function FolderRow({
           onPointerDown={handle.onPointerDown}
           onKeyDown={handle.onKeyDown}
         >
-          <span aria-hidden="true">⠿</span>
         </button>
       )}
       <button
