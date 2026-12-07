@@ -2054,7 +2054,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 viewport={viewport}
                 grid={grid}
                 display={expressionDoc.view.display}
-                scale={objectRenderScale}
                 formatNumber={displayedNumber}
               />
               <SceneGlyphs
