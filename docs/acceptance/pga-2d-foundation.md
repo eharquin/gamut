@@ -2,12 +2,20 @@
 
 - **Issue:** [#145](https://github.com/eharquin/multivector/issues/145)
 - **Milestone:** [PGA 2D Foundation](../requirements/milestones/pga-2d-foundation.md)
-- **Status:** In progress
+- **Status:** Accepted, deprecated (2026-12-07)
 
 This record tracks the evidence required to accept the first plane-based
 PGA(2) workflow and, with it, the registered-algebra boundary. Automated
 evidence is recorded as it lands; a criterion stays pending until its manual
 and deployed evidence is complete where the milestone requires it.
+
+## Acceptance decision (2026-12-07)
+
+This release is **accepted as published, and deprecated**. The evidence still
+marked pending below was not collected: GAMUT is used through the online tool,
+which serves the latest release, and the effort goes to validating that one.
+From 0.6.7, a release is accepted after a manual check on Windows and on macOS
+with Safari ([project workflow](../project-workflow.md#7-accept-a-release-and-deprecate-the-earlier-ones)).
 
 ## Acceptance matrix
 

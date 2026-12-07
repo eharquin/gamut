@@ -1,6 +1,6 @@
 # Language Functions and Editing Milestone
 
-**Status:** Draft for review
+**Status:** Accepted (2026-12-07)
 **Kind:** Product milestone
 **Release:** [0.4.0](../../releases/0.4.0.md)
 **Depends on:** Library and Expression Organization (release 0.3.0), whose

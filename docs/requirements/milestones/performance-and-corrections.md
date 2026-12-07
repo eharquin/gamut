@@ -1,6 +1,6 @@
 # Performance and Corrections Milestone
 
-**Status:** Draft for review
+**Status:** Accepted (2026-12-07)
 **Kind:** Product milestone
 **Release:** [0.5.0](../../releases/0.5.0.md)
 **Depends on:** Language Functions and Editing (release 0.4.0), whose

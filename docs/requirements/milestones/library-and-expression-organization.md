@@ -1,6 +1,6 @@
 # Library and Expression Organization Milestone
 
-**Status:** Draft for review
+**Status:** Accepted (2026-12-07)
 **Kind:** Product milestone
 **Release:** [0.3.0](../../releases/0.3.0.md)
 **Depends on:** PGA 2D Foundation (release 0.2.0), whose acceptance record is

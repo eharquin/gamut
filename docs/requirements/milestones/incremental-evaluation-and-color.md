@@ -1,6 +1,6 @@
 # Incremental Evaluation and Color Milestone
 
-**Status:** Draft for review
+**Status:** Accepted (2026-12-07)
 **Kind:** Product milestone
 **Release:** 0.6.0 (release notes added with the release)
 **Depends on:** Performance and Corrections (release 0.5.0), whose acceptance

@@ -1,6 +1,6 @@
 # VGA Core Milestone
 
-**Status:** Draft for review
+**Status:** Accepted (2026-12-07)
 **Kind:** Engineering milestone
 **Depends on:** Language and Document Foundation
 **Date:** 2026-07-28

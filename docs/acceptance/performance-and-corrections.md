@@ -3,7 +3,7 @@
 - **Issue:** [#397](https://github.com/eharquin/gamut/issues/397)
 - **Release:** [0.5.0](../releases/0.5.0.md)
 - **Milestone:** [Performance and Corrections](../requirements/milestones/performance-and-corrections.md)
-- **Status:** In progress
+- **Status:** Accepted, deprecated (2026-12-07)
 
 This record tracks the evidence required to accept release 0.5.0:
 - Automated evidence is recorded as each issue lands.
@@ -12,6 +12,14 @@ This record tracks the evidence required to accept release 0.5.0:
 - A criterion stays pending until its manual evidence on the release build
   (`npm run preview`) is complete on the supported browsers.
 - The deployed evidence follows publication.
+
+## Acceptance decision (2026-12-07)
+
+This release is **accepted as published, and deprecated**. The evidence still
+marked pending below was not collected: GAMUT is used through the online tool,
+which serves the latest release, and the effort goes to validating that one.
+From 0.6.7, a release is accepted after a manual check on Windows and on macOS
+with Safari ([project workflow](../project-workflow.md#7-accept-a-release-and-deprecate-the-earlier-ones)).
 
 ## Reference environment
 

@@ -3,7 +3,7 @@
 - **Issue:** [#419](https://github.com/eharquin/gamut/issues/419)
 - **Release:** 0.6.0 ([release notes](../releases/0.6.0.md))
 - **Milestone:** [Incremental Evaluation and Color](../requirements/milestones/incremental-evaluation-and-color.md)
-- **Status:** Automated evidence ready; manual validation pending
+- **Status:** Accepted, deprecated (2026-12-07)
 
 This record tracks the evidence required to accept release 0.6.0:
 - Automated evidence is recorded as each issue lands.
@@ -11,6 +11,14 @@ This record tracks the evidence required to accept release 0.6.0:
   `bench/browser/measure.mjs` on the reference environment below.
 - A criterion stays pending until its manual evidence on the release build
   is complete on the supported browsers.
+
+## Acceptance decision (2026-12-07)
+
+This release is **accepted as published, and deprecated**. The evidence still
+marked pending below was not collected: GAMUT is used through the online tool,
+which serves the latest release, and the effort goes to validating that one.
+From 0.6.7, a release is accepted after a manual check on Windows and on macOS
+with Safari ([project workflow](../project-workflow.md#7-accept-a-release-and-deprecate-the-earlier-ones)).
 
 ## Reference environment
 
