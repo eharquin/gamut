@@ -2239,6 +2239,86 @@ span.object-kind {
   left: 16px;
 }
 
+.settings-accent {
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0 2px;
+  border: 0;
+  font-size: 0.76rem;
+}
+
+.settings-accent legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+/* Nine 24px targets fill the popover's inner width. */
+.settings-accent-swatches {
+  display: flex;
+  justify-content: space-between;
+  gap: 1px;
+}
+
+.settings-accent-swatch {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.settings-accent-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.settings-accent-fill {
+  width: 16px;
+  height: 16px;
+  background: var(--swatch-light);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+
+:root[data-theme='dark'] .settings-accent-fill:not(.is-ink) {
+  background: var(--swatch-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .settings-accent-fill:not(.is-ink),
+  :root[data-theme='system'] .settings-accent-fill:not(.is-ink) {
+    background: var(--swatch-dark);
+  }
+}
+
+/* Ink: the interface without a hue, half text colour, half ground. */
+.settings-accent-fill.is-ink {
+  background: linear-gradient(135deg, var(--text) 50%, var(--surface) 50%);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+/* The chosen swatch is ringed, so the choice survives greyscale (A11Y-002). */
+.settings-accent-swatch input:checked + .settings-accent-fill {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.settings-accent-swatch input:focus-visible + .settings-accent-fill {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.settings-accent-swatch:hover .settings-accent-fill {
+  transform: scale(1.12);
+}
+
 .settings-row-slider .settings-row-label {
   flex: 0 0 auto;
 }

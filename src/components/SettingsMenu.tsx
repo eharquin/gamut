@@ -4,6 +4,11 @@ import {
   MAX_DECIMAL_PLACES,
   MIN_DECIMAL_PLACES,
 } from '../presentation/formatNumber'
+import {
+  INTERFACE_ACCENTS,
+  accentTokens,
+  type InterfaceAccent,
+} from '../presentation/interfaceAccent'
 
 export type DisplaySettings = Readonly<{
   decimalPlaces: number
@@ -29,6 +34,9 @@ type SettingsMenuProps = Readonly<{
   /** How the rows of the expression panel are drawn: plain lines, or cards on a grey ground. */
   panelStyle: PanelStyle
   onPanelStyleChange(style: PanelStyle): void
+  /** The accent of the interface: ink (`none`) or a hue of the palette. */
+  accent?: InterfaceAccent
+  onAccentChange?(accent: InterfaceAccent): void
   /**
    * Whether the settings that only affect rendering (grid, axes,
    * graduations, object size) are shown; false in NoViz, where nothing is drawn.
@@ -66,6 +74,59 @@ function SwitchRow({ label, checked, inputRef, onChange }: SwitchRowProps) {
   )
 }
 
+type AccentPickerProps = Readonly<{
+  accent: InterfaceAccent
+  onChange(accent: InterfaceAccent): void
+}>
+
+/**
+ * The accent as a row of swatches, one radio button each: ink first, then the
+ * hues of the palette in its order.
+ */
+function AccentPicker({ accent, onChange }: AccentPickerProps) {
+  return (
+    <fieldset className="settings-accent">
+      <legend className="settings-row-label">Accent</legend>
+      <div className="settings-accent-swatches">
+        {INTERFACE_ACCENTS.map((candidate) => (
+          <label
+            key={candidate}
+            className="settings-accent-swatch"
+            title={candidate === 'none' ? 'None (ink)' : capitalized(candidate)}
+          >
+            <input
+              type="radio"
+              name="settings-accent"
+              value={candidate}
+              aria-label={candidate === 'none' ? 'None' : capitalized(candidate)}
+              checked={accent === candidate}
+              onChange={() => onChange(candidate)}
+            />
+            <span
+              className={`settings-accent-fill${candidate === 'none' ? ' is-ink' : ''}`}
+              style={candidate === 'none' ? undefined : swatchStyle(candidate)}
+              aria-hidden="true"
+            />
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/** A hue's swatch shows the tone it takes as accent, in either theme. */
+function swatchStyle(accent: InterfaceAccent): React.CSSProperties {
+  const tokens = accentTokens(accent)
+  return {
+    '--swatch-light': tokens['--accent-light'],
+    '--swatch-dark': tokens['--accent-dark'],
+  } as React.CSSProperties
+}
+
+function capitalized(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}
+
 /**
  * Presentation-only display settings (APP-006) and the theme, gathered behind
  * one header control. Every change is reported to the caller, which owns the
@@ -79,6 +140,8 @@ export function SettingsMenu({
   onThemeChange,
   panelStyle,
   onPanelStyleChange,
+  accent = 'none',
+  onAccentChange,
   renderingSettings = true,
   performanceMonitor = false,
   onPerformanceMonitorChange,
@@ -261,6 +324,7 @@ export function SettingsMenu({
                 <option value="cards">Cards</option>
               </select>
             </label>
+            {onAccentChange && <AccentPicker accent={accent} onChange={onAccentChange} />}
           </section>
           {renderingSettings && onPerformanceMonitorChange && (
             <section className="settings-section">

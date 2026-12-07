@@ -393,6 +393,28 @@ describe('interface scenarios', () => {
     expect(window.localStorage.getItem('gamut.performanceMonitor')).toBeNull()
   })
 
+  it('draws the interface in ink until an accent of the palette is chosen in the settings, and remembers it', () => {
+    open(doc(['A = 1']))
+    const root = document.documentElement
+    expect(root.dataset.accent).toBeUndefined()
+    fireEvent.click(screen.getByRole('button', { name: /^Settings/ }))
+    expect(screen.getByRole('radio', { name: 'None' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Teal' }))
+    expect(screen.getByRole('radio', { name: 'Teal' })).toBeChecked()
+    expect(root.dataset.accent).toBe('teal')
+    expect(root.style.getPropertyValue('--accent-light')).toBe('#0A7470')
+    expect(window.localStorage.getItem('gamut.accent')).toBe('teal')
+    // A preference of this browser, kept after a reload, and dropped for ink.
+    cleanup()
+    render(<App />)
+    expect(root.dataset.accent).toBe('teal')
+    fireEvent.click(screen.getByRole('button', { name: /^Settings/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'None' }))
+    expect(root.dataset.accent).toBeUndefined()
+    expect(root.style.getPropertyValue('--accent-light')).toBe('')
+    expect(window.localStorage.getItem('gamut.accent')).toBeNull()
+  })
+
   it('adds an expression, a comment, or a folder from the add menu, by pointer and keyboard', async () => {
     open(doc(['A = 1']))
     const toggle = screen.getByRole('button', { name: 'More to add' })

@@ -1,5 +1,6 @@
 import { useRef, type ChangeEvent, type RefObject } from 'react'
 import type { ThemeMode } from '../document/canonicalDocument'
+import type { InterfaceAccent } from '../presentation/interfaceAccent'
 import { AlgebraMenu, type AlgebraChoice } from './AlgebraMenu'
 import { DocumentCommands, GraphNameField, LibraryCommands } from './DocumentCommands'
 import { SettingsMenu, type DisplaySettings, type PanelStyle } from './SettingsMenu'
@@ -28,6 +29,7 @@ export type DocumentHeaderActions = Readonly<{
   changeTheme(theme: ThemeMode): void
   changeDisplay(change: Partial<DisplaySettings>): void
   changePanelStyle(style: PanelStyle): void
+  changeAccent(accent: InterfaceAccent): void
   changePerformanceMonitor(shown: boolean): void
   /** Shows the graphs of the open project, in the Project section of the library. */
   showProject(): void
@@ -52,6 +54,8 @@ export type DocumentHeaderProps = Readonly<{
   display: DisplaySettings
   /** How the rows of the expression panel are drawn, a per-browser preference. */
   panelStyle: PanelStyle
+  /** The accent of the interface, a per-browser preference. */
+  accent: InterfaceAccent
   /** Whether the performance monitor is shown over the canvas, a per-browser preference. */
   performanceMonitor: boolean
   /** Whether the display settings that only affect the canvas are offered. */
@@ -79,6 +83,7 @@ export function DocumentHeader({
   theme,
   display,
   panelStyle,
+  accent,
   performanceMonitor,
   renderingSettings,
   project = null,
@@ -172,6 +177,8 @@ export function DocumentHeader({
             onThemeChange={actions.changeTheme}
             panelStyle={panelStyle}
             onPanelStyleChange={actions.changePanelStyle}
+            accent={accent}
+            onAccentChange={actions.changeAccent}
             renderingSettings={renderingSettings}
             performanceMonitor={performanceMonitor}
             onPerformanceMonitorChange={actions.changePerformanceMonitor}
