@@ -105,7 +105,7 @@ describe('VGA 2D vertical slice', () => {
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
       expect(sources()).toContain('G_arc = rational_bezier(G_t, G_start, G_control, G_end, G_weight)')
       // The graph opens at rest, and the logo too.
-      expect(sources()).toContain('G_opening = 0.7')
+      expect(sources()).toContain('G_weight = -0.9394')
       expect(alpha()).toBeCloseTo(0.7)
       fireEvent.pointerUp(logo)
     } finally {
