@@ -103,6 +103,8 @@ describe('VGA 2D vertical slice', () => {
       expect(alpha()).toBeLessThan(4.5)
       expect(sources()).not.toContain('ink = rgb(0.3059, 0.3373, 0.4078)')
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
+      // The first graph, never saved, has content: the logo asks before it replaces it (#489).
+      fireEvent.click(screen.getByRole('button', { name: 'Discard and open' }))
       // The graph opens on its title and its ink, every folder of a letter collapsed.
       expect(sources()).toContain('ink = rgb(0.3059, 0.3373, 0.4078)')
       for (const name of ['G', 'A', 'M U T']) {
@@ -111,6 +113,66 @@ describe('VGA 2D vertical slice', () => {
       // The logo is at rest again.
       expect(alpha()).toBeCloseTo(0.7)
       fireEvent.pointerUp(logo)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('asks before the logo graph replaces a graph with changes (#489)', () => {
+    vi.useFakeTimers()
+    try {
+      render(<App />)
+      const logo = screen.getByRole('button', { name: 'GAMUT' })
+      const sources = () => screen.getAllByRole('textbox').map((box) => (box as HTMLInputElement).value)
+      const hold = () => {
+        fireEvent.pointerDown(logo, { button: 0 })
+        act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS))
+        fireEvent.pointerUp(logo)
+      }
+      fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'changed = 1' } })
+      const changed = sources()
+
+      // Held, the logo asks, and the graph stays as it is; Cancel takes the focus.
+      hold()
+      const dialog = screen.getByRole('alertdialog', { name: 'Confirm' })
+      expect(dialog).toHaveAccessibleDescription('The open graph has changes that are not saved in the library. Discard them?')
+      expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+      expect(sources()).toEqual(changed)
+
+      // Cancel keeps the changes and gives the focus back to the logo.
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(logo).toHaveFocus()
+      expect(sources()).toEqual(changed)
+
+      // Escape and a press outside cancel too.
+      hold()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      hold()
+      fireEvent.pointerDown(document.body)
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(sources()).toEqual(changed)
+
+      // Held with Enter, the logo asks as well.
+      logo.focus()
+      fireEvent.keyDown(logo, { key: 'Enter' })
+      act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS))
+      expect(within(screen.getByRole('alertdialog', { name: 'Confirm' })).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+      fireEvent.keyUp(window, { key: 'Enter' })
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(logo).toHaveFocus()
+      expect(sources()).toEqual(changed)
+
+      // Discard and open opens the logo graph.
+      hold()
+      fireEvent.click(screen.getByRole('button', { name: 'Discard and open' }))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(sources()).toContain('ink = rgb(0.3059, 0.3373, 0.4078)')
+
+      // The logo graph opened unchanged is left without a question.
+      hold()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }

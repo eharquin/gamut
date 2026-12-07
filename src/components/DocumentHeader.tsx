@@ -6,6 +6,7 @@ import { DocumentCommands, GraphNameField, LibraryCommands } from './DocumentCom
 import { SettingsMenu, type DisplaySettings } from './SettingsMenu'
 import { ThemeToggle } from './ThemeToggle'
 import { GamutLogo } from './GamutLogo'
+import { DiscardConfirm } from './DiscardConfirm'
 
 /** How long the logo is held before it opens as a graph; its G closes meanwhile. */
 export const LOGO_HOLD_MS = 1_000
@@ -34,6 +35,16 @@ export type DocumentHeaderActions = Readonly<{
   showProject(): void
   /** Opens the logo graph of the current theme and plays the opening of its G. */
   openLogoGraph(): void
+}>
+
+/**
+ * The confirmation shown under the logo when its long press would replace a
+ * graph whose changes are not saved (#489).
+ */
+export type HeaderLogoConfirm = Readonly<{
+  question: string
+  onConfirm(): void
+  onCancel(): void
 }>
 
 /** The gist project a graph is open from, named at the centre of the header. */
@@ -67,6 +78,8 @@ export type DocumentHeaderProps = Readonly<{
   renderingSettings: boolean
   /** The gist project of the open graph, or null outside project mode. */
   project?: HeaderProject | null
+  /** Set while the long press on the logo waits for the changes to be discarded. */
+  logoConfirm?: HeaderLogoConfirm | null
   refs: DocumentHeaderRefs
   actions: DocumentHeaderActions
 }>
@@ -91,10 +104,12 @@ export function DocumentHeader({
   performanceMonitor,
   renderingSettings,
   project = null,
+  logoConfirm = null,
   refs,
   actions,
 }: DocumentHeaderProps) {
   const importInputRef = useRef<HTMLInputElement>(null)
+  const logoRef = useRef<HTMLButtonElement>(null)
   // The logo does nothing on a click: only a long press, which closes its G,
   // opens it as a graph.
   const logoHold = useHoldToConfirm(actions.openLogoGraph, true, LOGO_HOLD_MS)
@@ -158,25 +173,40 @@ export function DocumentHeader({
           </div>
         )}
       </div>
-      <button
-        type="button"
-        className={`app-title${logoHold.holding ? ' is-holding' : ''}`}
-        aria-label="GAMUT"
-        aria-describedby="app-title-hint"
-        {...logoHold.props}
-        onPointerDown={(event) => {
-          if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-          logoHold.props.onPointerDown()
-        }}
-        // A touch held on the logo would open the browser's menu instead.
-        onContextMenu={(event) => {
-          if (logoHold.holding) event.preventDefault()
-        }}
-      >
-        {/* The logo, drawn from the logo graph; held, its G closes, then the graph opens. */}
-        <GamutLogo holding={logoHold.holding} holdMs={LOGO_HOLD_MS} />
-        <span className="visually-hidden" id="app-title-hint">Hold to open the logo as a graph.</span>
-      </button>
+      <div className="app-title-anchor">
+        <button
+          ref={logoRef}
+          type="button"
+          className={`app-title${logoHold.holding ? ' is-holding' : ''}`}
+          aria-label="GAMUT"
+          aria-describedby="app-title-hint"
+          {...logoHold.props}
+          onPointerDown={(event) => {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+            logoHold.props.onPointerDown()
+          }}
+          // A touch held on the logo would open the browser's menu instead.
+          onContextMenu={(event) => {
+            if (logoHold.holding) event.preventDefault()
+          }}
+        >
+          {/* The logo, drawn from the logo graph; held, its G closes, then the graph opens. */}
+          <GamutLogo holding={logoHold.holding} holdMs={LOGO_HOLD_MS} />
+          <span className="visually-hidden" id="app-title-hint">Hold to open the logo as a graph.</span>
+        </button>
+        {logoConfirm && (
+          <DiscardConfirm
+            className="logo-confirm"
+            question={logoConfirm.question}
+            confirmLabel="Discard and open"
+            onConfirm={logoConfirm.onConfirm}
+            onCancel={() => {
+              logoConfirm.onCancel()
+              logoRef.current?.focus()
+            }}
+          />
+        )}
+      </div>
       <input
         ref={importInputRef}
         className="document-file-input"
