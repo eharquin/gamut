@@ -34,12 +34,12 @@ describe('showcase examples (#217, LEO-005)', () => {
   it('loads exactly the showcase example of the algebra switched to', () => {
     render(<App />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
     const example = showcaseOf('org.multivector.pga')
     expect(rowSources()).toEqual(example.items.map((item) => item.source))
     // One undo goes back to the document before the switch.
     fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
-    expect(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
   })
 })

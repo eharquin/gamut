@@ -1,15 +1,17 @@
 import { useRef, type ChangeEvent, type RefObject } from 'react'
+import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
 import type { ThemeMode } from '../document/canonicalDocument'
 import type { InterfaceAccent } from '../presentation/interfaceAccent'
-import { AlgebraMenu, type AlgebraChoice } from './AlgebraMenu'
 import { DocumentCommands, GraphNameField, LibraryCommands } from './DocumentCommands'
 import { SettingsMenu, type DisplaySettings, type PanelStyle } from './SettingsMenu'
 import { ThemeToggle } from './ThemeToggle'
+import { GamutLogo } from './GamutLogo'
+
+/** How long the logo is held before it opens as a graph; its G closes meanwhile. */
+export const LOGO_HOLD_MS = 1_000
 
 /** The header buttons that other parts of the editor focus or anchor to. */
 export type DocumentHeaderRefs = Readonly<{
-  /** The algebra information button, to which the information dialog returns focus. */
-  algebraInfoButtonRef: RefObject<HTMLButtonElement | null>
   /** The Save button, to which the library panel returns focus after a save request. */
   saveButtonRef: RefObject<HTMLButtonElement | null>
   /** The Library button, which opens the library panel and takes focus back when it closes. */
@@ -17,8 +19,6 @@ export type DocumentHeaderRefs = Readonly<{
 }>
 
 export type DocumentHeaderActions = Readonly<{
-  selectAlgebra(algebraId: string): void
-  showAlgebraInfo(): void
   renameGraph(name: string): void
   saveToLibrary(): void
   toggleLibrary(): void
@@ -33,15 +33,23 @@ export type DocumentHeaderActions = Readonly<{
   changePerformanceMonitor(shown: boolean): void
   /** Shows the graphs of the open project, in the Project section of the library. */
   showProject(): void
+  /** Opens the logo graph of the current theme and plays the opening of its G. */
+  openLogoGraph(): void
 }>
 
 /** The gist project a graph is open from, named at the centre of the header. */
 export type HeaderProject = Readonly<{ title: string }>
 
+/** Undo and redo of the open graph, whose history covers every change to it. */
+export type HeaderHistory = Readonly<{
+  canUndo: boolean
+  canRedo: boolean
+  onUndo(): void
+  onRedo(): void
+}>
+
 export type DocumentHeaderProps = Readonly<{
-  algebraBadge: string
-  algebraChoices: readonly AlgebraChoice[]
-  selectedAlgebraId: string
+  history: HeaderHistory
   /** The open graph's name, or `''` for a graph never saved. */
   graphName: string
   /** Set in a temporary scene-link session, whose graph name is read-only. */
@@ -67,14 +75,14 @@ export type DocumentHeaderProps = Readonly<{
 }>
 
 /**
- * The application header: home link, algebra menu, and three command groups
- * for the open graph (name, Save, Library), the document file (Import,
- * Export, Copy link), and the display (theme and settings).
+ * The application header: undo and redo on the left, above the expression
+ * panel, then the project in project mode; the logo in the centre; and
+ * three command groups for the open graph (name, Save, Library), the
+ * document file (Import, Export, Copy link), and the display (theme and
+ * settings).
  */
 export function DocumentHeader({
-  algebraBadge,
-  algebraChoices,
-  selectedAlgebraId,
+  history,
   graphName,
   temporarySession,
   unsavedChanges,
@@ -91,6 +99,13 @@ export function DocumentHeader({
   actions,
 }: DocumentHeaderProps) {
   const importInputRef = useRef<HTMLInputElement>(null)
+  // A click goes home; a long press opens the logo as a graph, and the click
+  // that ends it must not then leave the page.
+  const openedByHold = useRef(false)
+  const logoHold = useHoldToConfirm(() => {
+    openedByHold.current = true
+    actions.openLogoGraph()
+  }, true, LOGO_HOLD_MS)
   const graphNameField = (
     <GraphNameField
       name={graphName}
@@ -106,33 +121,37 @@ export function DocumentHeader({
   }
   return (
     <header className="app-header">
-      <a
-        className="app-title"
-        href={import.meta.env.BASE_URL}
-        aria-label="GAMUT home"
-      >
-        GAMUT
-      </a>
-      <span className="app-title-rule" aria-hidden="true" />
-      <AlgebraMenu
-        badge={algebraBadge}
-        choices={algebraChoices}
-        selectedAlgebraId={selectedAlgebraId}
-        onSelect={actions.selectAlgebra}
-        onInfo={actions.showAlgebraInfo}
-        infoButtonRef={refs.algebraInfoButtonRef}
-      />
-      <input
-        ref={importInputRef}
-        className="document-file-input"
-        type="file"
-        accept="application/json,.json,.gamut.json,.multivector.json"
-        aria-label="Import document file"
-        onChange={importDocument}
-      />
-      {project && (
-        // Project mode: the project's title, centred, over the name of the open graph.
-        <div className="header-project-slot">
+      <div className="header-start">
+        <div className="header-history" role="group" aria-label="Document history">
+          <button
+            type="button"
+            className="history-command"
+            disabled={!history.canUndo}
+            aria-label="Undo document change"
+            title="Undo (Ctrl/Cmd+Z)"
+            onClick={history.onUndo}
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M6.5 3.5L3 7l3.5 3.5" />
+              <path d="M3.5 7h7.25a4.25 4.25 0 0 1 0 8.5H8" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="history-command"
+            disabled={!history.canRedo}
+            aria-label="Redo document change"
+            title="Redo (Ctrl/Cmd+Shift+Z)"
+            onClick={history.onRedo}
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M11.5 3.5L15 7l-3.5 3.5" />
+              <path d="M14.5 7H7.25a4.25 4.25 0 0 0 0 8.5H10" />
+            </svg>
+          </button>
+        </div>
+        {project && (
+          // Project mode: the project's title over the name of the open graph.
           <div className="header-project">
             <button
               type="button"
@@ -145,44 +164,91 @@ export function DocumentHeader({
             </button>
             {graphNameField}
           </div>
-        </div>
-      )}
-      <div className="header-actions">
-        {/* Three groups: the open graph, the document file, the display. */}
-        <div className="header-group header-group-graph" role="group" aria-label="Graph">
-          {!project && graphNameField}
-          <LibraryCommands
-            onSave={actions.saveToLibrary}
-            unsavedChanges={unsavedChanges}
-            onLibrary={actions.toggleLibrary}
-            libraryOpen={libraryOpen}
-            saveRef={refs.saveButtonRef}
-            libraryRef={refs.libraryButtonRef}
-          />
-        </div>
-        <div className="header-group" role="group" aria-label="Document file">
-          <DocumentCommands
-            onImport={() => importInputRef.current?.click()}
-            onExport={actions.exportDocument}
-            onCopyLink={actions.copyLink}
-            sharing={sharing}
-          />
-        </div>
-        <div className="header-group" role="group" aria-label="Display">
-          <ThemeToggle theme={theme} onThemeChange={actions.changeTheme} />
-          <SettingsMenu
-            display={display}
-            theme={theme}
-            onDisplayChange={actions.changeDisplay}
-            onThemeChange={actions.changeTheme}
-            panelStyle={panelStyle}
-            onPanelStyleChange={actions.changePanelStyle}
-            accent={accent}
-            onAccentChange={actions.changeAccent}
-            renderingSettings={renderingSettings}
-            performanceMonitor={performanceMonitor}
-            onPerformanceMonitorChange={actions.changePerformanceMonitor}
-          />
+        )}
+      </div>
+      <a
+        className={`app-title${logoHold.holding ? ' is-holding' : ''}`}
+        href={import.meta.env.BASE_URL}
+        aria-label="GAMUT home"
+        aria-describedby="app-title-hint"
+        draggable={false}
+        style={logoHold.props.style}
+        onPointerDown={(event) => {
+          openedByHold.current = false
+          if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+          logoHold.props.onPointerDown()
+        }}
+        onPointerUp={logoHold.props.onPointerUp}
+        onPointerLeave={logoHold.props.onPointerLeave}
+        onPointerCancel={logoHold.props.onPointerCancel}
+        onBlur={logoHold.props.onBlur}
+        // Enter follows the link; Space, which a link leaves unused, holds.
+        onKeyDown={(event) => {
+          if (event.key !== ' ') return
+          openedByHold.current = false
+          logoHold.props.onKeyDown(event)
+        }}
+        onKeyUp={logoHold.props.onKeyUp}
+        onClick={(event) => {
+          if (!openedByHold.current) return
+          openedByHold.current = false
+          event.preventDefault()
+        }}
+        // A touch held on a link opens the browser's menu instead.
+        onContextMenu={(event) => {
+          if (logoHold.holding || openedByHold.current) event.preventDefault()
+        }}
+      >
+        {/* The logo, drawn from the logo graph; held, its G closes, then the graph opens. */}
+        <GamutLogo holding={logoHold.holding} holdMs={LOGO_HOLD_MS} />
+        <span className="visually-hidden" id="app-title-hint">Hold to open the logo as a graph.</span>
+      </a>
+      <input
+        ref={importInputRef}
+        className="document-file-input"
+        type="file"
+        accept="application/json,.json,.gamut.json,.multivector.json"
+        aria-label="Import document file"
+        onChange={importDocument}
+      />
+      <div className="header-end">
+        <div className="header-actions">
+          {/* Three groups: the open graph, the document file, the display. */}
+          <div className="header-group header-group-graph" role="group" aria-label="Graph">
+            {!project && graphNameField}
+            <LibraryCommands
+              onSave={actions.saveToLibrary}
+              unsavedChanges={unsavedChanges}
+              onLibrary={actions.toggleLibrary}
+              libraryOpen={libraryOpen}
+              saveRef={refs.saveButtonRef}
+              libraryRef={refs.libraryButtonRef}
+            />
+          </div>
+          <div className="header-group" role="group" aria-label="Document file">
+            <DocumentCommands
+              onImport={() => importInputRef.current?.click()}
+              onExport={actions.exportDocument}
+              onCopyLink={actions.copyLink}
+              sharing={sharing}
+            />
+          </div>
+          <div className="header-group" role="group" aria-label="Display">
+            <ThemeToggle theme={theme} onThemeChange={actions.changeTheme} />
+            <SettingsMenu
+              display={display}
+              theme={theme}
+              onDisplayChange={actions.changeDisplay}
+              onThemeChange={actions.changeTheme}
+              panelStyle={panelStyle}
+              onPanelStyleChange={actions.changePanelStyle}
+              accent={accent}
+              onAccentChange={actions.changeAccent}
+              renderingSettings={renderingSettings}
+              performanceMonitor={performanceMonitor}
+              onPerformanceMonitorChange={actions.changePerformanceMonitor}
+            />
+          </div>
         </div>
       </div>
     </header>

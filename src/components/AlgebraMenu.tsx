@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { algebraShortName } from '../presentation/algebraName'
 
 export type AlgebraChoice = Readonly<{ algebraId: string; badge: string; name: string }>
 
@@ -20,6 +21,8 @@ export function AlgebraMenu({
   badge, choices, selectedAlgebraId, onSelect, onInfo, infoButtonRef,
 }: AlgebraMenuProps) {
   const [open, setOpen] = useState(false)
+  // The selector reads as the algebra's full name; its short name is in the menu.
+  const name = choices.find((choice) => choice.algebraId === selectedAlgebraId)?.name ?? algebraShortName(badge)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const itemRefs = useRef(new Map<string, HTMLButtonElement>())
@@ -75,13 +78,15 @@ export function AlgebraMenu({
         className={`algebra-badge algebra-badge-select${open ? ' is-open' : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`${badge}. Change algebra`}
+        aria-label={`${name}. Change algebra`}
+        title={name}
         onClick={() => setOpen((current) => {
           restoreFocusOnClose.current = current
           return !current
         })}
       >
-        <span aria-hidden="true">{badge}</span>
+        {/* The short name, PGA or VGA; the full one is its accessible name and tooltip. */}
+        <span className="algebra-badge-name" aria-hidden="true">{algebraShortName(badge)}</span>
         <svg className="algebra-badge-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M2 3.5 5 6.5 8 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -119,7 +124,7 @@ export function AlgebraMenu({
               aria-checked={choice.algebraId === selectedAlgebraId}
               onClick={() => choose(choice.algebraId)}
             >
-              <span className="algebra-menu-badge">{choice.badge}</span>
+              <span className="algebra-menu-badge">{algebraShortName(choice.badge)}</span>
               <span className="algebra-menu-name">{choice.name}</span>
             </button>
           ))}

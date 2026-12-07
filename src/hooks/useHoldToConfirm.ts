@@ -11,9 +11,11 @@ export const HOLD_TO_CONFIRM_MS = 1_000
  * returned props drive the progress ring through `--hold-duration` and the
  * `is-holding` class; reduced-motion users get a static armed state. A key
  * still held after the confirmation repeats into nothing: the action usually
- * moves focus, and the repeats would act on what takes it.
+ * moves focus, and the repeats would act on what takes it. A gesture that is
+ * not a confirmation, such as the long press on the logo, passes its own
+ * duration.
  */
-export function useHoldToConfirm(onConfirm: () => void, enabled = true) {
+export function useHoldToConfirm(onConfirm: () => void, enabled = true, durationMs = HOLD_TO_CONFIRM_MS) {
   const [holding, setHolding] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const confirm = useRef(onConfirm)
@@ -62,19 +64,19 @@ export function useHoldToConfirm(onConfirm: () => void, enabled = true) {
       if (heldKey.current !== null) swallowUntilReleased(heldKey.current)
       heldKey.current = null
       confirm.current()
-    }, HOLD_TO_CONFIRM_MS)
+    }, durationMs)
   }
 
   return {
     holding,
     props: {
-      style: { '--hold-duration': `${HOLD_TO_CONFIRM_MS}ms` } as CSSProperties,
+      style: { '--hold-duration': `${durationMs}ms` } as CSSProperties,
       onPointerDown: beginHold,
       onPointerUp: cancelHold,
       onPointerLeave: cancelHold,
       onPointerCancel: cancelHold,
       onBlur: cancelHold,
-      onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
+      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
         if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault()
         if (event.repeat) return

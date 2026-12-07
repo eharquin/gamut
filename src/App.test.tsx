@@ -17,6 +17,7 @@ import {
   paletteEntry,
 } from './components/appearancePalette'
 import { CLEAR_HOLD_MS } from './components/ClearExpressionsButton'
+import { LOGO_HOLD_MS } from './components/DocumentHeader'
 import { LIBRARY_OVERLAY_QUERY } from './components/LibraryPanel'
 import { serializeCanonicalDocument, toCanonicalDocument } from './document/canonicalDocument'
 import { ACTIVE_DOCUMENT_KEY } from './document/documentStorage'
@@ -29,6 +30,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
+
+/** The algebra selector reads as the full name of the algebra. */
+function algebraTitle(short: string): string {
+  return short === 'PGA' ? 'Projective Geometric Algebra' : 'Vector Geometric Algebra'
+}
 
 function openSettings(): HTMLElement {
   const trigger = screen.getByRole('button', { name: 'Settings' })
@@ -56,11 +62,50 @@ function sizeViewportCanvas(canvas: SVGSVGElement): void {
 }
 
 describe('VGA 2D vertical slice', () => {
+  it('closes the G of the logo while it is held, then opens the logo graph of the theme', () => {
+    vi.useFakeTimers()
+    try {
+      render(<App />)
+      const logo = screen.getByRole('link', { name: 'GAMUT home' })
+      const sources = () => screen.getAllByRole('textbox').map((box) => (box as HTMLInputElement).value)
+      const alpha = () => Number(logo.querySelector('svg.app-logo')!.getAttribute('data-alpha'))
+
+      // A short press stays a click on the home link.
+      fireEvent.pointerDown(logo, { button: 0 })
+      act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
+      fireEvent.pointerUp(logo)
+      act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS))
+      expect(sources()).not.toContain('G_arc = quad(n_r, G_P0, G_P1, G_P2, w_G)')
+
+      expect(alpha()).toBeCloseTo(0.7)
+
+      // Held, the G closes: alpha goes from 0.7 to tau over the hold.
+      fireEvent.pointerDown(logo, { button: 0 })
+      act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
+      expect(alpha()).toBeGreaterThan(2.5)
+      expect(alpha()).toBeLessThan(4.5)
+      expect(sources()).not.toContain('G_arc = quad(n_r, G_P0, G_P1, G_P2, w_G)')
+      act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
+      expect(sources()).toContain('G_arc = quad(n_r, G_P0, G_P1, G_P2, w_G)')
+      // The graph opens at rest, and the logo too.
+      expect(sources()).toContain('alpha = 0.7')
+      expect(alpha()).toBeCloseTo(0.7)
+      // The click that ends the press does not leave for the home page.
+      fireEvent.pointerUp(logo)
+      const click = createEvent.click(logo)
+      fireEvent(logo, click)
+      expect(click.defaultPrevented).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('presents the product as GAMUT and accepts current and historical JSON filenames', () => {
     render(<App />)
 
-    expect(screen.getByRole('link', { name: 'GAMUT home' }))
-      .toHaveTextContent('GAMUT')
+    // The logo, drawn in the colors of the theme, names the link through its label.
+    expect(screen.getByRole('link', { name: 'GAMUT home' }).querySelectorAll('svg.app-logo'))
+      .toHaveLength(1)
     expect(screen.getByLabelText('Import document file')).toHaveAttribute(
       'accept',
       'application/json,.json,.gamut.json,.multivector.json',
@@ -154,13 +199,13 @@ describe('VGA 2D vertical slice', () => {
   it('undoes and redoes document edits with controls and standard keyboard shortcuts', () => {
     render(<App />)
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 1' })
-    const panel = screen.getByRole('complementary', { name: 'Expressions' })
-    const historyControls = within(panel).getByRole('group', { name: 'Expression history' })
+    // Undo and redo sit in the header, above the expression panel: they cover every change to the graph.
+    const historyControls = within(screen.getByRole('banner')).getByRole('group', { name: 'Document history' })
     const undo = within(historyControls).getByRole('button', { name: 'Undo document change' })
     const redo = within(historyControls).getByRole('button', { name: 'Redo document change' })
     expect(undo).toBeDisabled()
     expect(redo).toBeDisabled()
-    expect(screen.getByRole('banner')).not.toContainElement(undo)
+    expect(screen.getByRole('complementary', { name: 'Expressions' })).not.toContainElement(undo)
 
     fireEvent.change(input, { target: { value: 'V = e1' } })
     expect(undo).toBeEnabled()
@@ -2828,12 +2873,12 @@ describe('VGA 2D vertical slice', () => {
     const source = screen.getByRole('textbox', { name: 'Expression 1' })
     expect(source).toHaveValue('vector(2, 1)')
 
-    const badge = screen.getByRole('button', { name: 'VGA · 2D. Change algebra' })
+    const badge = screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })
     fireEvent.click(badge)
     const menu = screen.getByRole('menu', { name: 'Document algebra' })
     const items = within(menu).getAllByRole('menuitemradio')
     expect(items.map((item) => item.textContent)).toEqual([
-      'VGA · 2DVector Geometric Algebra', 'PGA · 2DProjective Geometric Algebra',
+      'VGAVector Geometric Algebra', 'PGAProjective Geometric Algebra',
     ])
     expect(items[0]).toHaveAttribute('aria-checked', 'true')
     expect(items[0]).toHaveFocus()
@@ -2845,27 +2890,27 @@ describe('VGA 2D vertical slice', () => {
     expect(confirm.mock.calls[0][0]).toMatch(/replaces every expression/)
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(source).toHaveValue('vector(2, 1)')
-    expect(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toHaveFocus()
 
     // Accepting clears and switches in one history entry.
     confirm.mockReturnValue(true)
-    fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
-    expect(screen.getByRole('button', { name: 'PGA · 2D. Change algebra' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Projective Geometric Algebra. Change algebra' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue('A = point(-2, 1)')
     expect(screen.getAllByRole('textbox', { name: /^Expression \d+$/ })).toHaveLength(16)
     expect(screen.getByText('PGA · 2D selected; its example document was loaded.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
-    expect(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue('vector(2, 1)')
     expect(screen.getAllByRole('textbox', { name: /^Expression \d+$/ })).toHaveLength(1)
 
     // Re-selecting the current algebra asks nothing and changes nothing.
     confirm.mockClear()
-    fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[0])
     expect(confirm).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
     confirm.mockRestore()
   })
 
@@ -2882,13 +2927,13 @@ describe('VGA 2D vertical slice', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<App />)
     const switchTo = (current: string, index: number) => {
-      fireEvent.click(screen.getByRole('button', { name: `${current}. Change algebra` }))
+      fireEvent.click(screen.getByRole('button', { name: `${algebraTitle(current)}. Change algebra` }))
       fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[index])
     }
 
-    switchTo('VGA · 2D', 1)
+    switchTo('VGA', 1)
     runDocumentCommand('Export')
-    switchTo('PGA · 2D', 0)
+    switchTo('PGA', 0)
     runDocumentCommand('Export')
 
     expect(downloads).toEqual([
@@ -2899,7 +2944,7 @@ describe('VGA 2D vertical slice', () => {
 
   it('navigates the algebra menu by keyboard and closes it with Escape', () => {
     render(<App />)
-    const badge = screen.getByRole('button', { name: 'VGA · 2D. Change algebra' })
+    const badge = screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })
     fireEvent.click(badge)
     const menu = screen.getByRole('menu', { name: 'Document algebra' })
     const items = within(menu).getAllByRole('menuitemradio')
@@ -2930,7 +2975,7 @@ describe('VGA 2D vertical slice', () => {
     expect(dialog.querySelector('.object-color-swatch')).toBeNull()
     fireEvent.keyDown(document, { key: 'Escape' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
     fireEvent.click(screen.getByRole('button', { name: 'Algebra information' }))
     dialog = screen.getByRole('dialog', { name: 'Projective Geometric Algebra ℝ(2,0,1)' })
@@ -3030,7 +3075,8 @@ describe('expression reference docked in the expression panel', () => {
     const band = screen.getByRole('button', { name: /Expression reference/ })
     expect(band).toHaveAttribute('aria-expanded', 'false')
     expect(band).toHaveAttribute('aria-controls', 'expression-reference')
-    expect(band).toHaveTextContent('VGA · 2D')
+    // The algebra is named in the header only, not on the band.
+    expect(band).not.toHaveTextContent('VGA · 2D')
     expect(screen.queryByRole('region', { name: 'Expression reference' })).not.toBeInTheDocument()
     expect(screen.queryByRole('separator', { name: 'Resize the expression reference' })).not.toBeInTheDocument()
 
@@ -3183,11 +3229,12 @@ describe('expression reference of a PGA(2) document', () => {
   it('shows the PGA expressions category, constructors, blades, norms, and motor functions, and no VGA-only syntax', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
     const { band, reference } = openReference()
 
-    expect(band).toHaveTextContent('PGA · 2D')
+    expect(band).not.toHaveTextContent('PGA · 2D')
+    expect(screen.getByRole('button', { name: 'Projective Geometric Algebra. Change algebra' })).toHaveTextContent(/^PGA$/)
     expect(within(reference).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['General', 'PGA'])
     // General expressions hold in PGA too, with PGA results for & and !.
     for (const syntax of ['L[[2, 0, 2]]', 'a % m', 'point(0, 0) & point(1, 0)']) expect(reference).toHaveTextContent(syntax)
@@ -3314,9 +3361,9 @@ describe('PGA 2D foundation workflow', () => {
   function selectPga() {
     render(<App />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
-    expect(screen.getByRole('button', { name: 'PGA · 2D. Change algebra' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Projective Geometric Algebra. Change algebra' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     // Every showcase row evaluates; the tests below start from a single new
     // row, without the appearance the showcase example gives its rows.
@@ -3339,7 +3386,7 @@ describe('PGA 2D foundation workflow', () => {
     expect(second).toHaveAttribute('aria-invalid', 'false')
     fireEvent.change(second, { target: { value: 'H = L.head' } })
     expect(second).toHaveAttribute('aria-invalid', 'false')
-    expect(screen.getByRole('button', { name: 'PGA · 2D. Change algebra' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Projective Geometric Algebra. Change algebra' })).toBeInTheDocument()
   })
 
   it('evaluates, classifies, and draws points, lines, and ideal points', () => {
@@ -3394,7 +3441,7 @@ describe('PGA 2D foundation workflow', () => {
     expect((connection() as SVGElement).style.color).toBe(markerColor)
 
     // Undo and redo traverse the display change.
-    const history = screen.getByRole('group', { name: 'Expression history' })
+    const history = screen.getByRole('group', { name: 'Document history' })
     fireEvent.click(within(history).getByRole('button', { name: 'Undo document change' }))
     expect(segmentCount()).toBe(2)
     fireEvent.click(within(history).getByRole('button', { name: 'Redo document change' }))
@@ -3457,7 +3504,7 @@ describe('PGA 2D foundation workflow', () => {
     expect(document.querySelector('.point-list-connection')).toBeNull()
 
     // Undo restores the segments-only display.
-    const history = screen.getByRole('group', { name: 'Expression history' })
+    const history = screen.getByRole('group', { name: 'Document history' })
     fireEvent.click(within(history).getByRole('button', { name: 'Undo document change' }))
     expect(screen.queryByLabelText(/^P\[\d\]$/)).not.toBeInTheDocument()
     expect(document.querySelector('.point-list-connection')).not.toBeNull()
@@ -3615,7 +3662,7 @@ describe('PGA 2D foundation workflow', () => {
     expect(screen.queryByLabelText('M[2]')).not.toBeInTheDocument()
     expect(screen.getByLabelText('M[1]')).toHaveClass('point-marker')
 
-    const history = screen.getByRole('group', { name: 'Expression history' })
+    const history = screen.getByRole('group', { name: 'Document history' })
     fireEvent.click(within(history).getByRole('button', { name: 'Undo document change' }))
     expect(screen.getByLabelText('M[2]')).toHaveClass('unbounded-line')
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -4096,7 +4143,7 @@ describe('point style and size from the appearance menu (#222)', () => {
   it('draws the chosen style and size, the outer shape following the core', () => {
     render(<App />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
     for (const textbox of screen.getAllByRole('textbox', { name: /^Expression \d+$/ }).slice(1)) {
       fireEvent.change(textbox, { target: { value: '' } })
@@ -4315,8 +4362,10 @@ describe('normalization chosen from the expression row (#185)', () => {
   it('closes the normalization popover, but not the docked library panel, on a press on the canvas', () => {
     render(<App />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
+    // The switch keeps the expressions: a PGA point is written here.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'A = point(-2, 1)' } })
     // The canvas prevents the default of its pointerdown, so no mousedown follows.
     const pressCanvas = () => fireEvent.pointerDown(viewportCanvas(), { button: 0, pointerId: 1, clientX: 400, clientY: 300 })
 
@@ -4334,8 +4383,10 @@ describe('normalization chosen from the expression row (#185)', () => {
   it('opens the choice in a popover that closes on Escape, a click outside, or its close button', () => {
     render(<App />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
+    // The switch keeps the expressions: a PGA point is written here.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'A = point(-2, 1)' } })
     const toggle = screen.getAllByRole('button', { name: 'Normalization: off' })[0]
     expect(toggle).toHaveAttribute('aria-haspopup', 'dialog')
     fireEvent.click(toggle)
@@ -4383,7 +4434,7 @@ describe('normalization chosen from the expression row (#185)', () => {
   it('offers off, auto, norm and inorm in PGA, and shows the applied mode', () => {
     render(<App />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
     for (const textbox of screen.getAllByRole('textbox', { name: /^Expression \d+$/ }).slice(1)) {
       fireEvent.change(textbox, { target: { value: '' } })
@@ -4679,20 +4730,20 @@ describe('NoViz calculator mode (#55)', () => {
 
   describe('undo and redo across an algebra change', () => {
     const switchTo = (current: string, index: number) => {
-      fireEvent.click(screen.getByRole('button', { name: `${current}. Change algebra` }))
+      fireEvent.click(screen.getByRole('button', { name: `${algebraTitle(current)}. Change algebra` }))
       fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[index])
     }
     const undo = () => fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
     const redo = () => fireEvent.click(screen.getByRole('button', { name: 'Redo document change' }))
     const expectCanvasOf = (algebra: 'VGA' | 'PGA') => {
-      expect(screen.getByRole('button', { name: `${algebra} · 2D. Change algebra` })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: `${algebraTitle(algebra)}. Change algebra` })).toBeInTheDocument()
       expect(screen.getByRole('img', { name: `Two-dimensional ${algebra} viewport` })).toBeInTheDocument()
     }
 
     it('keeps the visualizer of each algebra after a view change on the canvas', () => {
       vi.spyOn(window, 'confirm').mockReturnValue(true)
       render(<App />)
-      switchTo('VGA · 2D', 1)
+      switchTo('VGA', 1)
       fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
       expectCanvasOf('PGA')
       undo()
@@ -4704,7 +4755,7 @@ describe('NoViz calculator mode (#55)', () => {
     it('shows the canvas of the algebra undo or redo lands on after NoViz', () => {
       vi.spyOn(window, 'confirm').mockReturnValue(true)
       render(<App />)
-      switchTo('VGA · 2D', 1)
+      switchTo('VGA', 1)
       fireEvent.click(screen.getByRole('button', { name: 'Hide canvas (NoViz calculator)' }))
       undo()
       // NoViz is a view state: undo keeps it.
@@ -4719,7 +4770,7 @@ describe('NoViz calculator mode (#55)', () => {
       vi.spyOn(window, 'confirm').mockReturnValue(true)
       render(<App />)
       fireEvent.click(screen.getByRole('button', { name: 'Hide canvas (NoViz calculator)' }))
-      switchTo('VGA · 2D', 1)
+      switchTo('VGA', 1)
       fireEvent.click(screen.getByRole('button', { name: 'Show canvas' }))
       expectCanvasOf('PGA')
       undo()
@@ -5232,8 +5283,10 @@ describe('local library of named graphs (#212)', () => {
       narrowWindow()
       render(<App />)
       fireEvent.change(source(), { target: { value: '' } })
-      fireEvent.click(screen.getByRole('button', { name: 'VGA · 2D. Change algebra' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
       fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
+    // The switch keeps the expressions: a PGA point is written here.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'A = point(-2, 1)' } })
       fireEvent.click(libraryButton())
       fireEvent.click(screen.getAllByRole('button', { name: 'Normalization: off' })[0])
       const popover = screen.getByRole('dialog', { name: 'Normalize' })

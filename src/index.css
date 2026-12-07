@@ -59,6 +59,9 @@
   --accent-2: #0f9d57;
   --accent-soft: #ececec;
   --accent-border: #a8a8a8;
+  /* The logo's tones, from the palette of the figure: G and A, then M, U and T. */
+  --logo-ink: #4e5668;
+  --logo-mut: #1e2433;
   --warning: #aa7500;
   --border: #dadada;
   --border-subtle: #e6e6e6;
@@ -112,6 +115,8 @@ body {
   --accent-2: #41bf82;
   --accent-soft: #333333;
   --accent-border: #6e6e6e;
+  --logo-ink: #e1e4ea;
+  --logo-mut: #f7f8fa;
   --warning: #f0b833;
   --border: #3a3a3a;
   --border-subtle: #303030;
@@ -150,6 +155,8 @@ body {
     --accent-2: #41bf82;
     --accent-soft: #333333;
     --accent-border: #6e6e6e;
+    --logo-ink: #e1e4ea;
+    --logo-mut: #f7f8fa;
     --warning: #f0b833;
     --border: #3a3a3a;
     --border-subtle: #303030;
