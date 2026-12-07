@@ -72,16 +72,20 @@ describe('VGA 2D vertical slice', () => {
     vi.useFakeTimers()
     try {
       render(<App />)
-      const logo = screen.getByRole('link', { name: 'GAMUT home' })
+      const logo = screen.getByRole('button', { name: 'GAMUT' })
       const sources = () => screen.getAllByRole('textbox').map((box) => (box as HTMLInputElement).value)
       const alpha = () => Number(logo.querySelector('svg.app-logo')!.getAttribute('data-alpha'))
 
-      // A short press stays a click on the home link.
+      // A short press does nothing.
       fireEvent.pointerDown(logo, { button: 0 })
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
       fireEvent.pointerUp(logo)
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS))
       expect(sources()).not.toContain('G_arc = quad(n_r, G_P0, G_P1, G_P2, w_G)')
+      // A click does nothing either: the graph and the address stay as they are.
+      const before = { sources: sources(), href: window.location.href }
+      fireEvent.click(logo)
+      expect({ sources: sources(), href: window.location.href }).toEqual(before)
 
       expect(alpha()).toBeCloseTo(0.7)
 
@@ -96,11 +100,7 @@ describe('VGA 2D vertical slice', () => {
       // The graph opens at rest, and the logo too.
       expect(sources()).toContain('alpha = 0.7')
       expect(alpha()).toBeCloseTo(0.7)
-      // The click that ends the press does not leave for the home page.
       fireEvent.pointerUp(logo)
-      const click = createEvent.click(logo)
-      fireEvent(logo, click)
-      expect(click.defaultPrevented).toBe(true)
     } finally {
       vi.useRealTimers()
     }
@@ -109,8 +109,8 @@ describe('VGA 2D vertical slice', () => {
   it('presents the product as GAMUT and accepts current and historical JSON filenames', () => {
     render(<App />)
 
-    // The logo, drawn in the colors of the theme, names the link through its label.
-    expect(screen.getByRole('link', { name: 'GAMUT home' }).querySelectorAll('svg.app-logo'))
+    // The logo, drawn in the colors of the theme, is named by its label.
+    expect(screen.getByRole('button', { name: 'GAMUT' }).querySelectorAll('svg.app-logo'))
       .toHaveLength(1)
     expect(screen.getByLabelText('Import document file')).toHaveAttribute(
       'accept',
