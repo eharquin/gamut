@@ -1323,6 +1323,22 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     const example = logoExample(dark ? 'dark' : 'light')
     if (example) openExample(example)
   }
+  // Ctrl/Cmd+S saves the open graph as the Save button does, instead of the
+  // browser's "Save page as". Embedded, there is no Save button and no shortcut.
+  const saveShortcutAction = useRef(saveToLibraryRequest)
+  saveShortcutAction.current = saveToLibraryRequest
+  useEffect(() => {
+    if (embed) return
+    const handleSaveShortcut = (event: globalThis.KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+      if (event.key.toLowerCase() !== 's') return
+      event.preventDefault()
+      if (event.repeat) return
+      saveShortcutAction.current()
+    }
+    window.addEventListener('keydown', handleSaveShortcut)
+    return () => window.removeEventListener('keydown', handleSaveShortcut)
+  }, [embed])
   /** The viewport the library panel is laid over on a narrow window. */
   const [viewportHost, setViewportHost] = useState<HTMLElement | null>(null)
 
