@@ -148,6 +148,23 @@ describe('embed mode (#215)', () => {
     expect(storage).not.toHaveBeenCalled()
   })
 
+  it('names HTTPS, not a damaged link, when the page has no Web Crypto to check a valid scene (#433)', async () => {
+    const fragment = await encodeSceneFragment(shared)
+    // A frame in a page served over HTTP is not a secure context: browsers give it no crypto.subtle.
+    const secure = globalThis.crypto
+    vi.stubGlobal('crypto', {
+      subtle: undefined,
+      randomUUID: () => secure.randomUUID(),
+      getRandomValues: <T extends ArrayBufferView>(array: T) => secure.getRandomValues(array as never) as T,
+    })
+    window.history.replaceState(null, '', '/' + fragment + '&embed=1')
+    render(<App />)
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('must be served over HTTPS, or from localhost')
+    expect(alert).toHaveTextContent('The link itself is fine. (SHARE_UNSUPPORTED)')
+    expect(alert).not.toHaveTextContent('damaged')
+  })
+
   it('turns on automatically inside a frame, and embed=0 turns it off', async () => {
     vi.spyOn(window, 'top', 'get').mockReturnValue({} as Window)
     await openEmbeddedScene('')

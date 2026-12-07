@@ -82,3 +82,21 @@ export function fullApplicationUrl(href: string): string {
   url.hash = scene.length ? '#' + scene.join('&') : ''
   return url.href
 }
+
+/** The codes of a scene link that is incomplete or damaged. */
+const DAMAGED_LINK_CODES = new Set(['SHARE_INTEGRITY', 'SHARE_BASE64', 'SHARE_ENVELOPE'])
+
+/**
+ * What an embedded scene says when it cannot be opened (#433). A link that is
+ * incomplete or damaged says so; a page without Web Crypto, which browsers
+ * give only to secure pages, names HTTPS, since the link itself is fine; any
+ * other failure gives its own diagnostic.
+ */
+export function embeddedSceneMessage(code: string, diagnostic: string | undefined, webCrypto: boolean): string {
+  if (DAMAGED_LINK_CODES.has(code)) return `This scene could not be opened: its link may be incomplete or damaged. (${code})`
+  if (code === 'SHARE_UNSUPPORTED' && !webCrypto) {
+    return 'This scene could not be opened here: the page that shows it must be served over HTTPS, or from localhost, '
+      + `for the browser to check the link. The link itself is fine. (${code})`
+  }
+  return `This scene could not be opened. ${diagnostic ?? `(${code})`}`
+}

@@ -113,7 +113,10 @@ storage, so each viewer starts from the scene of the link.
   changed from the presentation and animations cannot be started
   ([#190](https://github.com/eharquin/gamut/issues/190)).
 - The presentation page must be served over HTTPS (Slides.com is), or from
-  `localhost` while testing; scene links need a secure page to open.
+  `localhost` while testing; scene links need a secure page to open. On a
+  page served over HTTP, the frame says that the page must be served over
+  HTTPS, and that the link itself is fine (`SHARE_UNSUPPORTED`); a link cut
+  short or altered says instead that it may be incomplete or damaged.
 - Very large scenes make long links: GAMUT warns above 8 KiB and refuses links
   above 64 KiB. Use JSON export for those.
 - An iframe keeps the keyboard while it has focus: click outside the scene, or
