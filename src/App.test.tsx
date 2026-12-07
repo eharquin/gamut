@@ -2052,6 +2052,15 @@ describe('VGA 2D vertical slice', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('keeps the size of the origin when the object size changes', () => {
+    render(<App />)
+    const origin = () => document.querySelector('circle.origin')!
+    expect(origin()).toHaveAttribute('r', '3')
+    openSettings()
+    fireEvent.change(screen.getByRole('slider', { name: 'Object scale' }), { target: { value: '3' } })
+    expect(origin()).toHaveAttribute('r', '3')
+  })
+
   it('gathers the options of the expression panel in its toolbar, apart from the settings', () => {
     render(<App />)
     const undo = screen.getByRole('button', { name: 'Undo document change' })

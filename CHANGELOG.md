@@ -50,6 +50,9 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The origin of the axes keeps its size when **Object size** changes in the
+  settings.
+
 - A row can be dragged past a last folder that is collapsed: the bottom of a
   collapsed folder's header drops the row after the folder, and the mark of a
   drop at the end of the list shows under the last row shown, instead of on a

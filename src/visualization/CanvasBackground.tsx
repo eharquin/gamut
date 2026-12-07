@@ -4,13 +4,11 @@ export type CanvasBackgroundProps = Readonly<{
   viewport: Viewport2d
   grid: AdaptiveGrid
   display: Readonly<{ gridVisible: boolean; axisLabelsVisible: boolean; graduationsVisible: boolean }>
-  /** The scale objects are drawn at, which sizes the origin. */
-  scale: number
   formatNumber: (value: number) => string
 }>
 
 /** The grid, the axes and their graduations behind the scene (#173). */
-export function CanvasBackground({ viewport, grid, display, scale, formatNumber }: CanvasBackgroundProps) {
+export function CanvasBackground({ viewport, grid, display, formatNumber }: CanvasBackgroundProps) {
   const origin = toScreen(viewport, { x: 0, y: 0 })
   return <>
     {display.gridVisible && <g aria-hidden="true">
@@ -29,7 +27,8 @@ export function CanvasBackground({ viewport, grid, display, scale, formatNumber 
     {display.axisLabelsVisible && <g aria-hidden="true">
       <line className="axis" x1="0" y1={origin.y} x2={viewport.width} y2={origin.y} />
       <line className="axis" x1={origin.x} y1="0" x2={origin.x} y2={viewport.height} />
-      <circle className="origin" cx={origin.x} cy={origin.y} r={3 * scale} />
+      {/* Part of the axes, the origin keeps its size whatever the object scale. */}
+      <circle className="origin" cx={origin.x} cy={origin.y} r={3} />
       <text className="axis-name" x={viewport.width - 14} y={Math.max(16, Math.min(viewport.height - 8, origin.y - 8))}>x</text>
       <text className="axis-name" x={Math.max(8, Math.min(viewport.width - 18, origin.x + 8))} y="16">y</text>
     </g>}

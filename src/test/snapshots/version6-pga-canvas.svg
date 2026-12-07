@@ -82,7 +82,7 @@
 <g aria-hidden="true">
 <line class="axis" x1="0" x2="640" y1="240" y2="240"></line>
 <line class="axis" x1="320" x2="320" y1="0" y2="480"></line>
-<circle class="origin" cx="320" cy="240" r="5.625"></circle>
+<circle class="origin" cx="320" cy="240" r="3"></circle>
 <text class="axis-name" x="626" y="232">x</text>
 <text class="axis-name" x="328" y="16">y</text>
 </g>
