@@ -5641,43 +5641,58 @@ html.has-embed-background .canvas-frame {
   border-radius: 10px;
 }
 
-/* The strip of the handle follows the rounded left corners of its card, inside its border. */
-.expression-panel.is-cards .reorder-handle {
-  border-radius: 9px 0 0 9px;
-}
-
-.expression-panel.is-cards [data-group] .reorder-handle {
-  border-radius: 0;
-}
-
-.expression-panel.is-cards [data-group='first'] .reorder-handle,
-.expression-panel.is-cards [data-group='only'] .reorder-handle {
-  border-top-left-radius: 9px;
-}
-
-.expression-panel.is-cards [data-group='last'] .expression-item .reorder-handle,
-.expression-panel.is-cards [data-group='only'] .expression-item .reorder-handle {
-  border-bottom-left-radius: 9px;
-}
-
-/* In the cards style, the strip shows only with its row under the pointer
-   or focused, or while a row is moved: the cards stay plain at rest. */
-.expression-panel.is-cards .reorder-handle {
-  background: transparent;
-}
-
+/* In the cards style the handle is a small pill in the card's left margin,
+   shown with its row under the pointer or focused, or while a row is moved,
+   and darker under the pointer; the whole margin still takes the press. */
+.expression-panel.is-cards .reorder-handle,
+.expression-panel.is-cards .reorder-handle:hover,
 .expression-panel.is-cards .expression-item:hover .reorder-handle,
 .expression-panel.is-cards .expression-item:focus-within .reorder-handle,
 .expression-panel.is-cards .folder-row:hover .folder-handle,
 .expression-panel.is-cards .folder-row:focus-within .folder-handle,
-.expression-panel.is-cards .reorder-handle:focus-visible,
-body.reordering-items .expression-panel.is-cards .reorder-handle {
-  background: color-mix(in srgb, var(--text) 13%, transparent);
+.expression-panel.is-cards .reorder-handle:focus-visible {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  /* Level with the first line of the row. */
+  padding-top: 12px;
+  background: transparent;
 }
 
-/* A folder's header that opens a box is square at the bottom: so is its strip. */
-.expression-panel.is-cards [data-kind='folder'][data-group='first'] .folder-handle {
-  border-bottom-left-radius: 0;
+/* A folder's header is one line: the pill sits in its middle. */
+.expression-panel.is-cards .folder-handle,
+.expression-panel.is-cards .folder-row:hover .folder-handle,
+.expression-panel.is-cards .folder-row:focus-within .folder-handle {
+  align-items: center;
+  padding-top: 0;
+}
+
+.expression-panel.is-cards .reorder-handle::before {
+  content: '';
+  width: 4px;
+  height: 24px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+  opacity: 0;
+  transition: opacity 100ms ease, background 120ms ease;
+}
+
+.expression-panel.is-cards .folder-handle::before {
+  height: 18px;
+}
+
+.expression-panel.is-cards .expression-item:hover .reorder-handle::before,
+.expression-panel.is-cards .expression-item:focus-within .reorder-handle::before,
+.expression-panel.is-cards .folder-row:hover .folder-handle::before,
+.expression-panel.is-cards .folder-row:focus-within .folder-handle::before,
+.expression-panel.is-cards .reorder-handle:focus-visible::before,
+body.reordering-items .expression-panel.is-cards .reorder-handle::before {
+  opacity: 1;
+}
+
+.expression-panel.is-cards .reorder-handle:hover::before,
+body.reordering-items .expression-panel.is-cards .reorder-handle:active::before {
+  background: color-mix(in srgb, var(--text) 45%, transparent);
 }
 
 /* The rows of a folder form one box: square inner corners, a hairline between rows. */
