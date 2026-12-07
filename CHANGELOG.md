@@ -7,6 +7,46 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- **The logo** (#482), centred in the header, is drawn from its own GAMUT
+  graph: its G is one rational quadratic Bézier with a negative weight, each
+  leg of the A a circular arc. Holding the logo closes its G, then opens the
+  logo graph of the current theme; a click still goes home.
+
+- **Accent** (#481): in **Settings**, the interface can take a hue of the
+  palette instead of ink. It is a preference of the browser.
+
+- **Ctrl+S** or **⌘S** (#485) saves the open graph as **Save** does, instead
+  of the browser's **Save page as**.
+
+### Changed
+
+- The interface uses the system's font, the expressions JetBrains Mono,
+  shipped with GAMUT, and the dark theme neutral greys (#480).
+
+- **Undo** and **redo** move to the left of the header, above the expression
+  panel; the algebra menu moves to the middle of the expression toolbar and
+  reads **PGA** or **VGA** (#482).
+
+- Switching algebra keeps the graph's expressions, read again in the new
+  algebra, instead of replacing them with the algebra's showcase; only a graph
+  saved in **My library** or in a project asks first (#483).
+
+- **+** in the expression toolbar opens the add menu (**Expression**,
+  **Comment**, **Folder**); a copied folder or expression is pasted with
+  Ctrl+V or ⌘V, and the menu's **Paste** is gone. In the library, **New
+  graph** is a **+** and **New folder** becomes **Add folder** (#484).
+
+### Fixed
+
+- Typing in a numeric field of a folder's appearance menu keeps the focus in
+  the field, instead of moving it to **Visible** after each character (#476).
+
+- An embedded scene in a page served over HTTP says that the page must be
+  served over HTTPS, and that the link is fine, instead of calling the link
+  incomplete or damaged (#433).
+
 ## 0.6.5 - 2026-12-04
 
 Release notes: [docs/releases/0.6.5.md](docs/releases/0.6.5.md); tag
