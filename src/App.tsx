@@ -24,7 +24,7 @@ import {
 } from './components/DocumentHeader'
 import { ExpressionReference } from './components/ExpressionReference'
 import { EmbedControls, EmbeddedSceneUnavailable } from './components/EmbedControls'
-import { isFramed, resolveEmbedMode, type EmbedOptions } from './application/embedMode'
+import { embeddedSceneMessage, isFramed, resolveEmbedMode, type EmbedOptions } from './application/embedMode'
 import type { ReferenceExample } from './language/expressionReference'
 import type { PanelStyle } from './components/SettingsMenu'
 import { AddMenu } from './components/AddMenu'
@@ -306,7 +306,7 @@ function SharedScene({ embed, source }: { embed: EmbedOptions | null; source: 's
   if (embed && !result.document) {
     return <EmbeddedSceneUnavailable message={source === 'gist'
       ? `This gist could not be opened. ${result.diagnostic ?? ''}`
-      : `This scene could not be opened: its link may be incomplete or damaged. (${result.code})`} />
+      : embeddedSceneMessage(result.code ?? 'SHARE_LOAD_FAILED', result.diagnostic, Boolean(globalThis.crypto?.subtle))} />
   }
   return <Editor sharedDocument={result.document} sceneDiagnostic={result.diagnostic}
     sharedMigrationNotice={result.migrationNotice ?? null} sharedSession embed={embed}

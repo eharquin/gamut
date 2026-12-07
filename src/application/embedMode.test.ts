@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fullApplicationUrl, isFramed, resolveEmbedMode } from './embedMode'
+import { embeddedSceneMessage, fullApplicationUrl, isFramed, resolveEmbedMode } from './embedMode'
 
 const scene = 'scene=1.json.' + 'a'.repeat(64) + '.e30'
 
@@ -75,5 +75,20 @@ describe('Open in GAMUT address', () => {
     expect(resolveEmbedMode('#bg=transparent', false)).toBeNull()
     // The full application drops it with the other display options.
     expect(fullApplicationUrl('https://example.org/gamut/#scene=1.x&bg=transparent')).toBe('https://example.org/gamut/#scene=1.x')
+  })
+})
+
+describe('the message of an embedded scene that cannot be opened (#433)', () => {
+  it('calls a damaged link damaged, names HTTPS without Web Crypto, and gives any other diagnostic', () => {
+    for (const code of ['SHARE_INTEGRITY', 'SHARE_BASE64', 'SHARE_ENVELOPE']) {
+      expect(embeddedSceneMessage(code, `${code}: …`, true))
+        .toBe(`This scene could not be opened: its link may be incomplete or damaged. (${code})`)
+    }
+    expect(embeddedSceneMessage('SHARE_UNSUPPORTED', 'SHARE_UNSUPPORTED: Scene links require a browser with Web Crypto support on HTTPS.', false))
+      .toMatch(/must be served over HTTPS, or from localhost.*The link itself is fine\. \(SHARE_UNSUPPORTED\)$/)
+    // With Web Crypto, an unsupported browser (no compression streams) says so itself.
+    expect(embeddedSceneMessage('SHARE_UNSUPPORTED', 'SHARE_UNSUPPORTED: This browser does not support scene compression.', true))
+      .toBe('This scene could not be opened. SHARE_UNSUPPORTED: This browser does not support scene compression.')
+    expect(embeddedSceneMessage('DOC_VERSION', undefined, true)).toBe('This scene could not be opened. (DOC_VERSION)')
   })
 })
