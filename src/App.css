@@ -5641,9 +5641,9 @@ html.has-embed-background .canvas-frame {
   border-radius: 10px;
 }
 
-/* In the cards style the handle is a small pill in the card's left margin,
-   shown with its row under the pointer or focused, or while a row is moved,
-   and darker under the pointer; the whole margin still takes the press. */
+/* In the cards style the handle is a thin pill in the card's left margin, as
+   tall as the row less a margin, shown only with its row under the pointer
+   and darker under the pointer itself; the whole margin takes the press. */
 .expression-panel.is-cards .reorder-handle,
 .expression-panel.is-cards .reorder-handle:hover,
 .expression-panel.is-cards .expression-item:hover .reorder-handle,
@@ -5652,46 +5652,34 @@ html.has-embed-background .canvas-frame {
 .expression-panel.is-cards .folder-row:focus-within .folder-handle,
 .expression-panel.is-cards .reorder-handle:focus-visible {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: center;
-  /* Level with the first line of the row. */
-  padding-top: 12px;
+  padding-block: 10px;
   background: transparent;
 }
 
-/* A folder's header is one line: the pill sits in its middle. */
+/* A folder's header is one line, with less room above and below. */
 .expression-panel.is-cards .folder-handle,
 .expression-panel.is-cards .folder-row:hover .folder-handle,
 .expression-panel.is-cards .folder-row:focus-within .folder-handle {
-  align-items: center;
-  padding-top: 0;
+  padding-block: 8px;
 }
 
 .expression-panel.is-cards .reorder-handle::before {
   content: '';
   width: 4px;
-  height: 24px;
   border-radius: 2px;
   background: color-mix(in srgb, var(--text) 22%, transparent);
   opacity: 0;
   transition: opacity 100ms ease, background 120ms ease;
 }
 
-.expression-panel.is-cards .folder-handle::before {
-  height: 18px;
-}
-
 .expression-panel.is-cards .expression-item:hover .reorder-handle::before,
-.expression-panel.is-cards .expression-item:focus-within .reorder-handle::before,
-.expression-panel.is-cards .folder-row:hover .folder-handle::before,
-.expression-panel.is-cards .folder-row:focus-within .folder-handle::before,
-.expression-panel.is-cards .reorder-handle:focus-visible::before,
-body.reordering-items .expression-panel.is-cards .reorder-handle::before {
+.expression-panel.is-cards .folder-row:hover .folder-handle::before {
   opacity: 1;
 }
 
-.expression-panel.is-cards .reorder-handle:hover::before,
-body.reordering-items .expression-panel.is-cards .reorder-handle:active::before {
+.expression-panel.is-cards .reorder-handle:hover::before {
   background: color-mix(in srgb, var(--text) 45%, transparent);
 }
 
