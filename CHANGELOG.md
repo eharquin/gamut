@@ -12,7 +12,7 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The logo** (#482), centred in the header, is drawn from its own GAMUT
   graph: its G is one rational quadratic Bézier with a negative weight, each
   leg of the A a circular arc. Holding the logo closes its G, then opens the
-  logo graph of the current theme; a click still goes home.
+  logo graph of the current theme; a click does nothing.
 
 - **Accent** (#481): in **Settings**, the interface can take a hue of the
   palette instead of ink. It is a preference of the browser.

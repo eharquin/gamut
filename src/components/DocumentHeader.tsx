@@ -99,13 +99,9 @@ export function DocumentHeader({
   actions,
 }: DocumentHeaderProps) {
   const importInputRef = useRef<HTMLInputElement>(null)
-  // A click goes home; a long press opens the logo as a graph, and the click
-  // that ends it must not then leave the page.
-  const openedByHold = useRef(false)
-  const logoHold = useHoldToConfirm(() => {
-    openedByHold.current = true
-    actions.openLogoGraph()
-  }, true, LOGO_HOLD_MS)
+  // The logo does nothing on a click: only a long press, which closes its G,
+  // opens it as a graph.
+  const logoHold = useHoldToConfirm(actions.openLogoGraph, true, LOGO_HOLD_MS)
   const graphNameField = (
     <GraphNameField
       name={graphName}
@@ -166,43 +162,25 @@ export function DocumentHeader({
           </div>
         )}
       </div>
-      <a
+      <button
+        type="button"
         className={`app-title${logoHold.holding ? ' is-holding' : ''}`}
-        href={import.meta.env.BASE_URL}
-        aria-label="GAMUT home"
+        aria-label="GAMUT"
         aria-describedby="app-title-hint"
-        draggable={false}
-        style={logoHold.props.style}
+        {...logoHold.props}
         onPointerDown={(event) => {
-          openedByHold.current = false
           if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
           logoHold.props.onPointerDown()
         }}
-        onPointerUp={logoHold.props.onPointerUp}
-        onPointerLeave={logoHold.props.onPointerLeave}
-        onPointerCancel={logoHold.props.onPointerCancel}
-        onBlur={logoHold.props.onBlur}
-        // Enter follows the link; Space, which a link leaves unused, holds.
-        onKeyDown={(event) => {
-          if (event.key !== ' ') return
-          openedByHold.current = false
-          logoHold.props.onKeyDown(event)
-        }}
-        onKeyUp={logoHold.props.onKeyUp}
-        onClick={(event) => {
-          if (!openedByHold.current) return
-          openedByHold.current = false
-          event.preventDefault()
-        }}
-        // A touch held on a link opens the browser's menu instead.
+        // A touch held on the logo would open the browser's menu instead.
         onContextMenu={(event) => {
-          if (logoHold.holding || openedByHold.current) event.preventDefault()
+          if (logoHold.holding) event.preventDefault()
         }}
       >
         {/* The logo, drawn from the logo graph; held, its G closes, then the graph opens. */}
         <GamutLogo holding={logoHold.holding} holdMs={LOGO_HOLD_MS} />
         <span className="visually-hidden" id="app-title-hint">Hold to open the logo as a graph.</span>
-      </a>
+      </button>
       <input
         ref={importInputRef}
         className="document-file-input"
