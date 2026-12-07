@@ -33,6 +33,11 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   algebra, instead of replacing them with the algebra's showcase; only a graph
   saved in **My library** or in a project asks first (#483).
 
+- **Panel options**, a button at the right of the expression toolbar, gathers
+  the options of the expression panel: **Show multivector values**, **Decimal
+  places**, **Show approximated residue** and **Panel style**. **Settings**
+  keeps those of the canvas and of the interface.
+
 - **+** in the expression toolbar opens the add menu (**Expression**,
   **Comment**, **Folder**); a copied folder or expression is pasted with
   Ctrl+V or ⌘V, and the menu's **Paste** is gone. In the library, **New

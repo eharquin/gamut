@@ -104,7 +104,7 @@ To be completed on every browser in the table above, on the release build.
 - [ ] Type `# note` with bold, italic, inline code, an `https` link, and a
   `javascript:` link; confirm the rendering, the link destination, Tab order,
   and that removing `#` restores evaluation in one undo.
-- [ ] Turn **Show multivector values** off: no coefficients remain, the
+- [ ] Turn **Show multivector values** off in **Panel options**: no coefficients remain, the
   screen reader announces hidden values, and descriptions, diagnostics,
   controls, and the drawing are unchanged; share the document by link and
   reopen it with values hidden.

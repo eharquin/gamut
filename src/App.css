@@ -5701,3 +5701,12 @@ body.reordering-items .folder-handle {
   border-color: var(--border);
 }
 
+
+/* The panel's options sit at the right of its toolbar, before the collapse button. */
+.panel-options {
+  margin-left: auto;
+}
+
+.panel-options ~ .panel-collapse {
+  margin-left: 0;
+}

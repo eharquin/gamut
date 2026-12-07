@@ -341,11 +341,11 @@ describe('interface scenarios', () => {
     expect(panel().slice(0, 2)).toEqual(['[Third]', '  '])
   })
 
-  it('draws the panel as cards when chosen in the settings, joining the rows of a folder, and remembers it', () => {
+  it('draws the panel as cards when chosen in its options, joining the rows of a folder, and remembers it', () => {
     open(doc(['"A note', 'A = 1', 'B = 2', 'C = 3', 'D = 4'], [{ path: ['F'], collapsed: false }], { 2: ['F'], 3: ['F'] }))
     const panelElement = () => document.querySelector('.expression-panel')!
     expect(panelElement()).not.toHaveClass('is-cards')
-    fireEvent.click(screen.getByRole('button', { name: /^Settings/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Panel options' }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Panel style' }), { target: { value: 'cards' } })
     expect(panelElement()).toHaveClass('is-cards')
     expect(window.localStorage.getItem('gamut.panelStyle')).toBe('cards')
