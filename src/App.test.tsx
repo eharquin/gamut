@@ -88,7 +88,7 @@ describe('VGA 2D vertical slice', () => {
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
       fireEvent.pointerUp(logo)
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS))
-      expect(sources()).not.toContain('G_arc = rational_bezier(G_t, G_start, G_control, G_end, G_weight)')
+      expect(sources()).not.toContain('ink = rgb(0.3059, 0.3373, 0.4078)')
       // A click does nothing either: the graph and the address stay as they are.
       const before = { sources: sources(), href: window.location.href }
       fireEvent.click(logo)
@@ -101,11 +101,14 @@ describe('VGA 2D vertical slice', () => {
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
       expect(alpha()).toBeGreaterThan(2.5)
       expect(alpha()).toBeLessThan(4.5)
-      expect(sources()).not.toContain('G_arc = rational_bezier(G_t, G_start, G_control, G_end, G_weight)')
+      expect(sources()).not.toContain('ink = rgb(0.3059, 0.3373, 0.4078)')
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
-      expect(sources()).toContain('G_arc = rational_bezier(G_t, G_start, G_control, G_end, G_weight)')
-      // The graph opens at rest, and the logo too.
-      expect(sources()).toContain('G_weight = -0.9394')
+      // The graph opens on its title and its ink, every folder of a letter collapsed.
+      expect(sources()).toContain('ink = rgb(0.3059, 0.3373, 0.4078)')
+      for (const name of ['G', 'A', 'M U T']) {
+        expect(screen.getByRole('button', { name: new RegExp(`^Folder ${name}, level 1`) })).toHaveAttribute('aria-expanded', 'false')
+      }
+      // The logo is at rest again.
       expect(alpha()).toBeCloseTo(0.7)
       fireEvent.pointerUp(logo)
     } finally {
