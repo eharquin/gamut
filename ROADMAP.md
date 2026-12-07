@@ -53,13 +53,27 @@ Make documents easier to organize, find and teach with
 - the first extractions out of `App.tsx`, so that new interface lands outside it;
 - the completed PGA(2) foundation acceptance of 0.2.0.
 
-## 0.7 — Broader research workflows
+## 0.7 — Conformal geometric algebra CGA(2)
 
-Expand according to research value and validation evidence. Candidate outcomes
-include VGA/PGA 3D, conformal workflows, NoViz calculation, figure export, and
-reproducible sharing beyond the scene links of 0.2. An algebra enters a release
-only when its conventions, interpretation, numerical behavior, and examples are
-independently verified.
+Add a third algebra beside VGA(2) and PGA(2)
+([issue](https://github.com/eharquin/gamut/issues/495), [milestone](https://github.com/eharquin/gamut/milestone/8)):
+
+- CGA(2) requirements, convention version 1, and reference fixtures computed
+  independently of GAMUT;
+- a CGA(n) algebra definition for dimension 2, with its conformance suite;
+- its basis symbols, null aliases and constructors in the language;
+- points, point pairs, circles and lines drawn and dragged on the canvas;
+- switching a graph to and from CGA(2);
+- example graphs checked against an independent implementation;
+- long lists of numbers and points stored as packed columns.
+
+As every algebra, CGA(2) enters the release only when its conventions,
+interpretation, numerical behavior, and examples are independently verified.
+The release is accepted after a manual check on Windows and on macOS with
+Safari.
+
+Later candidates, chosen by research value and validation evidence: VGA/PGA 3D,
+NoViz calculation, figure export, and reproducible sharing beyond scene links.
 
 ## 1.0 — JOSS research release
 
