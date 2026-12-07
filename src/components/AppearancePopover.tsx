@@ -278,6 +278,11 @@ export function AppearancePopover({
     }
   }, [place])
 
+  // The focus moves into the menu once, when it opens (#476): a caller that
+  // passes a new onClose on every render must not run this again after each
+  // change, which would take the focus from the field being typed in.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   useEffect(() => {
     const anchor = anchorRef.current
     // Opened from the keyboard, the menu gives the focus back to its swatch;
@@ -287,10 +292,10 @@ export function AppearancePopover({
     const onPointerDown = (event: PointerEvent) => {
       if (ref.current?.contains(event.target as Node)) return
       if (anchor?.contains(event.target as Node)) return
-      onClose()
+      onCloseRef.current()
     }
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') onCloseRef.current()
     }
     // Pointer events, in the capture phase: the canvas prevents the default of
     // its pointerdown, which suppresses the mousedown that would follow.
@@ -301,7 +306,7 @@ export function AppearancePopover({
       document.removeEventListener('keydown', onKeyDown)
       returnFocusTarget?.focus()
     }
-  }, [anchorRef, onClose])
+  }, [anchorRef])
 
   const title = folder ? kind : kind.startsWith('List') ? 'List' : kind
   const list = kind.startsWith('List')
