@@ -22,11 +22,18 @@ describe('the logo graphs', () => {
     it(`explains the ${scheme} one: a title, comments, and every row evaluated`, () => {
       const { document } = fromCanonicalDocument(logoExample(scheme)!.document, { visualizerAvailable: () => true })
       expect(document.items[0]).toMatchObject({ kind: 'annotation', source: expect.stringMatching(/^# GAMUT\n/) })
-      // Each letter's folder opens with a comment that names it.
-      for (const folder of ['G', 'A', 'M']) {
-        const first = document.items.find((item) => item.folder?.[0] === folder)
-        expect(first).toMatchObject({ kind: 'annotation', source: expect.stringMatching(/^## /) })
+      // A heading names each letter's folder, just above it.
+      for (const folder of ['G', 'A', 'M U T']) {
+        const index = document.items.findIndex((item) => item.folder?.[0] === folder)
+        expect(document.items[index - 1]).toMatchObject({ kind: 'annotation', source: expect.stringMatching(/^## /) })
       }
+      // The points that shape the letters can be dragged.
+      const draggable = document.items.filter((item) => document.appearance[item.id]?.draggable &&
+        document.appearance[item.id]?.visible && /^\w+ = point\(-?[\d.]+, -?[\d.]+\)$/.test(item.source))
+      expect(draggable.map((item) => item.source.split(' =')[0])).toEqual([
+        'G_center', 'G_corner', 'apex', 'left_foot', 'right_foot',
+        'M1', 'M2', 'M3', 'M4', 'M5', 'U1', 'U2', 'U3', 'U4', 'T_left', 'T_right', 'T_foot',
+      ])
       const evaluated = evaluateDocument(document, { engine: createPga2Engine(), interpretation: PGA_2D_INTERPRETATION })
       const failing = evaluated.filter(({ item, evaluation }) => item.kind !== 'annotation' &&
         evaluation?.status !== 'valid' && evaluation?.status !== 'function')
