@@ -41,7 +41,8 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The handle that moves a row or a folder is a grey strip along its left
   edge, instead of a column of dots. In the lines style it is always shown,
   and darker when its row is under the pointer or focused; in the cards
-  style it is a small pill in the card's left margin, shown only then.
+  style it is a thin bar in the card's left margin, as tall as the row,
+  shown only with the row under the pointer.
 
 - **+** in the expression toolbar opens the add menu (**Expression**,
   **Comment**, **Folder**); a copied folder or expression is pasted with
