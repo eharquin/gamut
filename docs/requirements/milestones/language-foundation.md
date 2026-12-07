@@ -1,6 +1,6 @@
 # Language and Document Foundation Milestone
 
-**Status:** Draft for review
+**Status:** Accepted (2026-12-07)
 **Kind:** Engineering milestone
 **Date:** 2026-07-27
 

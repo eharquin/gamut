@@ -1,6 +1,6 @@
 # PGA 2D Foundation Milestone
 
-**Status:** Draft for review
+**Status:** Accepted (2026-12-07)
 **Kind:** Product milestone
 **Depends on:** VGA 2D Visual Workflow (accepted, release 0.1.0); the
 registered-algebra engineering work identified by the #98 architecture delta

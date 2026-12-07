@@ -3,13 +3,21 @@
 - **Issue:** [#378](https://github.com/eharquin/gamut/issues/378)
 - **Release:** [0.4.0](../releases/0.4.0.md)
 - **Milestone:** [Language Functions and Editing](../requirements/milestones/language-functions-and-editing.md)
-- **Status:** In progress
+- **Status:** Accepted, deprecated (2026-12-07)
 
 This record tracks the evidence required to accept release 0.4.0. Automated
 evidence is recorded from the issues of the milestone; a criterion stays
 pending until its manual evidence on the release build (`npm run preview`) is
 complete on the supported browsers. The deployed evidence follows
 publication.
+
+## Acceptance decision (2026-12-07)
+
+This release is **accepted as published, and deprecated**. The evidence still
+marked pending below was not collected: GAMUT is used through the online tool,
+which serves the latest release, and the effort goes to validating that one.
+From 0.6.7, a release is accepted after a manual check on Windows and on macOS
+with Safari ([project workflow](../project-workflow.md#7-accept-a-release-and-deprecate-the-earlier-ones)).
 
 ## Acceptance matrix
 

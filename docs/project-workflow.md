@@ -96,3 +96,20 @@ build as the GitHub Pages artifact, deploys it, and smoke-tests the deployed
 application. Draft and prerelease releases do not deploy the public site. If
 release verification or deployment fails, the previously deployed version
 remains the public version until a corrected stable release succeeds.
+
+## 7. Accept a release and deprecate the earlier ones
+
+GAMUT is used through the online tool, which serves the latest release. Only
+that release is supported; every earlier one is **deprecated**, and its
+release notes say so.
+
+From 0.6.7, a release is accepted after a manual check of its changes and of
+the main workflow (write expressions, drag points, save and reopen a graph,
+share a link) on the deployed build:
+- on Windows;
+- on macOS, with Safari.
+
+The check is recorded in the release's acceptance issue. Once it passes, the
+release notes of the previous release are changed to **Deprecated**. The
+releases up to 0.6.6 were accepted as published on 2026-12-07, without their
+pending manual evidence.
