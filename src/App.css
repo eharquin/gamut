@@ -2458,6 +2458,13 @@ span.object-kind {
   background: var(--surface-hover);
 }
 
+/* What a folder holds, under its name (#490). */
+.appearance-contents {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
 /* At the top right, beside the kind, though last in the tab order. */
 .appearance-close {
   grid-column: 2;

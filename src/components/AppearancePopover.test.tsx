@@ -1,7 +1,7 @@
 import { createRef } from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AppearancePopover } from './AppearancePopover'
+import { AppearancePopover, folderContentsText } from './AppearancePopover'
 import { studioColor } from './appearancePalette'
 import type { ExpressionControl } from '../document/expressionDocument'
 import { DEFAULT_APPEARANCE_SOURCES } from '../application/evaluateAppearanceSources'
@@ -465,5 +465,15 @@ describe('label placement settings (#226)', () => {
   it('gives a list no Label section', () => {
     open({ kind: 'List (2)', labelVisible: true, onAppearanceChange: vi.fn() })
     expect(screen.queryByRole('switch', { name: 'Show label' })).not.toBeInTheDocument()
+  })
+})
+
+describe('folderContentsText (#490)', () => {
+  it('names the rows and the subfolders of a folder, singular and plural', () => {
+    expect(folderContentsText({ rows: 0, folders: 0 })).toBe('Empty')
+    expect(folderContentsText({ rows: 1, folders: 0 })).toBe('1 row')
+    expect(folderContentsText({ rows: 12, folders: 0 })).toBe('12 rows')
+    expect(folderContentsText({ rows: 0, folders: 1 })).toBe('1 folder')
+    expect(folderContentsText({ rows: 3, folders: 2 })).toBe('3 rows, 2 folders')
   })
 })

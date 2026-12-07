@@ -36,7 +36,7 @@ import { ExpressionRow, type ExpressionRowActions, type ExpressionRowRefs } from
 import type { SourceEditor } from './components/sourceEditor'
 import { ExpressionTree } from './components/ExpressionTree'
 import { useExpressionFolders } from './hooks/useExpressionFolders'
-import { documentFolders, drawnAppearances, expressionRows, isFolderCollapsed, itemFolder, rowAppearance, rowOverwrite, wholeAppearanceSetter } from './document/expressionFolders'
+import { documentFolders, drawnAppearances, expressionRows, folderItemIds, isFolderCollapsed, itemFolder, rowAppearance, rowOverwrite, wholeAppearanceSetter } from './document/expressionFolders'
 import { folderKey, folderName, isWithin, samePath, type FolderPath } from './document/folderModel'
 import { folderPlainName } from './presentation/annotationText'
 import { AppearancePopover, FOLDER_STYLE_KINDS } from './components/AppearancePopover'
@@ -1576,6 +1576,10 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         anchorRef={folderMenuAnchorRef}
         folder={{
           kinds: folderKinds(path),
+          contents: {
+            rows: folderItemIds(expressionDoc, path).length,
+            folders: documentFolders(expressionDoc).filter((other) => other.path.length === path.length + 1 && isWithin(other.path, path)).length,
+          },
           overwrite: new Set(folder.overwrite ?? []),
           // Turning it on fixes the color shown, so that every row takes it.
           onOverwriteChange: (overwrite) => executeCommand({

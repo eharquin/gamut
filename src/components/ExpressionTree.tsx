@@ -96,6 +96,7 @@ export function ExpressionTree({ document, folders, renderItem, folderActions, o
           expanded={!isFolderCollapsed(document, row.path)}
           entryCount={row.entryCount}
           entryNoun={['row', 'rows']}
+          countShown={false}
           display={{
             name: <InlineMarkdown id={`folder-name-${encodeURIComponent(key)}`} text={row.name} />,
             plainName: folderPlainName(row.name),
