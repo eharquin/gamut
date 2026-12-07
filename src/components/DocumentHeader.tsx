@@ -3,7 +3,7 @@ import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
 import type { ThemeMode } from '../document/canonicalDocument'
 import type { InterfaceAccent } from '../presentation/interfaceAccent'
 import { DocumentCommands, GraphNameField, LibraryCommands } from './DocumentCommands'
-import { SettingsMenu, type DisplaySettings, type PanelStyle } from './SettingsMenu'
+import { SettingsMenu, type DisplaySettings } from './SettingsMenu'
 import { ThemeToggle } from './ThemeToggle'
 import { GamutLogo } from './GamutLogo'
 
@@ -28,7 +28,6 @@ export type DocumentHeaderActions = Readonly<{
   copyLink(): void
   changeTheme(theme: ThemeMode): void
   changeDisplay(change: Partial<DisplaySettings>): void
-  changePanelStyle(style: PanelStyle): void
   changeAccent(accent: InterfaceAccent): void
   changePerformanceMonitor(shown: boolean): void
   /** Shows the graphs of the open project, in the Project section of the library. */
@@ -60,8 +59,6 @@ export type DocumentHeaderProps = Readonly<{
   sharing: boolean
   theme: ThemeMode
   display: DisplaySettings
-  /** How the rows of the expression panel are drawn, a per-browser preference. */
-  panelStyle: PanelStyle
   /** The accent of the interface, a per-browser preference. */
   accent: InterfaceAccent
   /** Whether the performance monitor is shown over the canvas, a per-browser preference. */
@@ -90,7 +87,6 @@ export function DocumentHeader({
   sharing,
   theme,
   display,
-  panelStyle,
   accent,
   performanceMonitor,
   renderingSettings,
@@ -218,8 +214,6 @@ export function DocumentHeader({
               theme={theme}
               onDisplayChange={actions.changeDisplay}
               onThemeChange={actions.changeTheme}
-              panelStyle={panelStyle}
-              onPanelStyleChange={actions.changePanelStyle}
               accent={accent}
               onAccentChange={actions.changeAccent}
               renderingSettings={renderingSettings}

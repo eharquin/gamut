@@ -27,6 +27,7 @@ import { EmbedControls, EmbeddedSceneUnavailable } from './components/EmbedContr
 import { embeddedSceneMessage, isFramed, resolveEmbedMode, type EmbedOptions } from './application/embedMode'
 import type { ReferenceExample } from './language/expressionReference'
 import type { PanelStyle } from './components/SettingsMenu'
+import { PanelOptionsMenu } from './components/PanelOptionsMenu'
 import { AddMenu } from './components/AddMenu'
 import { PerformanceMonitor } from './components/PerformanceMonitor'
 import { createPerformanceProbe } from './presentation/performanceProbe'
@@ -1651,7 +1652,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     copyLink: () => void copyScene(),
     changeTheme: setTheme,
     changeDisplay: updateDisplay,
-    changePanelStyle,
     changeAccent,
     changePerformanceMonitor,
     showProject: () => {
@@ -1683,7 +1683,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         sharing={sharing}
         theme={theme}
         display={expressionDoc.view.display}
-        panelStyle={panelStyle}
         accent={accent}
         performanceMonitor={performanceMonitor}
         renderingSettings={!noViz}
@@ -1739,6 +1738,13 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 infoButtonRef={algebraInfoButtonRef}
               />
             </div>
+            {/* The panel's own options, at the right, before the button that hides it. */}
+            <PanelOptionsMenu
+              display={expressionDoc.view.display}
+              onDisplayChange={updateDisplay}
+              panelStyle={panelStyle}
+              onPanelStyleChange={changePanelStyle}
+            />
             {noViz && <>
               <span className="workspace-mode" role="status">NoViz calculator</span>
               <button

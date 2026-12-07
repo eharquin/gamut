@@ -50,7 +50,7 @@ A user, without developer tools, shall be able to:
   scene link;
 - write a comment row starting with `#`, with bold, italic, inline code, and
   safe links;
-- hide the values under the expressions from the display menu, and share a
+- hide the values under the expressions from the panel options, and share a
   document whose values are hidden;
 - save while a slider plays and see the graph saved at the value where the
   animation stopped;

@@ -48,6 +48,13 @@ function openSettings(): HTMLElement {
   return trigger
 }
 
+/** Opens, or closes, the options of the expression panel, in its toolbar. */
+function openPanelOptions(): HTMLElement {
+  const trigger = screen.getByRole('button', { name: 'Panel options' })
+  fireEvent.click(trigger)
+  return trigger
+}
+
 /** Runs a document command from its header button, as a user would. */
 function runDocumentCommand(name: 'Import' | 'Export' | 'Copy link'): void {
   fireEvent.click(screen.getByRole('button', { name: name === 'Copy link' ? name : `${name} document` }))
@@ -2024,8 +2031,8 @@ describe('VGA 2D vertical slice', () => {
     const trigger = openSettings()
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('switch', { name: 'Grid' })).toHaveFocus()
-    expect(screen.getByRole('spinbutton', { name: 'Decimal places' }))
-      .toHaveValue(4)
+    // The options of the expression panel are in its own menu.
+    expect(screen.queryByRole('spinbutton', { name: 'Decimal places' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('switch', { name: 'Grid' }))
     expect(undo).toBeDisabled()
@@ -2042,11 +2049,31 @@ describe('VGA 2D vertical slice', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('gathers the options of the expression panel in its toolbar, apart from the settings', () => {
+    render(<App />)
+    const undo = screen.getByRole('button', { name: 'Undo document change' })
+    const trigger = openPanelOptions()
+    const options = screen.getByRole('dialog', { name: 'Panel options' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(within(options).getByRole('switch', { name: 'Show multivector values' })).toHaveFocus()
+    expect(within(options).getByRole('spinbutton', { name: 'Decimal places' })).toHaveValue(4)
+    expect(within(options).getByRole('switch', { name: 'Show approximated residue' })).toBeInTheDocument()
+    expect(within(options).getByRole('combobox', { name: 'Panel style' })).toHaveValue('lines')
+    // The canvas and the interface keep theirs in the settings.
+    expect(within(options).queryByRole('switch', { name: 'Grid' })).not.toBeInTheDocument()
+    expect(within(options).queryByRole('combobox', { name: 'Theme' })).not.toBeInTheDocument()
+    expect(undo).toBeDisabled()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Panel options' })).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
   it('changes numeric presentation without changing source, value kind, or history', () => {
     render(<App />)
-    openSettings()
+    openPanelOptions()
     fireEvent.click(screen.getByRole('switch', { name: 'Show approximated residue' }))
-    openSettings()
+    openPanelOptions()
     const source = screen.getByRole('textbox', { name: 'Expression 1' })
     fireEvent.change(source, {
       target: { value: 'R = -1 + 0.0000000035897930298416118e12' },
@@ -2060,7 +2087,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(source, {
       target: { value: 'R = -1 + 0.0000000035897930298416118e12' },
     })
-    openSettings()
+    openPanelOptions()
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Decimal places' }), {
       target: { value: '2' },
     })
@@ -2083,7 +2110,7 @@ describe('VGA 2D vertical slice', () => {
     expect(within(item).getByText('-1')).toBeInTheDocument()
     expect(within(item).queryByText('-1 + 3.5898E-9e12')).not.toBeInTheDocument()
 
-    openSettings()
+    openPanelOptions()
     fireEvent.click(screen.getByRole('switch', { name: 'Show approximated residue' }))
     expect(within(item).getByText('Scalar')).toBeInTheDocument()
     expect(within(item).getByText('-1 + 3.5898E-9e12')).toBeInTheDocument()
@@ -4604,8 +4631,13 @@ describe('NoViz calculator mode (#55)', () => {
     const settings = screen.getByRole('dialog', { name: 'Settings' })
     expect(within(settings).queryByRole('switch', { name: 'Grid' })).not.toBeInTheDocument()
     expect(within(settings).queryByRole('slider', { name: 'Object scale' })).not.toBeInTheDocument()
-    expect(within(settings).getByRole('spinbutton', { name: 'Decimal places' })).toBeInTheDocument()
+    expect(within(settings).getByRole('combobox', { name: 'Theme' })).toHaveFocus()
     fireEvent.keyDown(settings, { key: 'Escape' })
+    // The panel's own options stay, in its toolbar.
+    openPanelOptions()
+    const options = screen.getByRole('dialog', { name: 'Panel options' })
+    expect(within(options).getByRole('spinbutton', { name: 'Decimal places' })).toBeInTheDocument()
+    fireEvent.keyDown(options, { key: 'Escape' })
 
     // NoViz is document state: saved with no visualizer and positions off.
     expect(storedView()).toMatchObject({ visualizerId: null, positionEnabled: false, viewport: { kind: 'none' } })

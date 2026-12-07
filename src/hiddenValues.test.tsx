@@ -42,8 +42,8 @@ async function openRows(document: CanonicalDocument) {
 }
 
 function valuesSwitch(): HTMLElement {
-  if (!screen.queryByRole('dialog', { name: 'Settings' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  if (!screen.queryByRole('dialog', { name: 'Panel options' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Panel options' }))
   return screen.getByRole('switch', { name: 'Show multivector values' })
 }
 
@@ -101,7 +101,7 @@ afterEach(() => {
 })
 
 describe('Show multivector values (#191)', () => {
-  it('shows every value by default and offers the setting in the display menu', async () => {
+  it('shows every value by default and offers the setting in the panel options', async () => {
     await openRows(graph(true))
     expectValuesShown()
     expectRowsUnchanged()
