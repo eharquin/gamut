@@ -886,6 +886,8 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     unsavedChanges,
     discardableChanges,
     graphName,
+    /** Where the open graph is saved: in My library, in the open project, or nowhere yet. */
+    savedIn: (projectBound ? 'project' : !ephemeral && boundId !== null ? 'library' : null) as 'project' | 'library' | null,
     /** The header names a temporary graph, which cannot be renamed there. */
     temporaryName: ephemeral && !projectBound,
     archiveReport,

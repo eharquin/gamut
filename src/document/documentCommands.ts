@@ -56,16 +56,14 @@ export type DocumentCommand =
   | Readonly<{ kind: 'update-algebra'; algebra: ExpressionDocument['algebra']; interpretation: ExpressionDocument['interpretation'] }>
   | Readonly<{
       /**
-       * Selects an algebra with its standard interpretation and visualizer, and
-       * the title and description of the example it loads; only on a document
-       * without content.
+       * Selects an algebra with its standard interpretation and visualizer.
+       * The items, folders, appearance, title and description are kept as
+       * they are: a source is read again in the new algebra.
        */
       kind: 'select-algebra'
       algebra: ExpressionDocument['algebra']
       interpretation: ExpressionDocument['interpretation']
       visualizerId: string | null
-      title: string
-      description: string
     }>
   | Readonly<{
       kind: 'rewrite-source-literal'
@@ -197,15 +195,10 @@ export function executeDocumentCommand(
   }
 
   if (command.kind === 'select-algebra') {
-    if (hasContent(document)) {
-      return invalid(document, 'The algebra of a document with content cannot be changed.')
-    }
     return {
       status: 'applied',
       document: {
         ...document,
-        title: command.title,
-        description: command.description,
         algebra: command.algebra,
         interpretation: command.interpretation,
         view: { ...document.view, visualizerId: command.visualizerId },

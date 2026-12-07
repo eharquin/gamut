@@ -42,8 +42,9 @@ A user, without developer tools, shall be able to:
 - export the whole library as a `.zip` archive and import it, by **Import
   library** or by dropping the file, into another browser, finding the graphs
   in an `Imported YYYY-MM-DD` folder with nothing overwritten;
-- start the application for the first time, or switch algebra, and get the
-  algebra's showcase, identical to its example in **Examples**;
+- start the application for the first time and get the default algebra's
+  showcase, identical to its example in **Examples**, then switch algebra and
+  keep the expressions, with a confirmation for a saved graph only;
 - group expressions in named, nested, collapsible folders, move rows into and
   out of them, and find the collapsed state again after reload, export, and a
   scene link;
@@ -100,8 +101,9 @@ excluded.
   boundary ([#268](https://github.com/eharquin/gamut/issues/268)).
 - **LEO-005 — Examples and first run:** The shipped VGA(2) and PGA(2)
   examples satisfy STORE-015. A test fails if an example is not in the
-  current canonical format or opens with diagnostics; the first run and the
-  algebra switch load exactly the showcase example, and `App.tsx` imports no
+  current canonical format or opens with diagnostics; the first run loads
+  exactly the showcase example, an algebra switch keeps the document's
+  expressions and loads no example, and `App.tsx` imports no
   algebra-specific document or module
   ([#270](https://github.com/eharquin/gamut/issues/270),
   [#217](https://github.com/eharquin/gamut/issues/217)).

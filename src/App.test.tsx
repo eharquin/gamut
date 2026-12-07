@@ -2868,7 +2868,7 @@ describe('VGA 2D vertical slice', () => {
     expect(trigger).toHaveFocus()
   })
 
-  it('switches algebra from the capsule menu, clearing content only after confirmation', () => {
+  it('switches algebra from the capsule menu, keeping the expressions of a graph never saved', () => {
     render(<App />)
     const source = screen.getByRole('textbox', { name: 'Expression 1' })
     expect(source).toHaveValue('vector(2, 1)')
@@ -2883,27 +2883,22 @@ describe('VGA 2D vertical slice', () => {
     expect(items[0]).toHaveAttribute('aria-checked', 'true')
     expect(items[0]).toHaveFocus()
 
-    // Declining keeps the document and the algebra.
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-    fireEvent.click(items[1])
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(confirm.mock.calls[0][0]).toMatch(/replaces every expression/)
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-    expect(source).toHaveValue('vector(2, 1)')
-    expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toHaveFocus()
-
-    // Accepting clears and switches in one history entry.
-    confirm.mockReturnValue(true)
+    // A graph never saved switches at once, its expressions kept as they are.
+    const confirm = vi.spyOn(window, 'confirm')
+    fireEvent.click(items[0])
+    fireEvent.change(source, { target: { value: 'A = (1, 1)' } })
+    const count = screen.getAllByRole('textbox', { name: /^Expression \d+$/ }).length
     fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
+    expect(confirm).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Projective Geometric Algebra. Change algebra' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue('A = point(-2, 1)')
-    expect(screen.getAllByRole('textbox', { name: /^Expression \d+$/ })).toHaveLength(16)
-    expect(screen.getByText('PGA · 2D selected; its example document was loaded.')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue('A = (1, 1)')
+    expect(screen.getAllByRole('textbox', { name: /^Expression \d+$/ })).toHaveLength(count)
+    expect(screen.getByText('PGA selected; the expressions were kept.')).toBeInTheDocument()
+    // One undo restores the former algebra, with the same expressions.
     fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
     expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue('vector(2, 1)')
-    expect(screen.getAllByRole('textbox', { name: /^Expression \d+$/ })).toHaveLength(1)
+    expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue('A = (1, 1)')
 
     // Re-selecting the current algebra asks nothing and changes nothing.
     confirm.mockClear()
@@ -2914,7 +2909,7 @@ describe('VGA 2D vertical slice', () => {
     confirm.mockRestore()
   })
 
-  it('names the document and its export after the example of the selected algebra', () => {
+  it('keeps the name of the document, and so of its export, when it switches algebra', () => {
     const downloads: string[] = []
     class TestURL extends URL {
       static createObjectURL = vi.fn((_blob: Blob) => 'blob:gamut-document')
@@ -2924,22 +2919,18 @@ describe('VGA 2D vertical slice', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       downloads.push(this.download)
     })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<App />)
     const switchTo = (current: string, index: number) => {
       fireEvent.click(screen.getByRole('button', { name: `${algebraTitle(current)}. Change algebra` }))
       fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[index])
     }
 
+    runDocumentCommand('Export')
     switchTo('VGA', 1)
     runDocumentCommand('Export')
-    switchTo('PGA', 0)
-    runDocumentCommand('Export')
 
-    expect(downloads).toEqual([
-      'PGA-2D-Triangle-Example.gamut.json',
-      'VGA-2D-Rotation-Example.gamut.json',
-    ])
+    expect(downloads).toHaveLength(2)
+    expect(downloads[1]).toBe(downloads[0])
   })
 
   it('navigates the algebra menu by keyboard and closes it with Escape', () => {
@@ -4973,6 +4964,29 @@ describe('local library of named graphs (#212)', () => {
     fireEvent.blur(nameField())
     expect(index()).toMatchObject([{ name: 'Named here' }])
     expect(saveButton()).toHaveAccessibleName('Save')
+  })
+
+  it('asks before switching the algebra of a saved graph, and keeps its expressions', () => {
+    render(<App />)
+    fireEvent.change(source(), { target: { value: 'A = (1, 1)' } })
+    saveAs('Two algebras')
+    const switchToPga = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
+      fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
+    }
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    switchToPga()
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(confirm.mock.calls[0][0]).toMatch(/^“Two algebras” is saved in My library as a VGA graph\./)
+    expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
+    expect(saveButton()).toHaveAccessibleName('Save')
+
+    confirm.mockReturnValue(true)
+    switchToPga()
+    expect(screen.getByRole('button', { name: 'Projective Geometric Algebra. Change algebra' })).toBeInTheDocument()
+    expect(source()).toHaveValue('A = (1, 1)')
+    expect(saveButton()).toHaveAccessibleName('Save (unsaved changes)')
+    confirm.mockRestore()
   })
 
   it('keeps the library panel open after a save when the user had opened it', () => {
