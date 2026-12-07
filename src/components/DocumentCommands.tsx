@@ -104,7 +104,8 @@ export function LibraryCommands({ onSave, unsavedChanges, onLibrary, libraryOpen
         type="button"
         className="settings-menu-button document-command-button save-button"
         aria-label={saveLabel}
-        title={saveLabel}
+        title={`${saveLabel} (Ctrl/Cmd+S)`}
+        aria-keyshortcuts="Control+S Meta+S"
         onClick={onSave}
       >
         {/* A floppy disk. */}

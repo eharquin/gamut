@@ -515,7 +515,8 @@ requirement STORE-012, have **Milestone** commitment.
   stored under its own key as canonical JSON, and its library identity is its
   document identity. The open graph remains the autosaved active document,
   and `gamut.library.v1.open` records which library graph it is, if any.
-  **Save** stores it in the library under its name, asking for a name in the
+  **Save**, or Ctrl+S (⌘S on a Mac) anywhere in the editor instead of the
+  browser's own save, stores it in the library under its name, asking for a name in the
   library menu the first time, and in a temporary scene-link session stores a copy under a new identity,
   opens it, and ends the session (no banner is shown). Save shall never overwrite another graph: a document that
   is not the library graph of its identity (a default, imported, or recovery

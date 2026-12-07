@@ -4919,14 +4919,14 @@ describe('local library of named graphs (#212)', () => {
     expect(nameField()).toHaveValue('')
     expect(nameField()).toHaveAttribute('placeholder', 'Untitled')
     expect(document.title).toBe('Untitled · GAMUT')
-    expect(saveButton()).toHaveAttribute('title', 'Save (unsaved changes)')
+    expect(saveButton()).toHaveAttribute('title', 'Save (unsaved changes) (Ctrl/Cmd+S)')
     expect(saveButton().querySelector('.unsaved-dot')).not.toBeNull()
 
     saveAs('Rotation talk')
     expect(nameField()).toHaveValue('Rotation talk')
     expect(document.title).toBe('Rotation talk · GAMUT')
     expect(saveButton()).toHaveAccessibleName('Save')
-    expect(saveButton()).toHaveAttribute('title', 'Save')
+    expect(saveButton()).toHaveAttribute('title', 'Save (Ctrl/Cmd+S)')
     expect(saveButton().querySelector('.unsaved-dot')).toBeNull()
 
     // Zooming and panning are view settings, not changes to save.
@@ -4993,6 +4993,29 @@ describe('local library of named graphs (#212)', () => {
     expect(source()).toHaveValue('A = (1, 1)')
     expect(saveButton()).toHaveAccessibleName('Save (unsaved changes)')
     confirm.mockRestore()
+  })
+
+  it('saves the open graph with Ctrl/Cmd+S, as the Save button does', () => {
+    render(<App />)
+    const pressSave = (init: KeyboardEventInit) => {
+      const event = new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true, ...init })
+      act(() => { source().dispatchEvent(event) })
+      return event
+    }
+    // The first save asks for a name in the library panel, instead of the browser's Save page.
+    expect(pressSave({ ctrlKey: true }).defaultPrevented).toBe(true)
+    const menu = libraryMenu()
+    fireEvent.change(within(menu).getByRole('textbox', { name: 'Graph name' }), { target: { value: 'Shortcut' } })
+    fireEvent.click(within(menu).getByRole('button', { name: 'Save' }))
+    expect(index()).toMatchObject([{ name: 'Shortcut' }])
+    // Later saves store the current revision at once, with Cmd on a Mac.
+    fireEvent.change(source(), { target: { value: 'vector(7, 8)' } })
+    expect(saveButton()).toHaveAccessibleName('Save (unsaved changes)')
+    expect(pressSave({ metaKey: true }).defaultPrevented).toBe(true)
+    expect(stored(index()[0].id).items[0].source).toBe('vector(7, 8)')
+    expect(saveButton()).toHaveAccessibleName('Save')
+    // Other combinations are left to the browser.
+    expect(pressSave({ ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(false)
   })
 
   it('keeps the library panel open after a save when the user had opened it', () => {
