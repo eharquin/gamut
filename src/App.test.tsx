@@ -88,7 +88,7 @@ describe('VGA 2D vertical slice', () => {
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
       fireEvent.pointerUp(logo)
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS))
-      expect(sources()).not.toContain('G_arc = quad(n_r, G_P0, G_P1, G_P2, w_G)')
+      expect(sources()).not.toContain('G_arc = rational_bezier(G_t, G_start, G_control, G_end, G_weight)')
       // A click does nothing either: the graph and the address stay as they are.
       const before = { sources: sources(), href: window.location.href }
       fireEvent.click(logo)
@@ -101,11 +101,11 @@ describe('VGA 2D vertical slice', () => {
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
       expect(alpha()).toBeGreaterThan(2.5)
       expect(alpha()).toBeLessThan(4.5)
-      expect(sources()).not.toContain('G_arc = quad(n_r, G_P0, G_P1, G_P2, w_G)')
+      expect(sources()).not.toContain('G_arc = rational_bezier(G_t, G_start, G_control, G_end, G_weight)')
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS / 2))
-      expect(sources()).toContain('G_arc = quad(n_r, G_P0, G_P1, G_P2, w_G)')
+      expect(sources()).toContain('G_arc = rational_bezier(G_t, G_start, G_control, G_end, G_weight)')
       // The graph opens at rest, and the logo too.
-      expect(sources()).toContain('alpha = 0.7')
+      expect(sources()).toContain('opening = 0.7')
       expect(alpha()).toBeCloseTo(0.7)
       fireEvent.pointerUp(logo)
     } finally {
