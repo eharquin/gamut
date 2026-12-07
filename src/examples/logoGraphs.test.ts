@@ -27,11 +27,12 @@ describe('the logo graphs', () => {
         const index = document.items.findIndex((item) => item.folder?.[0] === folder)
         expect(document.items[index - 1]).toMatchObject({ kind: 'annotation', source: expect.stringMatching(/^## /) })
       }
-      // The points that shape the letters can be dragged.
+      // The points that shape the letters can be dragged, the control points of the curves included.
       const draggable = document.items.filter((item) => document.appearance[item.id]?.draggable &&
         document.appearance[item.id]?.visible && /^\w+ = point\(-?[\d.]+, -?[\d.]+\)$/.test(item.source))
       expect(draggable.map((item) => item.source.split(' =')[0])).toEqual([
-        'G_center', 'G_corner', 'apex', 'left_foot', 'right_foot',
+        'G_start', 'G_end', 'G_control', 'G_bar_end',
+        'apex', 'left_foot', 'right_foot', 'left_control', 'right_control',
         'M1', 'M2', 'M3', 'M4', 'M5', 'U1', 'U2', 'U3', 'U4', 'T_left', 'T_right', 'T_foot',
       ])
       const evaluated = evaluateDocument(document, { engine: createPga2Engine(), interpretation: PGA_2D_INTERPRETATION })
