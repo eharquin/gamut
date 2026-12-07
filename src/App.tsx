@@ -112,6 +112,13 @@ import { useFolderClipboard } from './hooks/useFolderClipboard'
 import { restoreActiveDocument } from './application/restoreActiveDocument'
 import { declaredName } from './language/declaredName'
 import { dragTargets, type ManipulationContext } from './application/viewportManipulation'
+import {
+  ACCENT_TOKEN_NAMES,
+  DEFAULT_INTERFACE_ACCENT,
+  accentTokens,
+  isInterfaceAccent,
+  type InterfaceAccent,
+} from './presentation/interfaceAccent'
 import './App.css'
 
 // Composition root: the runtime's registered definitions. A document's
@@ -212,6 +219,27 @@ function persistPanelStyle(style: PanelStyle): void {
     window.localStorage.setItem(PANEL_STYLE_STORAGE_KEY, style)
   } catch {
     // The style still applies for this visit when browser storage is unavailable.
+  }
+}
+
+/** Per-browser preference: the accent of the interface, ink when none is chosen. */
+const ACCENT_STORAGE_KEY = 'gamut.accent'
+
+function restoredAccent(): InterfaceAccent {
+  try {
+    const stored = window.localStorage.getItem(ACCENT_STORAGE_KEY)
+    return isInterfaceAccent(stored) ? stored : DEFAULT_INTERFACE_ACCENT
+  } catch {
+    return DEFAULT_INTERFACE_ACCENT
+  }
+}
+
+function persistAccent(accent: InterfaceAccent): void {
+  try {
+    if (accent === DEFAULT_INTERFACE_ACCENT) window.localStorage.removeItem(ACCENT_STORAGE_KEY)
+    else window.localStorage.setItem(ACCENT_STORAGE_KEY, accent)
+  } catch {
+    // The accent still applies for this visit when browser storage is unavailable.
   }
 }
 
@@ -539,6 +567,11 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const changePanelStyle = (style: PanelStyle) => {
     setPanelStyle(style)
     if (!ephemeral) persistPanelStyle(style)
+  }
+  const [accent, setAccent] = useState<InterfaceAccent>(() => temporary ? DEFAULT_INTERFACE_ACCENT : restoredAccent())
+  const changeAccent = (next: InterfaceAccent) => {
+    setAccent(next)
+    if (!ephemeral) persistAccent(next)
   }
   const [performanceMonitor, setPerformanceMonitor] = useState(() => !temporary && restoredPerformanceMonitor())
   const changePerformanceMonitor = (shown: boolean) => {
@@ -897,6 +930,17 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
+
+  useEffect(() => {
+    const root = document.documentElement
+    for (const name of ACCENT_TOKEN_NAMES) root.style.removeProperty(name)
+    if (accent === DEFAULT_INTERFACE_ACCENT) {
+      delete root.dataset.accent
+      return
+    }
+    root.dataset.accent = accent
+    for (const [name, value] of Object.entries(accentTokens(accent))) root.style.setProperty(name, value)
+  }, [accent])
 
   useEffect(() => {
     const result = history.lastResult
@@ -1594,6 +1638,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     changeTheme: setTheme,
     changeDisplay: updateDisplay,
     changePanelStyle,
+    changeAccent,
     changePerformanceMonitor,
     showProject: () => {
       if (!libraryOpen) toggleLibrary()
@@ -1625,6 +1670,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         theme={theme}
         display={expressionDoc.view.display}
         panelStyle={panelStyle}
+        accent={accent}
         performanceMonitor={performanceMonitor}
         renderingSettings={!noViz}
         project={headerProject}

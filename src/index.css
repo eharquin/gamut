@@ -170,3 +170,32 @@ body {
     color-scheme: dark;
   }
 }
+
+/* An accent chosen in the settings: the application sets data-accent and the
+   tones of its hue, taken from the palette (presentation/interfaceAccent.ts). */
+:root[data-accent] {
+  --accent: var(--accent-light);
+  --text-strong: var(--accent-light-strong);
+  --accent-border: var(--accent-light-border);
+  --accent-soft: color-mix(in srgb, var(--accent-light-tint) 45%, #ffffff);
+  --surface-active: color-mix(in srgb, var(--accent-light) 12%, transparent);
+}
+
+:root[data-accent][data-theme='dark'] {
+  --accent: var(--accent-dark);
+  --text-strong: var(--accent-dark-strong);
+  --accent-border: color-mix(in srgb, var(--accent-dark) 55%, var(--surface));
+  --accent-soft: color-mix(in srgb, var(--accent-dark) 20%, var(--surface));
+  --surface-active: color-mix(in srgb, var(--accent-dark) 20%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-accent]:not([data-theme]),
+  :root[data-accent][data-theme='system'] {
+    --accent: var(--accent-dark);
+    --text-strong: var(--accent-dark-strong);
+    --accent-border: color-mix(in srgb, var(--accent-dark) 55%, var(--surface));
+    --accent-soft: color-mix(in srgb, var(--accent-dark) 20%, var(--surface));
+    --surface-active: color-mix(in srgb, var(--accent-dark) 20%, transparent);
+  }
+}
