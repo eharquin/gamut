@@ -5609,7 +5609,7 @@ body.reordering-items .folder-handle {
    left padding, so that nothing wraps differently. */
 .expression-panel.is-cards .expression-list {
   padding: 6px;
-  background: var(--background);
+  background: var(--cards-ground);
 }
 
 /* In NoViz the cards sit in the centred column of reading width, as the
