@@ -5660,6 +5660,21 @@ html.has-embed-background .canvas-frame {
   border-bottom-left-radius: 9px;
 }
 
+/* In the cards style, the strip shows only with its row under the pointer
+   or focused, or while a row is moved: the cards stay plain at rest. */
+.expression-panel.is-cards .reorder-handle {
+  background: transparent;
+}
+
+.expression-panel.is-cards .expression-item:hover .reorder-handle,
+.expression-panel.is-cards .expression-item:focus-within .reorder-handle,
+.expression-panel.is-cards .folder-row:hover .folder-handle,
+.expression-panel.is-cards .folder-row:focus-within .folder-handle,
+.expression-panel.is-cards .reorder-handle:focus-visible,
+body.reordering-items .expression-panel.is-cards .reorder-handle {
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+}
+
 /* A folder's header that opens a box is square at the bottom: so is its strip. */
 .expression-panel.is-cards [data-kind='folder'][data-group='first'] .folder-handle {
   border-bottom-left-radius: 0;
