@@ -33,7 +33,7 @@ const saveAs = (name: string) => {
 const index = () => JSON.parse(window.localStorage.getItem(LIBRARY_INDEX_KEY)!) as { version: number; entries: { name: string; folder?: string[] }[] }
 const folderButton = (name: string) => within(panel()).getByRole('button', { name: new RegExp(`^Folder ${name}, level`) })
 const createFolder = (name: string, inside?: string) => {
-  fireEvent.click(within(panel()).getByRole('button', { name: inside ? `New folder in ${inside}` : 'New folder' }))
+  fireEvent.click(within(panel()).getByRole('button', { name: inside ? `Add folder in ${inside}` : 'Add folder' }))
   const field = within(panel()).getByRole('textbox', { name: /^Name of folder / })
   fireEvent.change(field, { target: { value: name } })
   fireEvent.keyDown(field, { key: 'Enter' })

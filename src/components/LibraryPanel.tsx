@@ -708,8 +708,10 @@ export function LibraryPanel({
           />
         </label>
         {section === 'mine' && <>
-          <button type="button" className="library-new" onClick={requestNew}>+ New graph</button>
-          <button type="button" className="library-new-folder" onClick={() => createFolder([])}>New folder</button>
+          <button type="button" className="library-new" aria-label="New graph" title="New graph" onClick={requestNew}>
+            <span aria-hidden="true">+</span>
+          </button>
+          <button type="button" className="library-new-folder" onClick={() => createFolder([])}>Add folder</button>
           <ActionsDisclosure label="More library actions" title="Save as new graph, export or import the library">
             {!naming && !savingAsNew && (
               <button
@@ -802,10 +804,12 @@ export function LibraryPanel({
               )}
               {(projectEditable || (editing && editing.login !== null)) && <div className="library-project-actions">
                 {projectEditable && <>
-                  <button type="button" className="library-new" disabled={editing.busy}
-                    onClick={() => setPending({ kind: 'project-new', draft: 'Untitled graph' })}>+ New graph</button>
+                  <button type="button" className="library-new" aria-label="New graph" title="New graph" disabled={editing.busy}
+                    onClick={() => setPending({ kind: 'project-new', draft: 'Untitled graph' })}>
+                    <span aria-hidden="true">+</span>
+                  </button>
                   <button type="button" className="library-new-folder" disabled={editing.busy}
-                    onClick={() => editing.onCreateFolder([])}>New folder</button>
+                    onClick={() => editing.onCreateFolder([])}>Add folder</button>
                   <button type="button" disabled={editing.busy}
                     onClick={() => setPending({ kind: 'project-title', draft: project.title })}>Rename project</button>
                   <button type="button" disabled={editing.busy} onClick={requestProjectReload}>Reload project</button>
@@ -861,8 +865,8 @@ export function LibraryPanel({
                   },
                   onDelete: () => editing.onDeleteFolder(path),
                   actions: (
-                    <button type="button" className="folder-action" aria-label={`New folder in ${path[path.length - 1]}`}
-                      title="New folder inside" onClick={() => editing.onCreateFolder(path)}>
+                    <button type="button" className="folder-action" aria-label={`Add folder in ${path[path.length - 1]}`}
+                      title="Add folder inside" onClick={() => editing.onCreateFolder(path)}>
                       <span aria-hidden="true">+</span>
                     </button>
                   ),
@@ -976,8 +980,8 @@ export function LibraryPanel({
                 onRename: (name) => renameFolder(path, name),
                 onDelete: () => requestDeleteFolder(path),
                 actions: (
-                  <button type="button" className="folder-action" aria-label={`New folder in ${path[path.length - 1]}`}
-                    title="New folder inside" onClick={() => createFolder(path)}>
+                  <button type="button" className="folder-action" aria-label={`Add folder in ${path[path.length - 1]}`}
+                    title="Add folder inside" onClick={() => createFolder(path)}>
                     <span aria-hidden="true">+</span>
                   </button>
                 ),

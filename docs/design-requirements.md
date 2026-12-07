@@ -282,7 +282,7 @@ They are stored in canonical format version 8.
   **Delete folder** in its menu, removes its subfolders and items in one
   undoable step (#364). **Copy folder**, in the folder's menu, puts a
   folder with everything it holds on the clipboard, and a paste in the
-  expression panel of any graph, or **Paste** in the add menu, adds it
+  expression panel of any graph, with Ctrl+V or ⌘V, adds it
   after the focused row or folder, at the top level, in one undoable step,
   with fresh identities and its sources unchanged (#366, document format §6).
   **Copy expression**, in a row's menu, does the same for one row with its

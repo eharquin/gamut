@@ -43,18 +43,3 @@ export async function writeClipboard(data: ClipboardData): Promise<boolean> {
   return copyWithEvent(data)
 }
 
-/**
- * The HTML on the clipboard: null when it holds none, `unavailable` when the
- * browser does not let the page read it.
- */
-export async function readClipboardHtml(): Promise<string | null | 'unavailable'> {
-  if (typeof navigator.clipboard?.read !== 'function') return 'unavailable'
-  try {
-    for (const item of await navigator.clipboard.read()) {
-      if (item.types.includes('text/html')) return await (await item.getType('text/html')).text()
-    }
-    return null
-  } catch {
-    return 'unavailable'
-  }
-}

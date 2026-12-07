@@ -1711,7 +1711,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onAddExpression={() => insertExpression()}
               onAddComment={() => insertExpression(undefined, 'after', { source: '', kind: 'annotation' })}
               onAddFolder={folders.createFolder}
-              onPasteFolder={folderClipboard.pasteFromClipboard}
             />
             {/* The algebra the rows are read in, centred; undo and redo, in the header, can change it too. */}
             <div className="expression-toolbar-algebra">

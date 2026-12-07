@@ -393,7 +393,7 @@ describe('editing a gist project as its owner (#460)', () => {
     expect(Object.keys(writes[0])).toEqual(['2-two.gamut.json'])
     expect(state.files['2-two.gamut.json']).toContain('"title":"Second step"')
 
-    fireEvent.click(within(projectSection()).getByRole('button', { name: '+ New graph' }))
+    fireEvent.click(within(projectSection()).getByRole('button', { name: 'New graph' }))
     fireEvent.change(within(libraryPanel()).getByLabelText('New graph name'), { target: { value: 'Third step' } })
     fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Create' }))
     await waitFor(() => expect(writes).toHaveLength(2))
@@ -430,7 +430,7 @@ describe('editing a gist project as its owner (#460)', () => {
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     await giveToken(OTHER)
     await waitFor(() => expect(projectSection()).toHaveTextContent(/GIST_NOT_OWNER/))
-    expect(within(projectSection()).queryByRole('button', { name: '+ New graph' })).not.toBeInTheDocument()
+    expect(within(projectSection()).queryByRole('button', { name: 'New graph' })).not.toBeInTheDocument()
     cleanup()
 
     fetch.mockClear()
@@ -438,7 +438,7 @@ describe('editing a gist project as its owner (#460)', () => {
     await open(`#gist=${ID}.${REVISION}`)
     await waitFor(() => expect(projectSection()).toHaveTextContent(/pinned to one revision/))
     expect(fetch.mock.calls.map(([input]) => String(input))).not.toContain('https://api.github.com/user')
-    expect(within(projectSection()).queryByRole('button', { name: '+ New graph' })).not.toBeInTheDocument()
+    expect(within(projectSection()).queryByRole('button', { name: 'New graph' })).not.toBeInTheDocument()
   })
 
   it('forgets a token GitHub refuses', async () => {
