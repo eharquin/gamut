@@ -544,7 +544,6 @@ export function ExpressionRow({
         onPointerDown={(event) => beginRowReorder(event, item.id)}
         onKeyDown={(event) => reorderRowWithKeyboard(event, item.id)}
       >
-        <span aria-hidden="true">⠿</span>
       </button>
       <div className="expression-input-row">
         <div className="expression-actions">

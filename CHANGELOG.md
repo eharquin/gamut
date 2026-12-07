@@ -38,6 +38,10 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   places**, **Show approximated residue** and **Panel style**. **Settings**
   keeps those of the canvas and of the interface.
 
+- The handle that moves a row or a folder is a grey strip along its left
+  edge, shown with the row, instead of a column of dots; in the cards style
+  it follows the rounded corners of its card.
+
 - **+** in the expression toolbar opens the add menu (**Expression**,
   **Comment**, **Folder**); a copied folder or expression is pasted with
   Ctrl+V or ⌘V, and the menu's **Paste** is gone. In the library, **New

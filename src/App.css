@@ -1091,23 +1091,19 @@ h2 {
   cursor: default;
 }
 
+/* The handle that moves a row is a grey strip along its left edge, shown
+   with the row; a press on it starts the move. */
 .reorder-handle {
   flex-shrink: 0;
   width: 18px;
   align-self: stretch;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 0;
-  background: transparent;
+  background: var(--surface-active);
   border: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1;
   cursor: grab;
   touch-action: none;
   opacity: 0;
-  transition: opacity 100ms ease, color 120ms ease, background 120ms ease;
+  transition: opacity 100ms ease, background 120ms ease;
 }
 
 .expression-item:hover .reorder-handle,
@@ -1116,9 +1112,9 @@ h2 {
   opacity: 1;
 }
 
+/* Under the pointer, the strip darkens a step. */
 .reorder-handle:hover {
-  color: var(--accent);
-  background: var(--surface-active);
+  background: color-mix(in srgb, var(--text) 13%, transparent);
 }
 
 body.reordering-items {
@@ -5640,6 +5636,30 @@ body.reordering-items .folder-handle {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
+}
+
+/* The strip of the handle follows the rounded left corners of its card, inside its border. */
+.expression-panel.is-cards .reorder-handle {
+  border-radius: 9px 0 0 9px;
+}
+
+.expression-panel.is-cards [data-group] .reorder-handle {
+  border-radius: 0;
+}
+
+.expression-panel.is-cards [data-group='first'] .reorder-handle,
+.expression-panel.is-cards [data-group='only'] .reorder-handle {
+  border-top-left-radius: 9px;
+}
+
+.expression-panel.is-cards [data-group='last'] .expression-item .reorder-handle,
+.expression-panel.is-cards [data-group='only'] .expression-item .reorder-handle {
+  border-bottom-left-radius: 9px;
+}
+
+/* A folder's header that opens a box is square at the bottom: so is its strip. */
+.expression-panel.is-cards [data-kind='folder'][data-group='first'] .folder-handle {
+  border-bottom-left-radius: 0;
 }
 
 /* The rows of a folder form one box: square inner corners, a hairline between rows. */
