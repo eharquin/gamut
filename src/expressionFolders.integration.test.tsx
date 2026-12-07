@@ -570,6 +570,24 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     expect(swatch('Expression 2')).toBe(before)
   })
 
+  it('keeps the focus in a field of the folder menu while it is typed in (#476)', () => {
+    open({
+      ...expressionDocument([{ id: 'a', source: 'A = vector(1, 0)', folder: ['Basis'] }], {}, { id: 'folders', title: 'Folders' }),
+      folders: [{ path: ['Basis'], collapsed: false }],
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Open appearance menu for folder Basis' }))
+    const menu = screen.getByRole('dialog', { name: 'Folder Basis' })
+    // The menu opens with the focus on Visible; a field then keeps it, character after character.
+    expect(within(menu).getByRole('switch', { name: 'Visible' })).toHaveFocus()
+    const opacity = within(menu).getByRole('textbox', { name: 'Opacity' })
+    opacity.focus()
+    for (const value of ['5', '50']) {
+      fireEvent.change(opacity, { target: { value } })
+      expect(opacity).toHaveFocus()
+    }
+    expect(opacity).toHaveValue('50')
+  })
+
   it('overwrites one section of the rows at a time, the master switch mixed meanwhile (#376)', () => {
     open({
       ...expressionDocument([
