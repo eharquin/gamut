@@ -3057,6 +3057,8 @@ describe('VGA 2D vertical slice', () => {
     expect(dialog).toHaveTextContent('Sub-algebras')
     expect(dialog).not.toHaveTextContent('Available operations')
     expect(dialog).not.toHaveTextContent('involution(A)')
+    // Its close button names what it closes (#519).
+    expect(within(dialog).getByRole('button', { name: 'Close Vector Geometric Algebra ℝ(2,0,0)' })).toHaveAttribute('title', 'Close')
 
     fireEvent.keyDown(document, { key: 'Escape' })
 
@@ -3579,11 +3581,11 @@ describe('PGA 2D foundation workflow', () => {
     // row, without the appearance the showcase example gives its rows.
     expect(screen.queryByText(/^(LANG|ALG)_/)).not.toBeInTheDocument()
     addExpression()
-    for (const textbox of screen.getAllByRole('textbox', { name: /^(Expression|Annotation) \d+$/ }).slice(0, -1)) {
+    for (const textbox of screen.getAllByRole('textbox', { name: /^(Expression|Comment) \d+$/ }).slice(0, -1)) {
       fireEvent.change(textbox, { target: { value: '' } })
       fireEvent.keyDown(textbox, { key: 'Backspace' })
     }
-    expect(screen.getAllByRole('textbox', { name: /^(Expression|Annotation) \d+$/ })).toHaveLength(1)
+    expect(screen.getAllByRole('textbox', { name: /^(Expression|Comment) \d+$/ })).toHaveLength(1)
   }
 
   it('reads position and head on a list of ideal points without crashing', () => {

@@ -47,6 +47,12 @@ type FolderRowProps = Readonly<{
   /** Absent for a read-only folder. */
   onDelete?(): void
   /**
+   * Whether the × deletes what the folder holds with it, as in My library,
+   * after a confirmation: it is then named "Delete folder" and turns to the
+   * error color, where "Remove folder" keeps the rows or graphs it held (#519).
+   */
+  deletesContents?: boolean
+  /**
    * Deletes the folder with everything it holds, after a one-second hold;
    * absent when the folder cannot lose its contents this way.
    */
@@ -84,7 +90,7 @@ let focusOnMount: string | null = null
  */
 export function FolderRow({
   path, name, level, expanded, entryCount, entryNoun, countShown = true, renaming, onRenamingChange,
-  onToggle, onRename, onNameEntered, onNameBackspace, onDelete, onDeleteWithContents, handle, display, className, rowRef, children,
+  onToggle, onRename, onNameEntered, onNameBackspace, onDelete, deletesContents = false, onDeleteWithContents, handle, display, className, rowRef, children,
 }: FolderRowProps) {
   const [draft, setDraft] = useState(name)
   const [error, setError] = useState<string | null>(null)
@@ -227,9 +233,9 @@ export function FolderRow({
           {onDelete && (
             <button
               type="button"
-              className="folder-action folder-delete"
-              aria-label={`Remove folder ${plain}`}
-              title="Remove folder"
+              className={`folder-action folder-delete${deletesContents ? ' is-destructive' : ''}`}
+              aria-label={`${deletesContents ? 'Delete' : 'Remove'} folder ${plain}`}
+              title={deletesContents ? `Delete the folder and its ${entryNoun[1]}` : `Remove the folder; its ${entryNoun[1]} stay`}
               onClick={onDelete}
             >
               <span aria-hidden="true">×</span>
@@ -256,7 +262,7 @@ function DeleteContentsButton({ name, contents, onConfirm }: Readonly<{ name: st
       title="Hold to delete the folder and its rows"
       {...hold.props}
     >
-      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
         <path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5" />
       </svg>
     </button>

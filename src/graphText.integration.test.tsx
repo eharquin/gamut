@@ -37,7 +37,7 @@ function panelStyle(style: 'lines' | 'text') {
 
 const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Graph as text' })
 const undo = () => fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
-const sources = () => screen.getAllByRole<HTMLInputElement>('textbox', { name: /^(Expression|Annotation) \d+$/ }).map((element) => element.value)
+const sources = () => screen.getAllByRole<HTMLInputElement>('textbox', { name: /^(Expression|Comment) \d+$/ }).map((element) => element.value)
 
 const TEXT = [
   '@algebra: VGA',

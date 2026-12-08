@@ -114,7 +114,7 @@
   max-width: min(300px, calc(100vw - 32px));
   transform: translateX(-50%);
   background: var(--surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  box-shadow: var(--shadow-modal);
   font-size: 0.78rem;
 }
 /* The logo: G and A in ink, M, U and T in a lighter tone, both from the theme. */
@@ -152,8 +152,16 @@
 .theme-toggle:focus-visible,
 .settings-select:focus-visible,
 .settings-number:focus-visible,
-.appearance-header button:focus-visible {
+.appearance-header button:focus-visible,
+.panel-toggle:focus-visible,
+.canvas-slider-remove:focus-visible,
+.library-close:focus-visible {
   outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The ring of an icon button sits 3px out wherever it is, the library included (#519). */
+.library-panel :is(.folder-toggle, .folder-action, .library-close):focus-visible {
   outline-offset: 3px;
 }
 
@@ -442,10 +450,6 @@
   background: var(--surface-active);
 }
 
-.panel-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 
 .panel-toggle svg rect,
 .panel-toggle svg line,
@@ -1078,7 +1082,8 @@ h2 {
   background: transparent;
   border: 0;
   border-radius: 50%;
-  font-size: 0.75rem;
+  /* The × of every other cross, at the size of the close buttons (#519). */
+  font-size: 1.05rem;
   line-height: 1;
   cursor: pointer;
   touch-action: none;
@@ -1265,6 +1270,17 @@ h2 {
 
 .reorder-handle:hover::before {
   background: color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+/* The handle is a tab stop (Alt+arrows): its bar shows with the focus ring (#519). */
+.reorder-handle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 5px;
+}
+
+.reorder-handle:focus-visible::before {
+  opacity: 1;
 }
 
 body.reordering-items {
@@ -3537,7 +3553,7 @@ span.object-kind {
 
 .add-menu-list {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   z-index: 20;
   width: 220px;
@@ -3545,9 +3561,10 @@ span.object-kind {
   flex-direction: column;
   padding: 4px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgb(20 20 20 / 14%);
+  /* The frame of every drop-down menu, as the settings menu (#519). */
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-modal);
 }
 
 .add-menu-list button {
@@ -3626,7 +3643,7 @@ code {
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 2px 10px rgb(20 20 20 / 8%);
+  box-shadow: var(--shadow-float);
 }
 
 .canvas-slider-name {
@@ -3660,8 +3677,7 @@ code {
   border-color: var(--border);
 }
 
-.canvas-slider-value:focus-visible,
-.canvas-slider-remove:focus-visible {
+.canvas-slider-value:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -3688,8 +3704,8 @@ code {
 
 /* Takes the slider off the canvas (#479), shown with the slider's hover or focus. */
 .canvas-slider-remove {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   margin-inline-start: auto;
   display: grid;
   place-items: center;
@@ -3697,8 +3713,8 @@ code {
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: 4px;
-  font-size: 0.95rem;
+  border-radius: 5px;
+  font-size: 1.05rem;
   line-height: 1;
   cursor: pointer;
   opacity: 0;
@@ -3738,7 +3754,7 @@ code {
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 2px 10px rgb(20 20 20 / 8%);
+  box-shadow: var(--shadow-float);
   color: var(--muted);
   font: 500 0.72rem/1.5 var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -4208,15 +4224,17 @@ body.canvas-gesture .expression-panel {
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: 4px;
-  font-size: 1.25rem;
+  border-radius: 5px;
+  font-size: 1.05rem;
   line-height: 1;
   cursor: pointer;
-  transition: color 120ms ease;
+  transition: color 120ms ease, background 120ms ease;
 }
 
+/* Every close button is the one of the Appearance menu: closing is not destructive (#519). */
 .info-dialog-close:hover {
-  color: var(--error);
+  color: var(--text);
+  background: var(--surface-hover);
 }
 
 .info-dialog-body {
@@ -4786,14 +4804,17 @@ line.manipulation-focus-ring {
 }
 
 .library-close {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
   padding: 0;
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: 6px;
-  font-size: 1.2rem;
+  border-radius: 5px;
+  font-size: 1.05rem;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -4911,15 +4932,16 @@ line.manipulation-focus-ring {
 .library-popover {
   position: absolute;
   z-index: 6;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   right: 0;
   min-width: 176px;
   display: grid;
   padding: 4px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 8px 28px rgb(20 20 20 / 18%);
+  /* The frame of every drop-down menu, as the settings menu (#519). */
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-modal);
 }
 
 .library-popover[hidden] {
@@ -5532,7 +5554,7 @@ html.has-embed-background .canvas-frame {
 
 .folder-action:hover {
   color: var(--text);
-  background: var(--surface-hover);
+  background: var(--surface-active);
 }
 
 .folder-delete-contents:hover {
@@ -5618,6 +5640,11 @@ html.has-embed-background .canvas-frame {
 .folder-delete:hover {
   color: var(--text);
   background: transparent;
+}
+
+/* In My library the × deletes the folder with its graphs (#519). */
+.folder-delete.is-destructive:hover {
+  color: var(--error);
 }
 
 .folder-rename {
@@ -5954,6 +5981,27 @@ html.has-embed-background .canvas-frame {
   border-bottom-color: var(--border-subtle);
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
+}
+
+/*
+ * A folder header reacts to the pointer and to the keyboard as an expression
+ * row does (#519). A click on its arrow is not an edit: the focus tint and the
+ * card halo come with a keyboard focus or while the name is edited.
+ */
+[data-kind='folder'] > .folder-row:has(:focus-visible) {
+  background: var(--surface-active);
+}
+
+[data-kind='folder'] > .folder-row:hover {
+  background: var(--surface-hover);
+}
+
+.expression-panel.is-cards [data-kind='folder'] > .folder-row:has(:focus-visible) {
+  position: relative;
+  z-index: 1;
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .expression-panel.is-cards .expression-item:focus-within {

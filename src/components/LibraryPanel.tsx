@@ -979,6 +979,7 @@ export function LibraryPanel({
                 onRenamingChange: (renaming) => setRenamingFolder(renaming ? folderKey(path) : null),
                 onRename: (name) => renameFolder(path, name),
                 onDelete: () => requestDeleteFolder(path),
+                deletesContents: true,
                 actions: (
                   <button type="button" className="folder-action" aria-label={`Add folder in ${path[path.length - 1]}`}
                     title="Add folder inside" onClick={() => createFolder(path)}>

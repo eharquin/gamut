@@ -27,7 +27,7 @@ export function ClearExpressionsButton({
       aria-describedby="clear-expressions-hint"
       {...hold.props}
     >
-      <span aria-hidden="true">✕</span>
+      <span aria-hidden="true">×</span>
       <span className="visually-hidden" id="clear-expressions-hint">
         Hold to clear all {count}{' '}
         {count === 1 ? 'expression' : 'expressions'}.

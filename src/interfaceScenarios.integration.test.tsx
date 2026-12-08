@@ -46,7 +46,7 @@ const doc = (sources: readonly string[], folders: ExpressionDocument['folders'] 
   folders,
 })
 
-const ROW_NAME = /^(Expression|Annotation) \d+$/
+const ROW_NAME = /^(Expression|Comment) \d+$/
 const editors = () => screen.getAllByRole<HTMLInputElement | HTMLTextAreaElement>('textbox', { name: ROW_NAME })
 const editor = (source: string) => editors().find((element) => element.value === source)!
 const undo = () => fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
@@ -120,7 +120,7 @@ describe('interface scenarios', () => {
     open(doc(['']))
     // A note, then a second line in it.
     type(editors()[0], '"Triangle')
-    const note = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Annotation 1' })
+    const note = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Comment 1' })
     expect(note).toHaveFocus()
     key(note, 'Enter')
     type(note, 'Triangle\nwith three points')
@@ -148,7 +148,7 @@ describe('interface scenarios', () => {
     expect(panel()).toEqual(['"Triangle\nwith three points', '[Points]', '  A = 1', '  B = A + 1', '  "A comment in the folder'])
 
     // In a note, " and / are text: they make neither a note nor a folder.
-    const inner = screen.getByRole('textbox', { name: 'Annotation 4' })
+    const inner = screen.getByRole('textbox', { name: 'Comment 4' })
     type(inner, '/not a folder "and not a note"')
     expect(panel().at(-1)).toBe('  "/not a folder "and not a note"')
     expect(screen.queryByRole('button', { name: /^Folder not a folder/ })).not.toBeInTheDocument()
@@ -307,7 +307,8 @@ describe('interface scenarios', () => {
     undo()
     expect(panel()).toEqual(['A = 1', '[New]', '  B = 2', 'C = 3', '[Taken]'])
 
-    // The remove button removes the folder only.
+    // The remove button removes the folder only, as its tooltip says (#519).
+    expect(screen.getByRole('button', { name: 'Remove folder New' })).toHaveAttribute('title', 'Remove the folder; its rows stay')
     fireEvent.click(screen.getByRole('button', { name: 'Remove folder New' }))
     expect(panel()).toEqual(['A = 1', 'B = 2', 'C = 3', '[Taken]'])
     undo()
@@ -427,7 +428,7 @@ describe('interface scenarios', () => {
     openAddMenuItem('Add comment')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(panel()).toEqual(['A = 1', '', '"'])
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Annotation 3' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Comment 3' })).toHaveFocus())
     // Each item shows the key that does the same in a row; a copied folder is pasted with Ctrl/Cmd+V.
     fireEvent.click(toggle)
     const menu = screen.getByRole('menu', { name: 'Add' })

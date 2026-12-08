@@ -313,7 +313,7 @@ export function ExpressionRow({
   )
   // A label with `${…}` insertions is named by the text it shows.
   const labelText = appearanceSources.label
-  const objectName = annotation ? `Annotation ${position}` : labelText?.text ?? displayLabel ?? kind
+  const objectName = annotation ? `Comment ${position}` : labelText?.text ?? displayLabel ?? kind
   const labelErrorId = `label-error-${item.id}`
   const noteTextId = `annotation-text-${item.id}`
   // Every object that can have a label shows its switch under the
@@ -585,6 +585,7 @@ export function ExpressionRow({
                 type="button"
                 className="appearance-swatch"
                 aria-label={`Open ${kind} menu for ${objectName}`}
+                title={`Appearance of ${objectName}`}
                 aria-haspopup="dialog"
                 aria-expanded={appearanceOpen}
                 // A click opens the menu without focusing the row; the menu
@@ -843,7 +844,7 @@ export function ExpressionRow({
               </label>
               {labelFieldShown && <input
                 className="expression-label-input"
-                aria-label={`Label of ${annotation ? 'annotation' : 'expression'} ${position}`}
+                aria-label={`Label of ${annotation ? 'comment' : 'expression'} ${position}`}
                 value={label}
                 placeholder={declaredName(item.source) ?? ''}
                 title="Insert a value with ${expression}, as in A = ${t}"
@@ -872,6 +873,7 @@ export function ExpressionRow({
                 type="button"
                 className="visibility-toggle"
                 aria-label={`${visible ? 'Hide' : 'Show'} ${objectName}`}
+                title={visible ? 'Hide the object' : 'Show the object'}
                 aria-pressed={visible}
                 onClick={() => executeCommand({
                   kind: 'update-appearance', itemId: item.id,
@@ -889,7 +891,8 @@ export function ExpressionRow({
             type="button"
             className="delete-expression"
             onClick={() => removeExpression(item.id)}
-            aria-label={`Delete ${annotation ? 'annotation' : 'expression'} ${position}`}
+            aria-label={`Delete ${annotation ? 'comment' : 'expression'} ${position}`}
+            title={`Delete the ${annotation ? 'comment' : 'expression'}`}
           >
             ×
           </button>
