@@ -113,6 +113,7 @@ import { useAutosave } from './hooks/useAutosave'
 import { MAX_REFERENCE_HEIGHT, MIN_PANEL_WIDTH, MIN_REFERENCE_HEIGHT, usePanelResize } from './hooks/usePanelResize'
 import { useFolderClipboard } from './hooks/useFolderClipboard'
 import { restoreActiveDocument } from './application/restoreActiveDocument'
+import { algebraSwitchQuestion, expressionsBrokenBySwitch } from './application/algebraSwitch'
 import { declaredName } from './language/declaredName'
 import { dragTargets, type ManipulationContext } from './application/viewportManipulation'
 import {
@@ -1408,26 +1409,37 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     if (validation.status !== 'valid') return
     const from = algebraShortName(algebraDefinition.badge)
     const to = algebraShortName(definition.badge)
-    if (savedIn !== null && !window.confirm(
-      `“${graphName}” is saved ${savedIn === 'project' ? 'in the project' : 'in My library'} as a ${from} graph. ` +
-      `Switching to ${to} keeps its expressions, which are read again in ${to}; ` +
-      `saving it then stores it as a ${to} graph. Continue?`,
-    )) return
+    const algebra = {
+      algebraId: definition.algebraId,
+      definitionVersion: definition.definitionVersion,
+      conventionVersion,
+      parameters: validation.parameters,
+    }
+    const targetInterpretation = { interpretationId: definition.standardInterpretationId, interpretationVersion: 1 }
+    // The expressions read in the new algebra: those it would put in error are named first (#509).
+    const targetEngine = algebraRegistry.resolve(algebra)
+    const targetReading = algebraRegistry.resolveInterpretation(targetInterpretation)
+    const broken = targetEngine.status === 'resolved'
+      ? expressionsBrokenBySwitch(expressionDoc.items, evaluatedItems, expressionDoc.view.positionEnabled, {
+          engine: targetEngine.engine,
+          interpretation: targetReading.status === 'resolved' ? targetReading.interpretation : OPAQUE_INTERPRETATION,
+        })
+      : []
+    const question = algebraSwitchQuestion({
+      broken, from, to,
+      savedAs: savedIn === null ? null : { name: graphName, place: savedIn === 'project' ? 'in the project' : 'in My library' },
+    })
+    if (question !== null && !window.confirm(question)) return
     if (playback.anyPlaying) playback.stopAll()
     setAppearanceItemId(null)
     executeCommand({
       kind: 'select-algebra',
-      algebra: {
-        algebraId: definition.algebraId,
-        definitionVersion: definition.definitionVersion,
-        conventionVersion,
-        parameters: validation.parameters,
-      },
-      interpretation: { interpretationId: definition.standardInterpretationId, interpretationVersion: 1 },
+      algebra,
+      interpretation: targetInterpretation,
       // A NoViz document stays a calculator in the new algebra.
       visualizerId: noViz ? null : definition.standardVisualizerId,
     })
-    setViewportAnnouncement(`${to} selected; the expressions were kept.`)
+    setViewportAnnouncement(`${to} selected; the expressions were kept${broken.length === 0 ? '' : `, ${broken.length === 1 ? '1 of them' : `${broken.length} of them`} in error`}.`)
   }
 
   const clearAllExpressions = () => {
