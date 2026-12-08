@@ -1495,6 +1495,13 @@ body.reordering-items .reorder-handle {
   opacity: 1;
 }
 
+/* Without a pointer that hovers, the × stays shown, as the × of a folder does. */
+@media (hover: none) {
+  .delete-expression {
+    opacity: 1;
+  }
+}
+
 .delete-expression:hover {
   color: var(--text);
   background: transparent;
@@ -5400,6 +5407,8 @@ html.has-embed-background .canvas-frame {
   background: transparent;
   border: 0;
   border-radius: 4px;
+  /* The size of the × of an expression row, for the text glyphs (×, +). */
+  font-size: 1.1rem;
   cursor: pointer;
 }
 
@@ -5482,10 +5491,10 @@ html.has-embed-background .canvas-frame {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-/* The × of a folder is the × of an expression row: the same glyph size, and
-   the text color without a ground on hover. */
+/* The × of a folder is the × of an expression row: square, and the text
+   color without a ground on hover. */
 .folder-delete {
-  font-size: 1.1rem;
+  border-radius: 0;
 }
 
 .folder-delete:hover {
