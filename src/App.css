@@ -679,16 +679,60 @@ h2 {
   padding: 8px;
 }
 
-.graph-text-field {
+/* The field and its line numbers share one frame, font and line height, so
+   that each number faces its line; the text does not wrap. */
+.graph-text-editor {
   flex: 1;
   min-height: 120px;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  color: var(--text);
+  display: flex;
+  overflow: hidden;
   background: var(--background);
   border: 1px solid var(--border-strong);
   border-radius: 6px;
+}
+
+.graph-text-editor:focus-within {
+  border-color: var(--accent);
+}
+
+.graph-text-editor:has([aria-invalid='true']) {
+  border-color: var(--error);
+}
+
+.graph-text-gutter {
+  flex: 0 0 auto;
+  min-width: 2.2em;
+  display: flex;
+  flex-direction: column;
+  /* Room under the last number for the field's horizontal scroll bar,
+     so that both scroll as far. */
+  padding: 8px 6px 32px 8px;
+  overflow: hidden;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border-right: 1px solid var(--border-subtle);
+  font: 500 0.78rem/1.55 var(--font-mono);
+  text-align: right;
+  user-select: none;
+}
+
+.graph-text-gutter > span {
+  flex: 0 0 auto;
+}
+
+.graph-text-gutter > .is-error {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.graph-text-field {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
   font: 500 0.78rem/1.55 var(--font-mono);
   tab-size: 2;
   white-space: pre;
@@ -697,12 +741,7 @@ h2 {
 }
 
 .graph-text-field:focus {
-  border-color: var(--accent);
   outline: none;
-}
-
-.graph-text-field[aria-invalid='true'] {
-  border-color: var(--error);
 }
 
 .graph-text-errors {

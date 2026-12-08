@@ -32,6 +32,7 @@ export function GraphTextPanel({ document, context, newId, rowErrors, onApply }:
   const [edit, setEdit] = useState<Readonly<{ draft: string; base: string }> | null>(null)
   const [errors, setErrors] = useState<readonly GraphTextLineError[]>([])
   const fieldRef = useRef<HTMLTextAreaElement>(null)
+  const gutterRef = useRef<HTMLDivElement>(null)
   const errorsId = useId()
   const hintId = useId()
 
@@ -82,35 +83,48 @@ export function GraphTextPanel({ document, context, newId, rowErrors, onApply }:
       }).sort((left, right) => left.line - right.line)
     : []
   const listed = errors.length > 0 ? errors : evaluationErrors
+  const errorLines = new Set(listed.map(({ line }) => line))
+  const lineCount = value.split('\n').length
   return (
     <div className="graph-text">
-      <textarea
-        ref={fieldRef}
-        className="graph-text-field"
-        aria-label="Graph as text"
-        aria-invalid={errors.length > 0}
-        aria-describedby={listed.length > 0 ? `${errorsId} ${hintId}` : hintId}
-        spellCheck={false}
-        autoCapitalize="off"
-        autoComplete="off"
-        value={value}
-        onChange={(event) => {
-          setEdit({ draft: event.target.value, base: edit?.base ?? current })
-          setErrors([])
-        }}
-        onBlur={apply}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-            event.preventDefault()
-            apply()
-          } else if (event.key === 'Escape' && edit !== null) {
-            event.preventDefault()
-            event.stopPropagation()
-            setEdit(null)
+      <div className="graph-text-editor">
+        {/* The line numbers, which the errors refer to; they scroll with the text. */}
+        <div ref={gutterRef} className="graph-text-gutter" aria-hidden="true">
+          {Array.from({ length: lineCount }, (_, index) => (
+            <span key={index} className={errorLines.has(index + 1) ? 'is-error' : undefined}>{index + 1}</span>
+          ))}
+        </div>
+        <textarea
+          ref={fieldRef}
+          className="graph-text-field"
+          aria-label="Graph as text"
+          aria-invalid={errors.length > 0}
+          aria-describedby={listed.length > 0 ? `${errorsId} ${hintId}` : hintId}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          value={value}
+          onChange={(event) => {
+            setEdit({ draft: event.target.value, base: edit?.base ?? current })
             setErrors([])
-          }
-        }}
-      />
+          }}
+          onBlur={apply}
+          onScroll={(event) => {
+            if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault()
+              apply()
+            } else if (event.key === 'Escape' && edit !== null) {
+              event.preventDefault()
+              event.stopPropagation()
+              setEdit(null)
+              setErrors([])
+            }
+          }}
+        />
+      </div>
       {listed.length > 0 && (
         <ul id={errorsId} className={`graph-text-errors${errors.length > 0 ? ' is-refused' : ''}`}
           role={errors.length > 0 ? 'alert' : undefined}

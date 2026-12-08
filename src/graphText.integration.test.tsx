@@ -89,6 +89,10 @@ describe('the Text style of the expression panel (#491)', () => {
     expect(refused).toHaveTextContent('Line 4 “strokeStyle” is one of solid, dashed, dotted.')
     expect(refused).toHaveTextContent('Line 7 Unknown graph setting “@zoom”.')
     expect(field()).toHaveAttribute('aria-invalid', 'true')
+    // The line numbers, one for each line, mark the lines to correct.
+    const numbers = [...document.querySelectorAll('.graph-text-gutter > span')]
+    expect(numbers.map((number) => number.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7'])
+    expect(numbers.filter((number) => number.classList.contains('is-error')).map((number) => number.textContent)).toEqual(['4', '7'])
     expect(screen.getByRole('button', { name: 'Undo document change' })).toBeDisabled()
 
     // A line's button selects it in the field.
