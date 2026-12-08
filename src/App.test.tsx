@@ -3098,13 +3098,36 @@ describe('VGA 2D vertical slice', () => {
       expect(screen.getByRole('textbox', { name: 'Expression 1' })).toBeInTheDocument()
 
       act(() => void vi.advanceTimersByTime(1))
+      act(() => void vi.runOnlyPendingTimers())
 
-      expect(screen.queryByRole('textbox', { name: 'Expression 1' }))
-        .not.toBeInTheDocument()
+      // One empty expression row stays, focused (#475), and there is nothing left to clear.
+      const rows = screen.getAllByRole('textbox', { name: /^Expression \d+$/ })
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toHaveValue('')
+      expect(rows[0]).toHaveFocus()
       expect(clear).toBeDisabled()
-      expect(screen.getByRole('img')).toHaveTextContent(
-        'No spatial objects are visible from 0 expressions',
-      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('replaces the last expression row deleted with an empty one, undone in one step (#475)', () => {
+    vi.useFakeTimers()
+    try {
+      render(<App />)
+      const sources = () => screen.getAllByRole('textbox', { name: /^Expression \d+$/ }).map((row) => (row as HTMLInputElement).value)
+      const before = sources()
+      expect(before).toHaveLength(1)
+      expect(before[0]).not.toBe('')
+      fireEvent.click(screen.getByRole('button', { name: 'Delete expression 1' }))
+      act(() => void vi.runOnlyPendingTimers())
+      expect(sources()).toEqual([''])
+      expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveFocus()
+      // One undo restores the row, without an empty one beside it; redo leaves one empty row.
+      fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
+      expect(sources()).toEqual(before)
+      fireEvent.click(screen.getByRole('button', { name: 'Redo document change' }))
+      expect(sources()).toEqual([''])
     } finally {
       vi.useRealTimers()
     }
@@ -3136,8 +3159,8 @@ describe('VGA 2D vertical slice', () => {
       fireEvent.keyDown(clear, { key: 'Enter' })
       act(() => void vi.advanceTimersByTime(CLEAR_HOLD_MS))
 
-      expect(screen.queryByRole('textbox', { name: 'Expression 1' }))
-        .not.toBeInTheDocument()
+      expect(screen.getAllByRole('textbox', { name: /^Expression \d+$/ }).map((row) => (row as HTMLInputElement).value))
+        .toEqual([''])
     } finally {
       vi.useRealTimers()
     }

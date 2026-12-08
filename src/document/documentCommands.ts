@@ -40,7 +40,13 @@ export type DocumentCommand =
   | Readonly<{ kind: 'paste-folder'; fragment: ExpressionDocument; placement: ItemPlacement | null; itemIds: readonly string[] }>
   /** Pastes the row of a fragment (#465) after the row `placement` names, or at the end, as `itemId`. */
   | Readonly<{ kind: 'paste-row'; fragment: ExpressionDocument; placement: ItemPlacement | null; itemId: string }>
-  | Readonly<{ kind: 'delete-item'; itemId: string }>
+  /**
+   * `keepExpressionRow`, for the deletion of a row by the user, leaves an
+   * empty expression row when no other remains (#475); a structural edit that
+   * deletes a row to rebuild it elsewhere, such as making a folder of it, leaves
+   * it out.
+   */
+  | Readonly<{ kind: 'delete-item'; itemId: string; keepExpressionRow?: boolean }>
   | Readonly<{ kind: 'clear-items' }>
   | Readonly<{ kind: 'update-source'; itemId: string; source: string }>
   /**
@@ -94,6 +100,31 @@ export function hasContent(document: ExpressionDocument): boolean {
   return (document.folders?.length ?? 0) > 0 || document.items.some((item) => item.source.trim() !== '' || (item.positionSource?.trim() ?? '') !== '')
 }
 
+/**
+ * The panel keeps at least one expression row (#475): a deletion that leaves
+ * none, comments and folders aside, appends one empty expression row at the
+ * end of the panel, in the same step. Its identity is the first `item-N` that
+ * neither document uses, so that it never takes over the state of a deleted row.
+ */
+export function keepExpressionRow(document: ExpressionDocument, previous: ExpressionDocument): ExpressionDocument {
+  if (document.items.some((item) => item.kind !== 'annotation')) return document
+  const taken = new Set([...previous.items, ...document.items].map(({ id }) => id))
+  let n = 1
+  while (taken.has(`item-${n}`)) n += 1
+  return { ...document, items: [...document.items, { id: `item-${n}`, source: '' }] }
+}
+
+/**
+ * The row a deletion adds to keep an expression row (#475), or null: the view
+ * focuses it, as it focuses a row it inserts.
+ */
+export function keptExpressionRowId(document: ExpressionDocument, command: DocumentCommand): string | null {
+  const result = executeDocumentCommand(document, command)
+  if (result.status !== 'applied') return null
+  const before = new Set(document.items.map(({ id }) => id))
+  return result.document.items.find(({ id }) => !before.has(id))?.id ?? null
+}
+
 export type CommandResult =
   | Readonly<{ status: 'applied'; document: ExpressionDocument }>
   | Readonly<{ status: 'unsupported' | 'invalid'; document: ExpressionDocument; reason: string }>
@@ -112,9 +143,10 @@ export function executeDocumentCommand(
   command: DocumentCommand,
 ): CommandResult {
   if (command.kind === 'clear-items') {
-    if (document.items.length === 0 && (document.folders?.length ?? 0) === 0)
+    // A lone empty row, which clearing would only replace, is empty too (#475).
+    if (!hasContent(document) && document.items.length <= 1)
       return invalid(document, 'The document is already empty.')
-    return { status: 'applied', document: { ...document, items: [], appearance: {}, folders: [] } }
+    return { status: 'applied', document: keepExpressionRow({ ...document, items: [], appearance: {}, folders: [] }, document) }
   }
 
   if (command.kind === 'create-folder' || command.kind === 'rename-folder' || command.kind === 'delete-folder') {
@@ -125,7 +157,10 @@ export function executeDocumentCommand(
         : command.withContents
           ? deleteFolderWithContents(document, command.path)
           : deleteFolder(document, command.path)
-    return edit.status === 'applied' ? edit : invalid(document, edit.reason)
+    if (edit.status !== 'applied') return invalid(document, edit.reason)
+    return command.kind === 'delete-folder' && command.withContents
+      ? { status: 'applied', document: keepExpressionRow(edit.document, document) }
+      : edit
   }
 
   if (command.kind === 'update-folder-appearance') {
@@ -210,7 +245,10 @@ export function executeDocumentCommand(
   if (index < 0) return invalid(document, `Item “${command.itemId}” does not exist.`)
   const item = document.items[index]
 
-  if (command.kind === 'delete-item') return { status: 'applied', document: deleteItem(document, command.itemId) }
+  if (command.kind === 'delete-item') {
+    const next = deleteItem(document, command.itemId)
+    return { status: 'applied', document: command.keepExpressionRow ? keepExpressionRow(next, document) : next }
+  }
   if (command.kind === 'update-position' && item.kind === 'annotation')
     return { status: 'unsupported', document, reason: 'Annotations do not own position source.' }
   if ((command.kind === 'update-normalization' || command.kind === 'update-control') && item.kind === 'annotation')

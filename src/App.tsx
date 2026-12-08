@@ -52,7 +52,7 @@ import {
   type ExpressionDocument,
   type ExpressionItem,
 } from './document/expressionDocument'
-import { type DocumentCommand } from './document/documentCommands'
+import { hasContent, keepExpressionRow, keptExpressionRowId, type DocumentCommand } from './document/documentCommands'
 import {
   createDocumentHistory,
   documentHistoryReducer,
@@ -388,7 +388,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const [history, dispatchDocumentHistory] = useReducer(
     documentHistoryReducer,
     initial.document,
-    createDocumentHistory,
+    // A graph restored without an expression row shows an empty one (#475).
+    (document: ExpressionDocument) => createDocumentHistory(keepExpressionRow(document, document)),
   )
   /**
    * The visualizer and viewport left for NoViz, restored on the way back
@@ -1377,15 +1378,17 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     const visible = expressionRows(expressionDoc).flatMap((row) => row.kind === 'entry' ? [row.entry.id] : [])
     const index = visible.indexOf(id)
     const neighbor = index < 0 ? null : visible[index - 1] ?? visible[index + 1] ?? null
-    pendingFocus.current = neighbor
+    // The last expression gives way to an empty one, which takes the focus (#475).
+    const kept = keptExpressionRowId(expressionDoc, { kind: 'delete-item', itemId: id, keepExpressionRow: true })
+    pendingFocus.current = kept ?? neighbor
     setExpandedListIds((current) => {
       if (!current.has(id)) return current
       const next = new Set(current)
       next.delete(id)
       return next
     })
-    executeCommand({ kind: 'delete-item', itemId: id })
-    if (!neighbor) {
+    executeCommand({ kind: 'delete-item', itemId: id, keepExpressionRow: true })
+    if (!kept && !neighbor) {
       requestAnimationFrame(() => addButtonRef.current?.focus())
     }
   }
@@ -1431,8 +1434,11 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     if (playback.anyPlaying) playback.stopAll()
     setAppearanceItemId(null)
     setExpandedListIds(new Set())
+    // The empty row left in the panel takes the focus (#475).
+    const kept = keptExpressionRowId(expressionDoc, { kind: 'clear-items' })
+    pendingFocus.current = kept
     executeCommand({ kind: 'clear-items' })
-    requestAnimationFrame(() => addButtonRef.current?.focus())
+    if (!kept) requestAnimationFrame(() => addButtonRef.current?.focus())
   }
 
   /** Moves the row of a focused editor and restores its caret afterwards. */
@@ -1845,7 +1851,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
           </div>
           <div className="expression-list-footer">
             <ClearExpressionsButton
-              count={expressionDoc.items.length + documentFolders(expressionDoc).length}
+              // A lone empty row is nothing to clear (#475).
+              count={hasContent(expressionDoc) || expressionDoc.items.length > 1
+                ? expressionDoc.items.length + documentFolders(expressionDoc).length : 0}
               onClear={clearAllExpressions}
             />
           </div>

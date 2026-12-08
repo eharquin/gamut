@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { executeDocumentCommand } from './documentCommands'
+import { executeDocumentCommand, hasContent, keptExpressionRowId } from './documentCommands'
 import { expressionDocument } from './expressionDocument'
 
 describe('semantic document commands', () => {
@@ -192,9 +192,44 @@ describe('semantic document commands', () => {
       { id: 'stable-document' },
     )
     const result = executeDocumentCommand(document, { kind: 'clear-items' })
+    // One empty expression row stays (#475).
     expect(result.document).toEqual(expect.objectContaining({
-      id: 'stable-document', items: [], appearance: {},
+      id: 'stable-document', items: [{ id: 'item-1', source: '' }], appearance: {},
     }))
+  })
+
+  describe('keeps one expression row after a deletion (#475)', () => {
+    it('replaces the last expression row deleted by the user with an empty one', () => {
+      const document = expressionDocument([{ id: 'item-1', source: 'A = 1' }, { id: 'note', kind: 'annotation', source: 'A note' }])
+      const deleted = executeDocumentCommand(document, { kind: 'delete-item', itemId: 'item-1', keepExpressionRow: true })
+      // A comment does not count; the identity is the first item-N neither document uses.
+      expect(deleted.document.items).toEqual([{ id: 'note', kind: 'annotation', source: 'A note' }, { id: 'item-2', source: '' }])
+      expect(keptExpressionRowId(document, { kind: 'delete-item', itemId: 'item-1', keepExpressionRow: true })).toBe('item-2')
+    })
+
+    it('adds nothing while another expression row remains, or for a structural deletion', () => {
+      const two = expressionDocument([{ id: 'a', source: 'A = 1' }, { id: 'b', source: 'B = 2' }])
+      expect(executeDocumentCommand(two, { kind: 'delete-item', itemId: 'a', keepExpressionRow: true }).document.items.map(({ id }) => id)).toEqual(['b'])
+      expect(keptExpressionRowId(two, { kind: 'delete-item', itemId: 'a', keepExpressionRow: true })).toBeNull()
+      const one = expressionDocument([{ id: 'a', source: 'A = 1' }])
+      expect(executeDocumentCommand(one, { kind: 'delete-item', itemId: 'a' }).document.items).toEqual([])
+    })
+
+    it('leaves an empty row when a folder takes the last expressions with it', () => {
+      const document = {
+        ...expressionDocument([{ id: 'a', source: 'A = 1', folder: ['F'] }, { id: 'note', kind: 'annotation' as const, source: 'Note' }]),
+        folders: [{ path: ['F'], collapsed: false }],
+      }
+      const deleted = executeDocumentCommand(document, { kind: 'delete-folder', path: ['F'], withContents: true })
+      expect(deleted.document.items).toEqual([{ id: 'note', kind: 'annotation', source: 'Note' }, { id: 'item-1', source: '' }])
+      expect(deleted.document.folders).toEqual([])
+    })
+
+    it('refuses to clear a lone empty row, which clearing would only replace', () => {
+      const document = expressionDocument([{ id: 'item-1', source: '' }])
+      expect(executeDocumentCommand(document, { kind: 'clear-items' }).status).toBe('invalid')
+      expect(hasContent(executeDocumentCommand(expressionDocument([{ id: 'x', source: 'A = 1' }]), { kind: 'clear-items' }).document)).toBe(false)
+    })
   })
 
   it('selects an algebra with its interpretation and visualizer, keeping the content as it is', () => {
