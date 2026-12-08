@@ -792,7 +792,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     // An annotation has no name and takes no letter (#187).
     const name = nextObjectName(expressionDoc.items
       .filter((item) => item.kind !== 'annotation').map(({ source }) => source))
-    const source = creationSource(interpretation.creation.constructor, name, point, viewport.pixelsPerUnit)
+    const source = creationSource(interpretation.creation.constructor, name, point, viewport.pixelsPerUnit, engine.tuple ?? null)
     viewportCreatedItemIds.current.add(id)
     pendingFocus.current = id
     executeCommand({ kind: 'insert-item', item: { id, source } })

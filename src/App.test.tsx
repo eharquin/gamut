@@ -790,7 +790,8 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.doubleClick(canvas, { clientX: 410, clientY: 150 })
 
     const created = screen.getByRole('textbox', { name: 'Expression 2' })
-    expect(created).toHaveValue('B = vector(1, 1)')
+    // A coordinate tuple, valid in every algebra that reads one (#511).
+    expect(created).toHaveValue('B = (1, 1)')
     expect(created).toHaveFocus()
     expect(screen.getByText('B created at 1, 1.')).toBeInTheDocument()
 
@@ -802,7 +803,10 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Redo document change' }))
     expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveFocus()
     expect(screen.getByRole('textbox', { name: 'Expression 2' }))
-      .toHaveValue('B = vector(1, 1)')
+      .toHaveValue('B = (1, 1)')
+    // The created vector drags by its head and keeps its tuple spelling (#511).
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Move head of B' }), { key: 'ArrowRight', shiftKey: true })
+    expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveValue('B = (2, 1)')
   })
 
   it('does not create or select when an existing rendered object is double-clicked', () => {
@@ -4038,8 +4042,11 @@ describe('PGA 2D foundation workflow', () => {
     expect(first).toHaveValue('P = point(2, 2)')
 
     fireEvent.doubleClick(canvas, { clientX: 392, clientY: 168 })
-    expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveValue('A = point(1, 1)')
+    expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveValue('A = (1, 1)')
     expect(screen.getByText('A created at 1, 1.')).toBeInTheDocument()
+    // The created point drags as a point literal and keeps its tuple spelling.
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Move A' }), { key: 'ArrowRight', shiftKey: true })
+    expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveValue('A = (2, 1)')
   })
 
   it('writes created, dragged, and rotated coordinates at the visible screen resolution', () => {
@@ -4057,7 +4064,7 @@ describe('PGA 2D foundation workflow', () => {
     const screenPoint = (x: number, y: number) => ({ clientX: 320 + x * pixelsPerUnit, clientY: 240 - y * pixelsPerUnit })
 
     fireEvent.doubleClick(canvas, screenPoint(-0.95531, -0.86449))
-    expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveValue('A = point(-0.96, -0.86)')
+    expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveValue('A = (-0.96, -0.86)')
     expect(screen.getByText('A created at -0.96, -0.86.')).toBeInTheDocument()
 
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Move P' }), { button: 0, pointerId: 31 })

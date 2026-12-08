@@ -66,6 +66,14 @@ describe('viewport vector creation', () => {
     expect(creationSource('point', 'K', { x: -0.95531, y: -0.86449 }, 16)).toBe('K = point(-1, -0.9)')
   })
 
+  it('writes a coordinate tuple when the algebra reads one as the creation constructor (#511)', () => {
+    expect(creationSource('vector', 'A', { x: 1.25, y: -2.5 }, 72, { constructor: 'vector', arities: [2] })).toBe('A = (1.25, -2.5)')
+    expect(creationSource('point', 'K', { x: -0.95531, y: -0.86449 }, 160, { constructor: 'point', arities: [2, 3] })).toBe('K = (-0.96, -0.86)')
+    // A tuple of another constructor, or without two components, keeps the constructor.
+    expect(creationSource('point', 'K', { x: 1, y: 2 }, 72, { constructor: 'vector', arities: [2] })).toBe('K = point(1, 2)')
+    expect(creationSource('vector', 'A', { x: 1, y: 2 }, 72, { constructor: 'vector', arities: [3] })).toBe('A = vector(1, 2)')
+  })
+
   it('builds documented VGA vector source', () => {
     expect(vectorCreationSource('V4', { x: 1.25, y: -2.5 }, 72))
       .toBe('V4 = vector(1.25, -2.5)')

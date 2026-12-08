@@ -150,8 +150,10 @@ but are moved through their points.
 
 ## Create points from the viewport
 
-Double-click empty viewport space: a new declaration `D = point(x, y)` is
-inserted with the pointer's coordinates and focused. Created objects take the
+Double-click empty viewport space: a new declaration `D = (x, y)`, the point
+`point(x, y)` written as a coordinate tuple, is inserted with the pointer's
+coordinates and focused. The tuple is a vector in VGA(2), so the declaration
+stays valid when the algebra changes. Created objects take the
 first free name among `A` to `Z`, then `A1` to `Z1`, and so on; the showcase
 already declares `A`, `B`, and `C`.
 

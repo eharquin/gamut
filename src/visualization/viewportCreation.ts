@@ -1,5 +1,6 @@
 import { formatRoundTripNumber } from '../domain/numberFormat'
 import { declaredName } from '../language/declaredName'
+import type { TupleConstructor } from '../language/ast'
 
 const MAX_COORDINATE_DECIMALS = 8
 
@@ -76,16 +77,24 @@ export function weightedViewportCoordinates(
   ]
 }
 
-/** The declaration created for a located object at a viewport point (INTERACT2D-001). */
+/**
+ * The declaration created for a located object at a viewport point
+ * (INTERACT2D-001). It is written as a coordinate tuple, `A = (x, y)`, when
+ * the active algebra reads a two-component tuple as the creation constructor:
+ * `(x, y)` is then a vector in VGA(2) and a point in PGA(2), so the source
+ * stays valid when the algebra changes (#511). Otherwise, with the constructor.
+ */
 export function creationSource(
   constructor: string,
   name: string,
   point: Readonly<{ x: number; y: number }>,
   pixelsPerUnit: number,
+  tuple: TupleConstructor | null = null,
 ): string {
-  return `${name} = ${constructor}(${formatViewportCoordinate(point.x, pixelsPerUnit)}, ${
-    formatViewportCoordinate(point.y, pixelsPerUnit)
-  })`
+  const coordinates = `${formatViewportCoordinate(point.x, pixelsPerUnit)}, ${formatViewportCoordinate(point.y, pixelsPerUnit)}`
+  return tuple?.constructor === constructor && tuple.arities.includes(2)
+    ? `${name} = (${coordinates})`
+    : `${name} = ${constructor}(${coordinates})`
 }
 
 export function vectorCreationSource(
