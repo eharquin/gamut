@@ -13,6 +13,8 @@ export type LibraryFolderControls = Readonly<{
   onRenamingChange(renaming: boolean): void
   onRename(name: string): string | null
   onDelete(): void
+  /** Whether deleting the folder deletes its graphs too, as in My library (#519). */
+  deletesContents?: boolean
   actions?: ReactNode
 }>
 
@@ -114,6 +116,7 @@ export function LibraryTree<T>({
               onToggle={() => onToggle(row.path)}
               onRename={controls?.onRename}
               onDelete={controls?.onDelete}
+              deletesContents={controls?.deletesContents}
               className={dragged !== null && dropKey === key ? 'drop-into' : undefined}
             >{controls?.actions}</FolderRow>
           </li>

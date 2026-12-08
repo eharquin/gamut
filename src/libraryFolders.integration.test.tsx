@@ -97,7 +97,9 @@ describe('library folders (STORE-016, A11Y-011)', () => {
     fireEvent.keyDown(field, { key: 'Enter' })
     expect(folderButton('Lectures')).toHaveAttribute('aria-expanded', 'false')
     expect(JSON.parse(window.localStorage.getItem(LIBRARY_COLLAPSED_FOLDERS_KEY)!).mine).toEqual([JSON.stringify(['Lectures'])])
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Remove folder Lectures' }))
+    // The × deletes the folder with its graphs, so it says so (#519).
+    expect(within(panel()).getByRole('button', { name: 'Delete folder Lectures' })).toHaveAttribute('title', 'Delete the folder and its graphs')
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Delete folder Lectures' }))
     expect(within(panel()).getByText('Folder Lectures deleted.')).toBeInTheDocument()
     expect(JSON.parse(window.localStorage.getItem(LIBRARY_COLLAPSED_FOLDERS_KEY)!).mine).toEqual([])
   })
@@ -149,12 +151,12 @@ describe('library folders (STORE-016, A11Y-011)', () => {
       fireEvent.change(within(panel()).getByRole('combobox', { name: `Move ${name} to folder` }),
         { target: { value: JSON.stringify(['Old']) } })
     }
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Remove folder Old' }))
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Delete folder Old' }))
     const confirm = within(panel()).getByRole('alertdialog', { name: 'Confirm' })
     expect(confirm).toHaveTextContent('Delete the folder “Old” with its subfolders and the 2 graphs it contains?')
     fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
     expect(index().entries).toHaveLength(2)
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Remove folder Old' }))
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Delete folder Old' }))
     fireEvent.click(within(panel()).getByRole('button', { name: 'Delete folder and 2 graphs' }))
     expect(index().entries).toHaveLength(0)
     expect(within(panel()).queryByRole('button', { name: /^Folder Old/ })).not.toBeInTheDocument()

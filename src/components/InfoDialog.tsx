@@ -45,7 +45,8 @@ export function InfoDialog({
             ref={closeRef}
             type="button"
             className="info-dialog-close"
-            aria-label="Close"
+            aria-label={`Close ${title}`}
+            title="Close"
             onClick={onClose}
           >
             ×

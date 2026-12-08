@@ -15,7 +15,7 @@ const showcaseOf = (algebraId: string) => {
   const definition = registry.definitions().find((candidate) => candidate.algebraId === algebraId)!
   return readExamples().examples.find((example) => example.id === definition.showcaseExampleId)!.document
 }
-const rowSources = () => screen.getAllByRole('textbox', { name: /^(Expression|Annotation) \d+$/ })
+const rowSources = () => screen.getAllByRole('textbox', { name: /^(Expression|Comment) \d+$/ })
   .map((element) => (element as HTMLInputElement).value)
 
 describe('showcase examples (#217, LEO-005)', () => {

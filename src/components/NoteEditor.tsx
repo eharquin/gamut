@@ -7,7 +7,7 @@ type NoteEditorProps = Readonly<{
   id: string
   /** The identity of the rendered text, which describes the textarea. */
   textId: string
-  /** The row number, for the accessible name `Annotation N`. */
+  /** The row number, for the accessible name `Comment N`. */
   position: number
   source: string
   editorRef(element: HTMLTextAreaElement | null): void
@@ -97,7 +97,7 @@ export function NoteEditor({
         }}
         id={id}
         className={`expression-source note-source${editing ? '' : ' is-collapsed'}`}
-        aria-label={`Annotation ${position}`}
+        aria-label={`Comment ${position}`}
         aria-describedby={plainText ? plainTextId : undefined}
         placeholder="Note"
         rows={1}
