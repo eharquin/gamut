@@ -575,7 +575,7 @@ describe('folder appearance', () => {
         folders: (current.folders as Record<string, unknown>[]).map(({ overwrite, ...folder }) => ({ ...folder, overwriteAppearance: (overwrite as unknown[]).length > 0 })),
       }
       const migrated = parseCanonicalDocument(JSON.stringify(version13))
-      expect(migrated.formatVersion).toBe(15)
+      expect(migrated.formatVersion).toBe(16)
       expect(migrated.folders.map(({ overwrite }) => overwrite)).toEqual([[...FOLDER_OVERWRITE_SECTIONS], []])
       expect(serializeCanonicalDocument(migrated)).toBe(serializeCanonicalDocument(parseCanonicalDocument(JSON.stringify(current))))
       const withSections = (overwrite: unknown) => () => parseCanonicalDocument(JSON.stringify({

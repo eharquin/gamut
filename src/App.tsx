@@ -171,24 +171,6 @@ const defaultViewport: Viewport2d = {
   centerY: 0,
   pixelsPerUnit: 72,
 }
-const VIEWPORT_LOCK_STORAGE_KEY = 'multivector.viewportLocked'
-
-function restoredViewportLock(): boolean {
-  try {
-    return window.localStorage.getItem(VIEWPORT_LOCK_STORAGE_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
-
-function persistViewportLock(locked: boolean): void {
-  try {
-    window.localStorage.setItem(VIEWPORT_LOCK_STORAGE_KEY, String(locked))
-  } catch {
-    // The lock remains usable for this session when browser storage is unavailable.
-  }
-}
-
 /**
  * Whether the expression panel is collapsed is a local view preference, kept
  * like the viewport lock; it is never part of the document (#234).
@@ -507,7 +489,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       if (itemId === null) requestAnimationFrame(() => addButtonRef.current?.focus())
     },
   })
-  const [viewportLocked, setViewportLocked] = useState(() => embed ? embed.viewportLocked : temporary ? false : restoredViewportLock())
+  // The lock of the canvas view is the graph's (#521); `lock=1` locks an embedded scene whatever it says.
+  const viewportLocked = (embed?.viewportLocked ?? false) || (expressionDoc.view.viewportLocked ?? false)
   const [panelCollapsed, setPanelCollapsed] = useState(() => temporary ? false : restoredPanelCollapsed())
   const collapsePanelButtonRef = useRef<HTMLButtonElement | null>(null)
   const expandPanelButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -775,9 +758,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const toggleViewportLock = () => {
     const locked = !viewportLocked
     navigation.forgetPan()
-    setViewportLocked(locked)
+    updateView({ ...expressionDoc.view, viewportLocked: locked })
     setViewportAnnouncement(locked ? 'Viewport locked.' : 'Viewport unlocked.')
-    if (!ephemeral) persistViewportLock(locked)
   }
 
   const createVectorFromViewport = (event: ReactMouseEvent<SVGSVGElement>) => {

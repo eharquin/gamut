@@ -207,6 +207,7 @@ classDiagram
     class ViewState {
       +string|null visualizerId
       +boolean positionEnabled
+      +boolean viewportLocked
       +Viewport viewport
       +DisplaySettings display
     }
@@ -237,7 +238,7 @@ unknown field as an implicit extension.
 | Field | Type | Rule |
 | --- | --- | --- |
 | `id` | string | Non-empty opaque immutable document identity. |
-| `formatVersion` | positive integer | Exactly the current version (`15`) after migration (section 4.1). |
+| `formatVersion` | positive integer | Exactly the current version (`16`) after migration (section 4.1). |
 | `languageVersion` | positive integer | Exactly the current language version (`3`) after migration; selects source syntax and semantics. Version 1 sources are rewritten on load and version 2 takes the current version unchanged (language section 15); a later version is refused with `DOCUMENT_LANGUAGE_VERSION`. |
 | `algebra` | `AlgebraReference` | Selects one validated algebra configuration. |
 | `interpretation` | `InterpretationReference \| null` | At most one active interpretation. |
@@ -455,10 +456,14 @@ stored, else hidden, as for a single line (#440).
 
 ### 2.3 View state
 
-`ViewState` has exactly `visualizerId`, `positionEnabled`, `viewport`, and
-`display`. `visualizerId` is a stable visualizer identifier or `null`.
-`positionEnabled` is a boolean and can be true only when the selected
-interpretation and visualizer advertise position support.
+`ViewState` has exactly `visualizerId`, `positionEnabled`, `viewportLocked`,
+`viewport`, and `display`. `visualizerId` is a stable visualizer identifier or
+`null`. `positionEnabled` is a boolean and can be true only when the selected
+interpretation and visualizer advertise position support. `viewportLocked` is
+a boolean: when true, the canvas view of the graph cannot be panned or zoomed
+until it is unlocked ([#521](https://github.com/eharquin/gamut/issues/521)).
+Like the rest of the view, it is not an undo step. An embedded scene with
+`lock=1` is locked whatever the document says.
 
 Format version 1 supports these closed `viewport` variants:
 
@@ -676,6 +681,7 @@ previous one; the implementation records the migrations in
 | 13 | `primitiveStyles.points.fill`, a boolean that tints the polygon of a list of points, and `primitiveStyles.points.fillOpacitySource`, its share of the list's color in percent (empty: 20); a list's points, border and fill are drawn independently, so its points may be hidden without a border. The migration sets `fill: false` and an empty `fillOpacitySource` in every points block, items and folders alike, so version 12 lists draw as before; version 12 was already served by the deployed site, hence a new version rather than a change to 12. |
 | 14 | `Folder.overwriteAppearance` becomes `Folder.overwrite`, the list of sections the folder overwrites on its items (section 2.4, [#376](https://github.com/eharquin/gamut/issues/376)): its color and opacity, and the settings of points, ideal points, vectors, lines and bivectors on the items of that kind. The migration writes every section for `true` and none for `false`, so version 13 folders draw as before. |
 | 15 | `Appearance.colorItemId`, `null` or the item identity of a color row whose color replaces `style` ([#416](https://github.com/eharquin/gamut/issues/416)); it is part of a folder's `color` section. The migration sets `colorItemId: null` in every item and folder appearance, so version 14 objects keep the color of their style. A version 15 document is newer than release 0.5.0, which keeps it unopened (section 4). |
+| 16 | `ViewState.viewportLocked`, the lock of the canvas view, which was a preference of the browser ([#521](https://github.com/eharquin/gamut/issues/521)). The migration sets `viewportLocked: false`, so version 15 graphs open unlocked. |
 
 When the reader opens a document written in an earlier format or language
 version, by importing or dropping a file, from the library, by a scene link,
@@ -852,7 +858,7 @@ with its appearance ([#465](https://github.com/eharquin/gamut/issues/465)):
 {
   "gamutFragment": 1,
   "kind": "row",
-  "document": { "formatVersion": 15, "languageVersion": 3, "...": "..." }
+  "document": { "formatVersion": 16, "languageVersion": 3, "...": "..." }
 }
 ```
 

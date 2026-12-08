@@ -12,7 +12,7 @@ const current = toCanonicalDocument(expressionDocument([
   { id: 'd', source: 'd = A.norm' },
 ], {}, { id: 'old-graph', title: 'Old graph' }), 'light')
 const version1 = { ...current, languageVersion: 1 } as unknown as CanonicalDocument
-const NOTICE = /written by an earlier version of GAMUT \(format 15, language 1\).*: d\./
+const NOTICE = /written by an earlier version of GAMUT \(format 16, language 1\).*: d\./
 
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto)

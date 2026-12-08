@@ -80,7 +80,8 @@ describe('a graph as text (#491)', () => {
     expect(items).toEqual(graph().items.filter(({ id }) => id !== 'e'))
     expect(appearance).toEqual(graph().appearance)
     expect(folders).toEqual(graph().folders)
-    expect(view).toEqual(graph().view)
+    // A view that never set its lock reads back unlocked.
+    expect(view).toEqual({ ...graph().view, viewportLocked: false })
     expect(graphText(parsed.document, CONTEXT).text).toBe(TEXT)
   })
 
@@ -131,6 +132,15 @@ describe('a graph as text (#491)', () => {
     const zoomed = parseGraphText(edited.replace('@view.display.decimalPlaces: 2', '@view.viewport.zoom: 100'), moved, CONTEXT, idsFrom(1), TEXT)
     if (zoomed.status !== 'valid') throw new Error(JSON.stringify(zoomed.errors))
     expect(zoomed.document.view.viewport).toEqual({ kind: 'two-dimensional', centerX: 0, centerY: 0, zoom: 100 })
+  })
+
+  it('writes and reads the lock of the canvas view (#521)', () => {
+    const locked: ExpressionDocument = { ...graph(), view: { ...graph().view, viewportLocked: true } }
+    const { text } = graphText(locked, CONTEXT)
+    expect(text.split('\n').slice(0, 3)).toEqual(['@algebra: VGA', '@view.viewportLocked: true', '@view.display.decimalPlaces: 2'])
+    const unlocked = parseGraphText(text.replace('@view.viewportLocked: true\n', ''), locked, CONTEXT, idsFrom(1))
+    if (unlocked.status !== 'valid') throw new Error(JSON.stringify(unlocked.errors))
+    expect(unlocked.document.view.viewportLocked).toBe(false)
   })
 
   it('reads the settings of folders', () => {

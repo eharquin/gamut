@@ -166,6 +166,8 @@ export type ExpressionDocument = Readonly<{
   view: Readonly<{
     visualizerId: string | null
     positionEnabled: boolean
+    /** Whether the canvas view is locked against panning and zooming (#521); absent, it is not. */
+    viewportLocked?: boolean
     viewport: Readonly<{ kind: 'none' }> | Readonly<{
       kind: 'two-dimensional'
       centerX: number

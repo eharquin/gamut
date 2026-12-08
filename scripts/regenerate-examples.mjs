@@ -1,19 +1,22 @@
-// Rewrites every shipped example (src/examples/*.gamut.json) in the current
-// canonical format: parsed, migrated, and serialized again by the application's
-// own canonical-document module. Run it with `npm run examples:regenerate`
-// after a format version change, then review the diff.
+// Rewrites every shipped example (src/examples/*.gamut.json) and the logo
+// graphs (src/assets/logo/, docs/logo/) in the current canonical format:
+// parsed, migrated, and serialized again by the application's own
+// canonical-document module. Run it with `npm run examples:regenerate` after
+// a format version change, then review the diff.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { runnerImport } from 'vite'
 
-const examples = fileURLToPath(new URL('../src/examples/', import.meta.url))
+const folders = ['../src/examples/', '../src/assets/logo/', '../docs/logo/']
+  .map((folder) => fileURLToPath(new URL(folder, import.meta.url)))
 const { module } = await runnerImport(
   fileURLToPath(new URL('../src/document/canonicalDocument.ts', import.meta.url)),
   { configFile: false, logLevel: 'error' },
 )
 
-for (const name of readdirSync(examples).filter((file) => file.endsWith('.gamut.json')).sort()) {
-  const path = examples + name
+for (const [folder, name] of folders.flatMap((folder) =>
+  readdirSync(folder).filter((file) => file.endsWith('.gamut.json')).sort().map((file) => [folder, file]))) {
+  const path = folder + name
   const source = readFileSync(path, 'utf8')
   const canonical = `${module.serializeCanonicalDocument(module.parseCanonicalDocument(source))}\n`
   if (canonical === source) {
