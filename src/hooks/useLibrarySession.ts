@@ -302,10 +302,14 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   useEffect(() => {
     document.title = `${graphName || 'Untitled'} · GAMUT`
   }, [graphName])
-  // The gist is the only storage of an editable project: leaving the page with changes asks.
+  // The gist is the only storage of an editable project: leaving the page with changes asks,
+  // unless GAMUT has just asked itself, as before opening a pasted link (#477).
+  const leaving = useRef(false)
+  const leaveWithoutAsking = () => { leaving.current = true }
   useEffect(() => {
     if (!projectBound || !unsavedChanges) return
     const ask = (event: BeforeUnloadEvent) => {
+      if (leaving.current) return
       event.preventDefault()
       event.returnValue = ''
     }
@@ -701,7 +705,9 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     showMigrationNotice(documentMigration(graph.document))
     if (ephemeral) {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search
-        + gistFragment({ ...sharedGist.reference, file: graph.file }))
+        // A link that offered editing keeps `edit=1`, so a reload still offers it (#477).
+        + gistFragment({ ...sharedGist.reference, file: graph.file },
+          new URLSearchParams(window.location.hash.replace(/^#/, '')).get('edit') === '1'))
     }
     afterOpeningGraph()
   }
@@ -877,6 +883,8 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   return {
     library,
     boundId,
+    /** Lets the next unload go without the browser's question, which GAMUT has just asked itself. */
+    leaveWithoutAsking,
     sharedProject,
     libraryOpen,
     libraryNaming,

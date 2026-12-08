@@ -114,6 +114,7 @@ import { MAX_REFERENCE_HEIGHT, MIN_PANEL_WIDTH, MIN_REFERENCE_HEIGHT, usePanelRe
 import { useFolderClipboard } from './hooks/useFolderClipboard'
 import { restoreActiveDocument } from './application/restoreActiveDocument'
 import { algebraSwitchQuestion, expressionsBrokenBySwitch } from './application/algebraSwitch'
+import { changesSharedLink, reloadPage } from './application/linkNavigation'
 import { declaredName } from './language/declaredName'
 import { dragTargets, type ManipulationContext } from './application/viewportManipulation'
 import {
@@ -1322,23 +1323,42 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   // A long press on the header logo, which closes its G, opens the logo
   // graph of the theme on screen. Over a graph with changes it asks first, as
   // the library does before it opens an example (#489).
-  const [logoConfirmShown, setLogoConfirmShown] = useState(false)
-  const openLogoGraphNow = () => {
-    setLogoConfirmShown(false)
+  // The action waiting under the logo for the changes of the open graph to be discarded.
+  const [pendingDiscard, setPendingDiscard] = useState<Readonly<{ open(): void; cancel?(): void }> | null>(null)
+  /** Runs `open` at once, or after asking when the open graph has changes. */
+  const openDiscarding = (open: () => void, cancel?: () => void) => {
+    if (discardableChanges) setPendingDiscard({ open, cancel })
+    else open()
+  }
+  const openLogoGraph = () => openDiscarding(() => {
     const dark = theme === 'dark' || (theme === 'system' && matches('(prefers-color-scheme: dark)'))
     const example = logoExample(dark ? 'dark' : 'light')
     if (example) openExample(example)
+  })
+  // A scene or gist link pasted into the address bar of this tab (#477): the
+  // page opens it as a new tab would, by reloading, after the same question.
+  // Cancelling puts the former address back. GAMUT's own address rewrites use
+  // replaceState, which fires no hashchange.
+  const openPastedLink = useRef<(event: HashChangeEvent) => void>(() => undefined)
+  openPastedLink.current = (event) => {
+    if (!changesSharedLink(new URL(event.oldURL).hash, new URL(event.newURL).hash)) return
+    openDiscarding(
+      () => { librarySession.leaveWithoutAsking(); reloadPage() },
+      () => window.history.replaceState(window.history.state, '', event.oldURL),
+    )
   }
-  const openLogoGraph = () => {
-    if (discardableChanges) setLogoConfirmShown(true)
-    else openLogoGraphNow()
-  }
-  const logoConfirm = logoConfirmShown ? {
+  useEffect(() => {
+    if (embed) return
+    const onHashChange = (event: HashChangeEvent) => openPastedLink.current(event)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [embed])
+  const discardConfirm = pendingDiscard ? {
     question: savedIn === 'project'
       ? 'The open graph has changes that are not saved to the gist. Discard them?'
       : 'The open graph has changes that are not saved in the library. Discard them?',
-    onConfirm: openLogoGraphNow,
-    onCancel: () => setLogoConfirmShown(false),
+    onConfirm: () => { setPendingDiscard(null); pendingDiscard.open() },
+    onCancel: () => { setPendingDiscard(null); pendingDiscard.cancel?.() },
   } : null
   // Ctrl/Cmd+S saves the open graph as the Save button does, instead of the
   // browser's "Save page as". Embedded, there is no Save button and no shortcut.
@@ -1723,7 +1743,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         performanceMonitor={performanceMonitor}
         renderingSettings={!noViz}
         project={headerProject}
-        logoConfirm={logoConfirm}
+        discardConfirm={discardConfirm}
         refs={documentHeaderRefs}
         actions={documentHeaderActions}
       />

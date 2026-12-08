@@ -340,6 +340,9 @@ describe('editing a gist project as its owner (#460)', () => {
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     expect(within(projectSection()).getByRole('button', { name: 'Edit this project…' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step one (temporary)')
+    // Opening another graph of the project keeps edit=1 in the address, so a reload still offers editing (#477).
+    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Open Step two from the project' }))
+    expect(window.location.hash).toBe(`#gist=${ID}&file=2-two.gamut.json&edit=1`)
     expect(writes).toEqual([])
   })
 
