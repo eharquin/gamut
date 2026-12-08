@@ -1787,6 +1787,75 @@ describe('VGA 2D vertical slice', () => {
     expect(within(sliders).queryByRole('textbox')).not.toBeInTheDocument()
   })
 
+  describe('canvas sliders (#478, #479)', () => {
+    /** Writes `sources` in rows and puts the slider of each on the canvas. */
+    const sliderRows = (...sources: string[]) => {
+      render(<App />)
+      sources.forEach((value, index) => {
+        if (index > 0) addExpression()
+        fireEvent.change(screen.getByRole('textbox', { name: `Expression ${index + 1}` }), { target: { value } })
+        const name = value.split('=')[0].trim()
+        fireEvent.click(screen.getByRole('button', { name: `Open Scalar menu for ${name}` }))
+        fireEvent.click(screen.getByRole('switch', { name: 'Slider on the canvas' }))
+        fireEvent.keyDown(document, { key: 'Escape' })
+      })
+      return screen.getByRole('group', { name: 'Canvas sliders' })
+    }
+    const undo = () => fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
+
+    it('types the value of a canvas slider, as one history step (#478)', () => {
+      const sliders = sliderRows('t = 0.8')
+      const source = screen.getByRole('textbox', { name: 'Expression 1' })
+      fireEvent.click(within(sliders).getByRole('button', { name: 'Value of t, 0.8. Edit' }))
+      const field = within(sliders).getByRole('textbox', { name: 'Value of t' })
+      expect(field).toHaveValue('0.8')
+      expect(field).toHaveFocus()
+      fireEvent.change(field, { target: { value: '0.25' } })
+      fireEvent.keyDown(field, { key: 'Enter' })
+      expect(source).toHaveValue('t = 0.25')
+      expect(sliders).toHaveTextContent('t = 0.25')
+      expect(within(sliders).queryByRole('textbox')).not.toBeInTheDocument()
+      undo()
+      expect(source).toHaveValue('t = 0.8')
+
+      // Escape restores the value and writes nothing.
+      fireEvent.click(within(sliders).getByRole('button', { name: 'Value of t, 0.8. Edit' }))
+      fireEvent.change(within(sliders).getByRole('textbox', { name: 'Value of t' }), { target: { value: '3' } })
+      fireEvent.keyDown(within(sliders).getByRole('textbox', { name: 'Value of t' }), { key: 'Escape' })
+      expect(source).toHaveValue('t = 0.8')
+      expect(within(sliders).queryByRole('textbox')).not.toBeInTheDocument()
+
+      // A text that is not a number is refused in place.
+      fireEvent.keyDown(within(sliders).getByRole('button', { name: 'Value of t, 0.8. Edit' }), { key: 'F2' })
+      const refused = within(sliders).getByRole('textbox', { name: 'Value of t' })
+      fireEvent.change(refused, { target: { value: 'abc' } })
+      fireEvent.keyDown(refused, { key: 'Enter' })
+      expect(within(sliders).getByRole('alert')).toHaveTextContent('Enter a number for t.')
+      expect(refused).toHaveAttribute('aria-invalid', 'true')
+      expect(source).toHaveValue('t = 0.8')
+
+      // A value outside the interval is accepted, as typed in the row.
+      fireEvent.change(refused, { target: { value: '-40' } })
+      fireEvent.keyDown(refused, { key: 'Enter' })
+      expect(source).toHaveValue('t = -40')
+    })
+
+    it('takes a slider off the canvas with its ×, and undo puts it back (#479)', async () => {
+      const sliders = sliderRows('t = 1', 'u = 2')
+      fireEvent.click(within(sliders).getByRole('button', { name: 'Remove the slider of t from the canvas' }))
+      expect(within(sliders).queryByRole('slider', { name: 'Canvas slider for t' })).not.toBeInTheDocument()
+      // The focus goes to the next slider.
+      await waitFor(() => expect(within(sliders).getByRole('slider', { name: 'Canvas slider for u' })).toHaveFocus())
+      // The row and its value are unchanged; its option is unchecked.
+      expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue('t = 1')
+      fireEvent.click(screen.getByRole('button', { name: 'Open Scalar menu for t' }))
+      expect(screen.getByRole('switch', { name: 'Slider on the canvas' })).not.toBeChecked()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      undo()
+      expect(within(screen.getByRole('group', { name: 'Canvas sliders' })).getByRole('slider', { name: 'Canvas slider for t' })).toBeInTheDocument()
+    })
+  })
+
   it('plays on a click without focusing the row', () => {
     render(<App />)
     const source = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 1' })
