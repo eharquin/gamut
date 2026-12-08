@@ -57,6 +57,12 @@ export type DocumentCommand =
   | Readonly<{ kind: 'update-position'; itemId: string; positionSource: string }>
   | Readonly<{ kind: 'update-normalization'; itemId: string; normalization?: ItemNormalization }>
   | Readonly<{ kind: 'update-appearance'; itemId: string; appearance: ExpressionAppearance }>
+  /**
+   * Replaces what a graph holds (its algebra, view, rows, appearances and
+   * folders) with what the Text style of the panel gives (#491); the graph
+   * keeps its identity, name and description.
+   */
+  | Readonly<{ kind: 'replace-contents'; document: ExpressionDocument }>
   | Readonly<{ kind: 'update-control'; itemId: string; control?: ExpressionControl }>
   | Readonly<{ kind: 'set-scalar-value'; itemId: string; value: number }>
   | Readonly<{ kind: 'update-algebra'; algebra: ExpressionDocument['algebra']; interpretation: ExpressionDocument['interpretation'] }>
@@ -147,6 +153,14 @@ export function executeDocumentCommand(
     if (!hasContent(document) && document.items.length <= 1)
       return invalid(document, 'The document is already empty.')
     return { status: 'applied', document: keepExpressionRow({ ...document, items: [], appearance: {}, folders: [] }, document) }
+  }
+
+  if (command.kind === 'replace-contents') {
+    const { id, title, description, languageVersion } = document
+    return {
+      status: 'applied',
+      document: keepExpressionRow({ ...command.document, id, title, description, languageVersion }, document),
+    }
   }
 
   if (command.kind === 'create-folder' || command.kind === 'rename-folder' || command.kind === 'delete-folder') {

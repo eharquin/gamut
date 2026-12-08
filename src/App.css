@@ -664,6 +664,124 @@ h2 {
   padding: 0;
 }
 
+/* The Text style of the panel (#491): the whole graph in one field, which
+   takes the height of the list, its errors and a short help under it. */
+.expression-list.is-text {
+  overflow: hidden;
+}
+
+.graph-text {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+
+/* The field and its line numbers share one frame, font and line height, so
+   that each number faces its line; the text does not wrap. */
+.graph-text-editor {
+  flex: 1;
+  min-height: 120px;
+  display: flex;
+  overflow: hidden;
+  background: var(--background);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+
+.graph-text-editor:focus-within {
+  border-color: var(--accent);
+}
+
+.graph-text-editor:has([aria-invalid='true']) {
+  border-color: var(--error);
+}
+
+.graph-text-gutter {
+  flex: 0 0 auto;
+  min-width: 2.2em;
+  display: flex;
+  flex-direction: column;
+  /* Room under the last number for the field's horizontal scroll bar,
+     so that both scroll as far. */
+  padding: 8px 6px 32px 8px;
+  overflow: hidden;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border-right: 1px solid var(--border-subtle);
+  font: 500 0.78rem/1.55 var(--font-mono);
+  text-align: right;
+  user-select: none;
+}
+
+.graph-text-gutter > span {
+  flex: 0 0 auto;
+}
+
+.graph-text-gutter > .is-error {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.graph-text-field {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  font: 500 0.78rem/1.55 var(--font-mono);
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  resize: none;
+}
+
+.graph-text-field:focus {
+  outline: none;
+}
+
+.graph-text-errors {
+  max-height: 30%;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.graph-text-errors.is-refused {
+  color: var(--error);
+}
+
+.graph-text-line {
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.graph-text-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.graph-text-hint code {
+  font-family: var(--font-mono);
+}
+
 .expression-list-footer {
   flex-shrink: 0;
   display: flex;

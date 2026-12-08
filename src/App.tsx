@@ -35,6 +35,8 @@ import { ClearExpressionsButton } from './components/ClearExpressionsButton'
 import { ExpressionRow, type ExpressionRowActions, type ExpressionRowRefs } from './components/ExpressionRow'
 import type { SourceEditor } from './components/sourceEditor'
 import { ExpressionTree } from './components/ExpressionTree'
+import { GraphTextPanel } from './components/GraphTextPanel'
+import type { GraphTextContext } from './document/graphText'
 import { useExpressionFolders } from './hooks/useExpressionFolders'
 import { documentFolders, drawnAppearances, expressionRows, folderItemIds, isFolderCollapsed, itemFolder, rowAppearance, rowOverwrite, wholeAppearanceSetter } from './document/expressionFolders'
 import { folderKey, folderName, isWithin, samePath, type FolderPath } from './document/folderModel'
@@ -43,7 +45,7 @@ import { AppearancePopover, FOLDER_STYLE_KINDS } from './components/AppearancePo
 import { ZoomLevelField } from './components/ZoomLevelField'
 import type { DisplaySettings } from './components/SettingsMenu'
 import { colorRowChoices, colorRowLookup } from './application/colorRows'
-import { defaultStyleForKind, resolveItemAppearance } from './components/appearancePalette'
+import { defaultStyleForKind, resolveItemAppearance, STUDIO_COLORS } from './components/appearancePalette'
 import { OPAQUE_INTERPRETATION } from './geometry/interpretation'
 import {
   expressionDocument,
@@ -213,9 +215,13 @@ function persistPanelCollapsed(collapsed: boolean): void {
 /** Per-browser preference: how the rows of the expression panel are drawn. */
 const PANEL_STYLE_STORAGE_KEY = 'gamut.panelStyle'
 
+/** The colors a `style` line of the Text panel may name. */
+const GRAPH_TEXT_STYLES: ReadonlySet<string> = new Set(STUDIO_COLORS.map(({ id }) => id))
+
 function restoredPanelStyle(): PanelStyle {
   try {
-    return window.localStorage.getItem(PANEL_STYLE_STORAGE_KEY) === 'cards' ? 'cards' : 'lines'
+    const stored = window.localStorage.getItem(PANEL_STYLE_STORAGE_KEY)
+    return stored === 'cards' || stored === 'text' ? stored : 'lines'
   } catch {
     return 'lines'
   }
@@ -1695,6 +1701,46 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     badge: definition.badge,
     name: definition.info({}).name,
   }))
+  // The Text style of the panel (#491): the algebras it may name, and the defaults of each row's kind.
+  const graphTextContext: GraphTextContext = {
+    algebras: algebraRegistry.definitions().flatMap((definition) => {
+      const validation = definition.validateParameters({})
+      if (validation.status !== 'valid') return []
+      return [{
+        name: algebraShortName(definition.badge),
+        algebra: {
+          algebraId: definition.algebraId,
+          definitionVersion: definition.definitionVersion,
+          conventionVersion: definition.conventionVersions[definition.conventionVersions.length - 1],
+          parameters: validation.parameters,
+        },
+        interpretation: { interpretationId: definition.standardInterpretationId, interpretationVersion: 1 },
+        // A NoViz document stays a calculator in the new algebra.
+        visualizerId: noViz ? null : definition.standardVisualizerId,
+      }]
+    }),
+    styles: GRAPH_TEXT_STYLES,
+    defaultsOf: (item) => {
+      const kind = rowKinds.get(item.id) ?? 'Object'
+      const resolved = resolveItemAppearance(undefined, kind, null)
+      return { style: defaultStyleForKind(kind), orientationVisible: resolved.orientationVisible, linesOrientationVisible: resolved.linesOrientationVisible }
+    },
+  }
+  const rowErrors = new Map(evaluatedItems.flatMap(({ item, evaluation }) =>
+    evaluation?.status === 'invalid' ? [[item.id, evaluation.diagnostic.message] as const] : []))
+  const applyGraphText = (next: ExpressionDocument) => {
+    if (playback.anyPlaying) playback.stopAll()
+    setAppearanceItemId(null)
+    // One history step for each applied text.
+    dispatchHistory({ type: 'boundary' })
+    executeCommand({ kind: 'replace-contents', document: next })
+    dispatchHistory({ type: 'boundary' })
+  }
+  const newRowId = (taken: ReadonlySet<string>) => {
+    let id = `item-${nextId.current++}`
+    while (taken.has(id)) id = `item-${nextId.current++}`
+    return id
+  }
   const documentHeaderRefs: DocumentHeaderRefs = {
     saveButtonRef,
     libraryButtonRef,
@@ -1837,7 +1883,15 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
             </button>}
           </div>
 
-          <div className="expression-list">
+          {panelStyle === 'text' ? <div className="expression-list is-text">
+            <GraphTextPanel
+              document={expressionDoc}
+              context={graphTextContext}
+              newId={newRowId}
+              rowErrors={rowErrors}
+              onApply={applyGraphText}
+            />
+          </div> : <div className="expression-list">
             <ExpressionTree document={expressionDoc} folders={folders} folderActions={renderFolderActions}
               // Without a visualizer there is no appearance menu, which holds the deletion.
               deleteContentsOnRow={noViz} onEnterFolder={enterFolder} onFolderToRow={folderToRow} renderItem={(itemId) => {
@@ -1880,7 +1934,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 actions={expressionRowActions}
               />
             }} />
-          </div>
+          </div>}
           <div className="expression-list-footer">
             <ClearExpressionsButton
               // A lone empty row is nothing to clear (#475).
