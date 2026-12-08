@@ -1495,6 +1495,13 @@ body.reordering-items .reorder-handle {
   opacity: 1;
 }
 
+/* Without a pointer that hovers, the × stays shown, as the × of a folder does. */
+@media (hover: none) {
+  .delete-expression {
+    opacity: 1;
+  }
+}
+
 .delete-expression:hover {
   color: var(--text);
   background: transparent;
@@ -5251,7 +5258,8 @@ html.has-embed-background .canvas-frame {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 6px 2px 4px;
+  /* 5px on the right puts its × where the × of an expression row is. */
+  padding: 2px 5px 2px 4px;
   background: var(--surface-soft);
   border-bottom: 1px solid var(--border-subtle);
   border-inline-start: 2px solid var(--accent-border);
@@ -5399,6 +5407,8 @@ html.has-embed-background .canvas-frame {
   background: transparent;
   border: 0;
   border-radius: 4px;
+  /* The size of the × of an expression row, for the text glyphs (×, +). */
+  font-size: 1.1rem;
   cursor: pointer;
 }
 
@@ -5481,8 +5491,15 @@ html.has-embed-background .canvas-frame {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* The × of a folder is the × of an expression row: square, and the text
+   color without a ground on hover. */
+.folder-delete {
+  border-radius: 0;
+}
+
 .folder-delete:hover {
-  color: var(--error);
+  color: var(--text);
+  background: transparent;
 }
 
 .folder-rename {
