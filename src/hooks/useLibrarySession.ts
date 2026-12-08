@@ -584,12 +584,16 @@ export function useLibrarySession(options: LibrarySessionOptions) {
         : `LIBRARY_ENTRY_INVALID: “${entry.name}” could not be opened.`)
     }
   }
-  /** A new empty graph in the current algebra and view. */
+  /**
+   * A new empty graph in the current algebra and view, unlocked: the lock
+   * belongs to the graph that was open (#521, #524).
+   */
   const newLibraryGraph = () => {
     if (!keepFormerDocument()) return
     showMigrationNotice(null)
     openGraph({
       ...expressionDoc,
+      view: { ...expressionDoc.view, viewportLocked: false },
       id: crypto.randomUUID(),
       title: 'Untitled graph',
       description: '',
