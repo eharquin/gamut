@@ -5251,7 +5251,8 @@ html.has-embed-background .canvas-frame {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 6px 2px 4px;
+  /* 5px on the right puts its × where the × of an expression row is. */
+  padding: 2px 5px 2px 4px;
   background: var(--surface-soft);
   border-bottom: 1px solid var(--border-subtle);
   border-inline-start: 2px solid var(--accent-border);
@@ -5481,8 +5482,15 @@ html.has-embed-background .canvas-frame {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* The × of a folder is the × of an expression row: the same glyph size, and
+   the text color without a ground on hover. */
+.folder-delete {
+  font-size: 1.1rem;
+}
+
 .folder-delete:hover {
-  color: var(--error);
+  color: var(--text);
+  background: transparent;
 }
 
 .folder-rename {
