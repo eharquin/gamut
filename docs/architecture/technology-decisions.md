@@ -51,6 +51,9 @@ browser storage keys `multivector.document.active.v1` and
 `multivector.viewportLocked`, or any document-format version. New exports use
 the `.gamut.json` suffix and `gamut-document` fallback basename; imports remain
 filename-independent and accept historical `.multivector.json` downloads.
+Since format version 16, the lock of the canvas view is stored in the
+document (`view.viewportLocked`, #521), and `multivector.viewportLocked` is no
+longer read or written.
 
 The repository and Pages migration was decided separately in issue #193; see
 the next section.

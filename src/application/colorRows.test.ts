@@ -101,7 +101,7 @@ describe('an object colored by a color row (#416)', () => {
 describe('color rows in format 15 (#416)', () => {
   it('stores the color row of an appearance, and null without one', () => {
     const stored = toCanonicalDocument(document(), 'system')
-    expect(stored.formatVersion).toBe(15)
+    expect(stored.formatVersion).toBe(16)
     expect(stored.appearance.e.colorItemId).toBe('c')
     expect(stored.appearance.t.colorItemId).toBeNull()
     expect(parseCanonicalDocument(serializeCanonicalDocument(stored))).toEqual(stored)

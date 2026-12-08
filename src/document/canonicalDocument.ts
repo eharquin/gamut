@@ -28,7 +28,7 @@ export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
 export const MAX_SOURCE_LENGTH = 65_536
 export const MAX_MIGRATION_STEPS = 32
 export type ThemeMode = 'system' | 'light' | 'dark'
-export const CURRENT_FORMAT_VERSION = 15
+export const CURRENT_FORMAT_VERSION = 16
 export type CanonicalPrimitiveStyles = Readonly<{ points: PointPrimitiveStyle; lines: LinePrimitiveStyle }>
 export type CanonicalAppearance = Readonly<{
   visible: boolean
@@ -75,6 +75,8 @@ export type CanonicalDocument = Readonly<{
   view: Readonly<{
     visualizerId: string | null
     positionEnabled: boolean
+    /** Whether the canvas view is locked against panning and zooming (#521). */
+    viewportLocked: boolean
     viewport: CanonicalViewport
     display: Readonly<{ decimalPlaces: number; axisLabelsVisible: boolean; graduationsVisible: boolean; gridVisible: boolean; objectScale: number; showApproximatedResidue: boolean; valuesVisible: boolean; labelsVisible: boolean; theme: ThemeMode }>
   }>
@@ -529,6 +531,17 @@ export function migrateDocument(value: unknown): unknown {
       }
       continue
     }
+    if (version === 15) {
+      // The lock of the canvas view was a preference of the browser (#521):
+      // a version 15 document opens unlocked.
+      const view = document.view
+      current = {
+        ...document,
+        formatVersion: 16,
+        view: view !== null && typeof view === 'object' && !Array.isArray(view) ? { ...view, viewportLocked: false } : view,
+      }
+      continue
+    }
     fail('DOCUMENT_FORMAT_VERSION', 'Unsupported format version ' + String(version) + '.')
   }
   fail('DOCUMENT_FORMAT_VERSION', 'Migration exceeded the maximum number of steps.')
@@ -844,7 +857,7 @@ export function validateCanonicalDocument(value: unknown): CanonicalDocument {
   }
   if (Object.keys(appearance).length !== items.length) fail('DOCUMENT_SCHEMA', 'Every item requires one appearance record.')
   const interpretation = root.interpretation === null ? null : record(root.interpretation, 'interpretation', ['interpretationId', 'interpretationVersion'])
-  const view = record(root.view, 'view', ['visualizerId', 'positionEnabled', 'viewport', 'display'])
+  const view = record(root.view, 'view', ['visualizerId', 'positionEnabled', 'viewportLocked', 'viewport', 'display'])
   if (view.viewport === null || typeof view.viewport !== 'object' || Array.isArray(view.viewport))
     fail('DOCUMENT_VIEWPORT', 'view.viewport must be a closed viewport object.')
   const viewportKind = (view.viewport as Record<string, unknown>).kind
@@ -879,6 +892,7 @@ export function validateCanonicalDocument(value: unknown): CanonicalDocument {
     view: {
       visualizerId: view.visualizerId === null ? null : text(view.visualizerId, 'view.visualizerId', true),
       positionEnabled: truth(view.positionEnabled, 'view.positionEnabled'),
+      viewportLocked: truth(view.viewportLocked, 'view.viewportLocked'),
       viewport,
       display: { decimalPlaces, axisLabelsVisible: truth(display.axisLabelsVisible, 'view.display.axisLabelsVisible'), graduationsVisible: truth(display.graduationsVisible, 'view.display.graduationsVisible'), gridVisible: truth(display.gridVisible, 'view.display.gridVisible'), objectScale: finite(display.objectScale, 'view.display.objectScale', true), showApproximatedResidue: truth(display.showApproximatedResidue, 'view.display.showApproximatedResidue'), valuesVisible: truth(display.valuesVisible, 'view.display.valuesVisible'), labelsVisible: truth(display.labelsVisible, 'view.display.labelsVisible'), theme: display.theme as ThemeMode },
     },
@@ -1027,6 +1041,7 @@ export function toCanonicalDocument(
     })),
     view: {
       ...document.view,
+      viewportLocked: document.view.viewportLocked ?? false,
       display: { ...document.view.display, theme },
     },
   })

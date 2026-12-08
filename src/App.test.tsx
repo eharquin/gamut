@@ -767,16 +767,32 @@ describe('VGA 2D vertical slice', () => {
     expect(source).toHaveValue('V = vector(3, 2)')
   })
 
-  it('restores the viewport lock locally without adding it to document history', () => {
-    const first = render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'Lock viewport' }))
-    expect(screen.getByRole('button', { name: 'Undo document change' })).toBeDisabled()
-    expect(window.localStorage.getItem('multivector.viewportLocked')).toBe('true')
-    first.unmount()
+  it('saves the viewport lock in the graph, not in the browser, and not as an undo step (#521)', async () => {
+    // The working copy is read back outside the test mode only.
+    vi.stubEnv('MODE', 'development')
+    try {
+      const first = render(<App />)
+      fireEvent.click(screen.getByRole('button', { name: 'Lock viewport' }))
+      expect(screen.getByRole('button', { name: 'Undo document change' })).toBeDisabled()
+      expect(window.localStorage.getItem('multivector.viewportLocked')).toBeNull()
+      first.unmount()
 
-    render(<App />)
-    expect(screen.getByRole('button', { name: 'Unlock viewport' }))
-      .toHaveAttribute('aria-pressed', 'true')
+      // The working copy comes back locked.
+      render(<App />)
+      expect(screen.getByRole('button', { name: 'Unlock viewport' })).toHaveAttribute('aria-pressed', 'true')
+
+      // A graph saved unlocked opens unlocked, and one saved locked opens locked.
+      const graph = (viewportLocked: boolean, id: string) => {
+        const stored = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = vector(1, 2)' }], {}, { id }), 'light')
+        return new File([serializeCanonicalDocument({ ...stored, view: { ...stored.view, viewportLocked } })], `${id}.gamut.json`, { type: 'application/json' })
+      }
+      fireEvent.change(screen.getByLabelText('Import document file'), { target: { files: [graph(false, 'open')] } })
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Lock viewport' })).toHaveAttribute('aria-pressed', 'false'))
+      fireEvent.change(screen.getByLabelText('Import document file'), { target: { files: [graph(true, 'locked')] } })
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Unlock viewport' })).toHaveAttribute('aria-pressed', 'true'))
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('creates a collision-free vector from empty viewport coordinates as one history entry', () => {
