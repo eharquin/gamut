@@ -77,6 +77,7 @@ export function PanelOptionsMenu({ display, onDisplayChange, panelStyle, onPanel
           >
             <option value="lines">Lines</option>
             <option value="cards">Cards</option>
+            <option value="text">Text</option>
           </select>
         </label>
       </section>

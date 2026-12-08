@@ -3,28 +3,26 @@ import type { ExpressionAppearance } from './expressionDocument'
 import { folderNameProblem, MAX_FOLDER_DEPTH, type FolderPath } from './folderModel'
 
 /**
- * The appearance of a row as text (#491), the raw text mode of its Appearance
- * menu: one `key: value` line for each setting that differs from its default,
- * the keys those of the stored appearance (`.gamut.json`), the settings of a
- * list's primitives under `primitiveStyles.points.` and `primitiveStyles.lines.`,
- * and the row's folder as `folder: Curves/G`. A `/` inside a folder name is
- * written `\/`, a `\` is written `\\`. Deleting a line brings the setting back
- * to its default; `folder:` with no value is the top level.
+ * The settings of an appearance as `key: value` lines (#491), for the text
+ * mode of the expression panel: one line for each setting that differs from
+ * its default, the keys those of the stored appearance (`.gamut.json`), the
+ * settings of a list's primitives under `primitiveStyles.points.` and
+ * `primitiveStyles.lines.`. A deleted line brings the setting back to its
+ * default. Folder paths are written `Curves/G`, a `/` inside a name as `\/`
+ * and a `\` as `\\`.
  */
 
 /** The defaults of a row that depend on the kind of its object. */
 export type AppearanceTextDefaults = Readonly<{
-  style: string
+  /** The color of the kind; null where none is implied, as for a folder. */
+  style: string | null
   orientationVisible: boolean
   /** The orientation of a list's lines, when neither it nor the row's orientation is set. */
   linesOrientationVisible: boolean
 }>
 
-export type AppearanceTextLineError = Readonly<{ line: number; message: string }>
-
-export type ParsedAppearanceText =
-  | Readonly<{ status: 'valid'; appearance: ExpressionAppearance; folder: FolderPath }>
-  | Readonly<{ status: 'invalid'; errors: readonly AppearanceTextLineError[] }>
+/** How the value of a `key: value` line is read: a stored value, or why it cannot be one. */
+export type SettingValue = Readonly<{ value: unknown }> | Readonly<{ error: string }>
 
 type Field =
   | Readonly<{ type: 'boolean'; default: boolean }>
@@ -79,26 +77,104 @@ const FIELDS: ReadonlyArray<readonly [string, Field]> = [
   ['labelOnly', boolean(false)],
 ]
 const FIELD_BY_KEY = new Map(FIELDS)
-const FOLDER_KEY = 'folder'
 
 type Values = Record<string, unknown>
 
-/** The stored value of `key`, a dotted path into the appearance record. */
-function valueAt(appearance: ExpressionAppearance, key: string): unknown {
+/** The value at the dotted `key` of a record. */
+export function valueAt(record: unknown, key: string): unknown {
   return key.split('.').reduce<unknown>((value, part) =>
-    value !== null && typeof value === 'object' ? (value as Values)[part] : undefined, appearance)
+    value !== null && typeof value === 'object' ? (value as Values)[part] : undefined, record)
 }
 
-/** The value `key` takes when its line is absent, or undefined when nothing written is a default. */
-function defaultOf(field: Field, values: (key: string) => unknown, defaults: AppearanceTextDefaults): unknown {
+/** Sets `value` at the dotted `key` of a sparse record. */
+export function setAt(record: Values, key: string, value: unknown): void {
+  const parts = key.split('.')
+  let target = record
+  for (const part of parts.slice(0, -1)) {
+    target[part] = (target[part] as Values | undefined) ?? {}
+    target = target[part] as Values
+  }
+  target[parts[parts.length - 1]] = value
+}
+
+/** The value `key` takes when its line is absent; undefined when every value is written. */
+function defaultOf(field: Field, stored: ExpressionAppearance, defaults: AppearanceTextDefaults): unknown {
   switch (field.type) {
     case 'boolean': case 'choice': case 'text': return field.default
     case 'source': return ''
-    case 'style': return defaults.style
+    case 'style': return defaults.style ?? undefined
     case 'color-row': return null
     case 'orientation': return defaults.orientationVisible
-    case 'lines-orientation': return values('orientationVisible') ?? defaults.linesOrientationVisible
+    case 'lines-orientation': return stored.orientationVisible ?? defaults.linesOrientationVisible
   }
+}
+
+/**
+ * The `key: value` lines of an appearance, in the order of the menu, for the
+ * settings that differ from their defaults. `colorRow` writes the color row
+ * an appearance takes its color from, by name.
+ */
+export function appearanceLines(
+  appearance: ExpressionAppearance | undefined,
+  defaults: AppearanceTextDefaults,
+  colorRow: (itemId: string) => string,
+): string[] {
+  const stored = appearance ?? {}
+  const lines: string[] = []
+  for (const [key, field] of FIELDS) {
+    const value = valueAt(stored, key)
+    if (value === undefined || value === null) continue
+    if (value === defaultOf(field, stored, defaults)) continue
+    lines.push(`${key}: ${field.type === 'color-row' ? colorRow(String(value)) : String(value)}`)
+  }
+  return lines
+}
+
+/** Whether `key` is a setting of an appearance. */
+export function isAppearanceKey(key: string): boolean {
+  return FIELD_BY_KEY.has(key)
+}
+
+/**
+ * The stored value of an appearance line, `undefined` for an empty value,
+ * which is the default. `styles` are the colors a `style` may name, and
+ * `colorRow` finds the row a `colorItemId` names.
+ */
+export function parseAppearanceValue(
+  key: string,
+  value: string,
+  styles: ReadonlySet<string>,
+  colorRow: (name: string) => string | null,
+): SettingValue {
+  const field = FIELD_BY_KEY.get(key)
+  if (!field) return { error: `Unknown setting “${key}”.` }
+  switch (field.type) {
+    case 'boolean': case 'orientation': case 'lines-orientation':
+      return parseBoolean(key, value)
+    case 'choice':
+      return parseChoice(key, value, field.choices)
+    case 'style':
+      if (value === '') return { value: undefined }
+      return styles.has(value) ? { value } : { error: `Unknown color “${value}”.` }
+    case 'color-row': {
+      if (value === '') return { value: undefined }
+      const itemId = colorRow(value)
+      return itemId === null ? { error: `No row is named “${value}”.` } : { value: itemId }
+    }
+    case 'text': case 'source':
+      return { value: value === '' ? undefined : value }
+  }
+}
+
+export function parseBoolean(key: string, value: string): SettingValue {
+  if (value === 'true') return { value: true }
+  if (value === 'false') return { value: false }
+  return { error: `“${key}” is true or false.` }
+}
+
+export function parseChoice(key: string, value: string, choices: readonly string[]): SettingValue {
+  if (value === '') return { value: undefined }
+  return choices.includes(value) ? { value } : { error: `“${key}” is one of ${choices.join(', ')}.` }
 }
 
 /** `Curves/G` from `['Curves', 'G']`, a `/` or `\` of a name escaped. */
@@ -106,7 +182,7 @@ export function folderPathText(path: FolderPath): string {
   return path.map((name) => name.replace(/\\/g, '\\\\').replace(/\//g, '\\/')).join('/')
 }
 
-/** The folder names of a `folder:` value, or the reason it is not a folder path. */
+/** The folder names of a folder path written as text, or the reason it is not one. */
 export function parseFolderPathText(text: string): FolderPath | string {
   if (text === '') return []
   const names: string[] = []
@@ -128,105 +204,4 @@ export function parseFolderPathText(text: string): FolderPath | string {
   }
   if (names.length > MAX_FOLDER_DEPTH) return `Folders may be nested at most ${MAX_FOLDER_DEPTH} levels deep.`
   return names
-}
-
-/** The text of a row's appearance and folder: the lines of what differs from the defaults. */
-export function appearanceText(
-  appearance: ExpressionAppearance | undefined,
-  folder: FolderPath,
-  defaults: AppearanceTextDefaults,
-): string {
-  const stored = appearance ?? {}
-  const lines: string[] = []
-  for (const [key, field] of FIELDS) {
-    const value = valueAt(stored, key)
-    if (value === undefined || value === null) continue
-    if (value === defaultOf(field, (other) => valueAt(stored, other), defaults)) continue
-    lines.push(`${key}: ${String(value)}`)
-  }
-  if (folder.length > 0) lines.push(`${FOLDER_KEY}: ${folderPathText(folder)}`)
-  return lines.join('\n')
-}
-
-/** Sets `value` at the dotted `key` of a sparse appearance record. */
-function setAt(record: Values, key: string, value: unknown): void {
-  const parts = key.split('.')
-  let target = record
-  for (const part of parts.slice(0, -1)) {
-    target[part] = (target[part] as Values | undefined) ?? {}
-    target = target[part] as Values
-  }
-  target[parts[parts.length - 1]] = value
-}
-
-/**
- * The appearance and folder a text gives, or the errors of its lines, each
- * with its line number from 1. Blank lines are ignored; a key may appear once.
- * The values of the `*Source` keys and of `label` are taken as written.
- * `styles` are the style identities a `style:` line may name.
- */
-export function parseAppearanceText(text: string, styles: ReadonlySet<string>): ParsedAppearanceText {
-  const errors: AppearanceTextLineError[] = []
-  const appearance: Values = {}
-  let folder: FolderPath = []
-  const seen = new Set<string>()
-  text.split('\n').forEach((raw, index) => {
-    const line = index + 1
-    const content = raw.trim()
-    if (content === '') return
-    const colon = content.indexOf(':')
-    if (colon < 0) {
-      errors.push({ line, message: 'Write a setting as “key: value”.' })
-      return
-    }
-    const key = content.slice(0, colon).trim()
-    const value = content.slice(colon + 1).trim()
-    const field = FIELD_BY_KEY.get(key)
-    if (key !== FOLDER_KEY && !field) {
-      errors.push({ line, message: `Unknown setting “${key}”.` })
-      return
-    }
-    if (seen.has(key)) {
-      errors.push({ line, message: `“${key}” is already set above.` })
-      return
-    }
-    seen.add(key)
-    if (!field) {
-      const path = parseFolderPathText(value)
-      if (typeof path === 'string') errors.push({ line, message: path })
-      else folder = path
-      return
-    }
-    const parsed = parseValue(key, field, value, styles)
-    if ('error' in parsed) errors.push({ line, message: parsed.error })
-    else if (parsed.value !== undefined) setAt(appearance, key, parsed.value)
-  })
-  return errors.length > 0
-    ? { status: 'invalid', errors }
-    : { status: 'valid', appearance: appearance as ExpressionAppearance, folder }
-}
-
-/** The stored value of one line; undefined for an empty value, which is the default. */
-function parseValue(
-  key: string,
-  field: Field,
-  value: string,
-  styles: ReadonlySet<string>,
-): Readonly<{ value: unknown }> | Readonly<{ error: string }> {
-  switch (field.type) {
-    case 'boolean': case 'orientation': case 'lines-orientation':
-      if (value === 'true') return { value: true }
-      if (value === 'false') return { value: false }
-      return { error: `“${key}” is true or false.` }
-    case 'choice':
-      if (value === '') return { value: undefined }
-      return field.choices.includes(value)
-        ? { value }
-        : { error: `“${key}” is one of ${field.choices.join(', ')}.` }
-    case 'style':
-      if (value === '') return { value: undefined }
-      return styles.has(value) ? { value } : { error: `Unknown color “${value}”.` }
-    case 'text': case 'source': case 'color-row':
-      return { value: value === '' ? undefined : value }
-  }
 }

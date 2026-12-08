@@ -21,7 +21,7 @@ export type DisplaySettings = Readonly<{
 export const MIN_OBJECT_SCALE = 0.25
 export const MAX_OBJECT_SCALE = 4
 
-export type PanelStyle = 'lines' | 'cards'
+export type PanelStyle = 'lines' | 'cards' | 'text'
 
 type SettingsMenuProps = Readonly<{
   display: DisplaySettings

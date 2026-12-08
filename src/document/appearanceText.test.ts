@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { appearanceText, folderPathText, parseAppearanceText, parseFolderPathText } from './appearanceText'
+import { appearanceLines, folderPathText, parseAppearanceValue, parseFolderPathText } from './appearanceText'
 
 const DEFAULTS = { style: 'blue-4', orientationVisible: true, linesOrientationVisible: false }
-const STYLES = new Set(['blue-4', 'red-5', 'green-3'])
+const STYLES = new Set(['blue-4', 'red-5'])
+const byId = (itemId: string) => `row ${itemId}`
 
-describe('appearance text (#491)', () => {
-  it('writes only the settings that differ from their defaults, then the folder', () => {
-    expect(appearanceText({
+describe('appearance settings as key: value lines (#491)', () => {
+  it('writes only the settings that differ from their defaults, in the order of the menu', () => {
+    expect(appearanceLines({
       visible: true,
       labelVisible: true,
       pointStyle: 'square',
@@ -15,70 +16,40 @@ describe('appearance text (#491)', () => {
       style: 'blue-4',
       opacitySource: '',
       colorItemId: null,
-    }, ['Curves', 'G'], DEFAULTS)).toBe([
-      'pointStyle: square',
-      'pointSizeSource: 2 + t',
-      'labelVisible: true',
-      'folder: Curves/G',
-    ].join('\n'))
-    expect(appearanceText(undefined, [], DEFAULTS)).toBe('')
+    }, DEFAULTS, byId)).toEqual(['pointStyle: square', 'pointSizeSource: 2 + t', 'labelVisible: true'])
+    expect(appearanceLines(undefined, DEFAULTS, byId)).toEqual([])
   })
 
   it('takes the defaults of the kind for the color and the orientation', () => {
-    expect(appearanceText({ style: 'red-5', orientationVisible: true }, [], DEFAULTS)).toBe('style: red-5')
-    expect(appearanceText({ orientationVisible: false }, [], DEFAULTS)).toBe('orientationVisible: false')
+    expect(appearanceLines({ style: 'red-5', orientationVisible: true }, DEFAULTS, byId)).toEqual(['style: red-5'])
+    expect(appearanceLines({ orientationVisible: false }, DEFAULTS, byId)).toEqual(['orientationVisible: false'])
     // A list's lines follow the row's orientation unless they set their own.
-    expect(appearanceText({ orientationVisible: false, primitiveStyles: { lines: { orientationVisible: false } } }, [], DEFAULTS))
-      .toBe('orientationVisible: false')
-    expect(appearanceText({ primitiveStyles: { lines: { orientationVisible: true }, points: { fill: true } } }, [], DEFAULTS))
-      .toBe('primitiveStyles.points.fill: true\nprimitiveStyles.lines.orientationVisible: true')
+    expect(appearanceLines({ orientationVisible: false, primitiveStyles: { lines: { orientationVisible: false } } }, DEFAULTS, byId))
+      .toEqual(['orientationVisible: false'])
+    expect(appearanceLines({ primitiveStyles: { lines: { orientationVisible: true }, points: { fill: true } } }, DEFAULTS, byId))
+      .toEqual(['primitiveStyles.points.fill: true', 'primitiveStyles.lines.orientationVisible: true'])
+    // Without a color of its kind, as for a folder, a stored color is written.
+    expect(appearanceLines({ style: 'blue-4' }, { ...DEFAULTS, style: null }, byId)).toEqual(['style: blue-4'])
   })
 
-  it('reads back what it writes', () => {
-    const appearance = {
-      visible: false,
-      style: 'red-5',
-      label: 'A: ${x}',
-      labelAnchor: 'top-left' as const,
-      strokeWidthSource: 'w / 2',
-      primitiveStyles: { points: { connection: 'closed-loop' as const, fillOpacitySource: '40' } },
-    }
-    const text = appearanceText(appearance, ['a/b', 'c\\d'], DEFAULTS)
-    expect(parseAppearanceText(text, STYLES)).toEqual({ status: 'valid', appearance, folder: ['a/b', 'c\\d'] })
+  it('names the color row by the name it is given', () => {
+    expect(appearanceLines({ colorItemId: 'item-3' }, DEFAULTS, byId)).toEqual(['colorItemId: row item-3'])
   })
 
-  it('ignores blank lines and spaces around keys and values', () => {
-    expect(parseAppearanceText('\n  pointStyle :  ring  \n\nfolder:\n', STYLES))
-      .toEqual({ status: 'valid', appearance: { pointStyle: 'ring' }, folder: [] })
-  })
-
-  it('takes an empty value as the default', () => {
-    expect(parseAppearanceText('label:\nstyle:\npointSizeSource:', STYLES))
-      .toEqual({ status: 'valid', appearance: {}, folder: [] })
-  })
-
-  it('names the error of each invalid line', () => {
-    expect(parseAppearanceText([
-      'pointStyle: star',
-      'visible: yes',
-      'colour: red',
-      'just text',
-      'style: purple-9',
-      'labelOnly: true',
-      'labelOnly: false',
-      'folder: a//b',
-    ].join('\n'), STYLES)).toEqual({
-      status: 'invalid',
-      errors: [
-        { line: 1, message: '“pointStyle” is one of dot, ring, cross, plus, square, diamond.' },
-        { line: 2, message: '“visible” is true or false.' },
-        { line: 3, message: 'Unknown setting “colour”.' },
-        { line: 4, message: 'Write a setting as “key: value”.' },
-        { line: 5, message: 'Unknown color “purple-9”.' },
-        { line: 7, message: '“labelOnly” is already set above.' },
-        { line: 8, message: 'A folder name cannot be empty.' },
-      ],
-    })
+  it('reads each kind of value, an empty one as the default', () => {
+    const read = (key: string, value: string) => parseAppearanceValue(key, value, STYLES, (name) => name === 'C' ? 'item-3' : null)
+    expect(read('visible', 'false')).toEqual({ value: false })
+    expect(read('visible', 'no')).toEqual({ error: '“visible” is true or false.' })
+    expect(read('pointStyle', 'ring')).toEqual({ value: 'ring' })
+    expect(read('pointStyle', 'star')).toEqual({ error: '“pointStyle” is one of dot, ring, cross, plus, square, diamond.' })
+    expect(read('pointStyle', '')).toEqual({ value: undefined })
+    expect(read('style', 'red-5')).toEqual({ value: 'red-5' })
+    expect(read('style', 'purple-9')).toEqual({ error: 'Unknown color “purple-9”.' })
+    expect(read('colorItemId', 'C')).toEqual({ value: 'item-3' })
+    expect(read('colorItemId', 'D')).toEqual({ error: 'No row is named “D”.' })
+    expect(read('label', 'A: ${x}')).toEqual({ value: 'A: ${x}' })
+    expect(read('strokeWidthSource', '')).toEqual({ value: undefined })
+    expect(read('colour', 'red')).toEqual({ error: 'Unknown setting “colour”.' })
   })
 })
 

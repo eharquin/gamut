@@ -664,6 +664,85 @@ h2 {
   padding: 0;
 }
 
+/* The Text style of the panel (#491): the whole graph in one field, which
+   takes the height of the list, its errors and a short help under it. */
+.expression-list.is-text {
+  overflow: hidden;
+}
+
+.graph-text {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+
+.graph-text-field {
+  flex: 1;
+  min-height: 120px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font: 500 0.78rem/1.55 var(--font-mono);
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  resize: none;
+}
+
+.graph-text-field:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.graph-text-field[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.graph-text-errors {
+  max-height: 30%;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.graph-text-errors.is-refused {
+  color: var(--error);
+}
+
+.graph-text-line {
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.graph-text-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.graph-text-hint code {
+  font-family: var(--font-mono);
+}
+
 .expression-list-footer {
   flex-shrink: 0;
   display: flex;
@@ -5482,49 +5561,6 @@ html.has-embed-background .canvas-frame {
 /* A folder that does not overwrite its rows shows its color faintly. */
 .folder-swatch.is-inactive .appearance-swatch-fill {
   opacity: 0.35;
-}
-
-/* The raw text mode of a row's menu (#491): the appearance as key: value lines. */
-.appearance-text {
-  display: grid;
-  gap: 6px;
-  padding: 8px 10px 10px;
-}
-
-.appearance-text-field {
-  width: 100%;
-  min-height: 72px;
-  box-sizing: border-box;
-  padding: 6px 8px;
-  color: var(--text);
-  background: var(--background);
-  border: 1px solid var(--border-strong);
-  border-radius: 5px;
-  font: 500 0.72rem/1.5 var(--font-mono);
-  white-space: pre;
-  overflow-x: auto;
-  resize: vertical;
-}
-
-.appearance-text-field:focus {
-  border-color: var(--accent);
-  outline: none;
-}
-
-.appearance-text-field[aria-invalid='true'] {
-  border-color: var(--error);
-}
-
-.appearance-text-errors {
-  margin: 0;
-  padding: 0 0 0 1.1em;
-  color: var(--error);
-  font-size: 0.68rem;
-  line-height: 1.4;
-}
-
-.appearance-text .appearance-note code {
-  font-family: var(--font-mono);
 }
 
 .appearance-overwrite {
