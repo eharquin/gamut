@@ -5309,6 +5309,23 @@ describe('local library of named graphs (#212)', () => {
     expect(open.closest('li')!.querySelector('.library-algebra')).toHaveTextContent('VGA · 2D')
   })
 
+  it('opens a new graph unlocked, whatever the lock of the graph that was open (#524)', () => {
+    render(<App />)
+    fireEvent.change(source(), { target: { value: 'A = vector(1, 0)' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lock viewport' }))
+    saveAs('Locked')
+    expect(screen.getByRole('button', { name: 'Unlock viewport' })).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(within(openLibrary()).getByRole('button', { name: 'New graph' }))
+    expect(source()).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Lock viewport' })).toHaveAttribute('aria-pressed', 'false')
+    expect(saveButton()).toHaveAccessibleName('Save')
+
+    // The saved graph keeps its own lock.
+    fireEvent.click(within(openLibrary()).getByRole('button', { name: 'Open Locked' }))
+    expect(screen.getByRole('button', { name: 'Unlock viewport' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('creates, opens, renames, duplicates, and deletes graphs, which survive a reload', () => {
     const first = render(<App />)
     fireEvent.change(source(), { target: { value: 'A = vector(1, 0)' } })
