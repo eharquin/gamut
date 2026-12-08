@@ -90,6 +90,7 @@ const DEFAULT_CONTROL = {
 /** The defaults of the view, those of a new graph. */
 const VIEW_DEFAULTS = {
   positionEnabled: true,
+  viewportLocked: false,
   viewport: { centerX: 0, centerY: 0, zoom: 72 },
   display: {
     decimalPlaces: 4,
@@ -106,6 +107,7 @@ const VIEW_DEFAULTS = {
 type ViewKey = Readonly<{ key: string; type: 'boolean' | 'number' | 'decimals' | 'positive' }>
 const VIEW_KEYS: readonly ViewKey[] = [
   { key: 'positionEnabled', type: 'boolean' },
+  { key: 'viewportLocked', type: 'boolean' },
   { key: 'viewport.centerX', type: 'number' },
   { key: 'viewport.centerY', type: 'number' },
   { key: 'viewport.zoom', type: 'positive' },
@@ -164,7 +166,8 @@ export function graphText(document: ExpressionDocument, context: GraphTextContex
   const out: string[] = [`@algebra: ${algebraName(document, context.algebras)}`]
   for (const { key } of VIEW_KEYS) {
     if (key.startsWith('viewport.') && document.view.viewport.kind !== 'two-dimensional') continue
-    const value = pathValue(document.view, key)
+    // A view that never set a setting has its default.
+    const value = pathValue(document.view, key) ?? pathValue(VIEW_DEFAULTS, key)
     if (value !== pathValue(VIEW_DEFAULTS, key)) out.push(`@view.${key}: ${String(value)}`)
   }
   const named = rowName(document)
@@ -469,6 +472,7 @@ function parseView(
   return {
     ...document.view,
     positionEnabled: values.positionEnabled as boolean,
+    viewportLocked: values.viewportLocked as boolean,
     viewport: document.view.viewport.kind === 'two-dimensional' || header.has('view.viewport.centerX') ||
       header.has('view.viewport.centerY') || header.has('view.viewport.zoom')
       ? { kind: 'two-dimensional', ...viewport }
