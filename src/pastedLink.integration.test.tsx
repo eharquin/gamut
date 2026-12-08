@@ -46,7 +46,7 @@ describe('a link pasted into the address bar of an open tab (#477)', () => {
     render(<App />)
     // The first graph, never saved, has content.
     await pasteFragment('#scene=v1.abc')
-    const dialog = screen.getByRole('alertdialog', { name: 'Confirm' })
+    const dialog = screen.getByRole('alertdialog', { name: 'Unsaved changes' })
     expect(dialog).toHaveAccessibleDescription('The open graph has changes that are not saved in the library. Discard them?')
     expect(navigation.reloads).toBe(0)
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))

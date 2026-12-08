@@ -183,7 +183,7 @@ describe('gist projects in the application (#428)', () => {
     // The panel the project opened stays open after the save.
     fireEvent.click(within(libraryPanel()).getByRole('tab', { name: 'Project' }))
     fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Open Step two from the project' }))
-    expect(within(libraryPanel()).getByRole('alertdialog')).toHaveTextContent('Discard them?')
+    expect(screen.getByRole('alertdialog', { name: 'Unsaved changes' })).toHaveTextContent('Discard them?')
     expect(expression()).toHaveValue('A = vector(4, 0)')
   })
 
@@ -378,7 +378,7 @@ describe('editing a gist project as its owner (#460)', () => {
     await waitFor(() => expect(projectSection()).toHaveTextContent(/edit it as owner/))
     fireEvent.change(expression(), { target: { value: 'A = vector(6, 0)' } })
     fireEvent.click(within(projectSection()).getByRole('button', { name: 'Open Step two from the project' }))
-    expect(within(libraryPanel()).getByRole('alertdialog')).toHaveTextContent('not saved to the gist')
+    expect(screen.getByRole('alertdialog', { name: 'Unsaved changes' })).toHaveTextContent('not saved to the gist')
     expect(expression()).toHaveValue('A = vector(6, 0)')
   })
 

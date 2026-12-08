@@ -1,3 +1,4 @@
+import { DiscardConfirm } from './DiscardConfirm'
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { entryFolder, filterLibraryEntries, libraryFolderEntries, type LibraryEntry } from '../document/documentLibrary'
@@ -517,16 +518,31 @@ export function LibraryPanel({
         </form>
       )
     }
+    if (pending.kind === 'discard') {
+      // Discarding the open graph's changes is asked in the middle of the window (#526).
+      return (
+        <DiscardConfirm
+          question={editing?.access === 'editable' && project?.openId != null
+            ? 'The open graph has changes that are not saved to the gist. Discard them?'
+            : 'The open graph has changes that are not saved in the library. Discard them?'}
+          confirmLabel={pending.then === 'new' ? 'Discard and create' : pending.then === 'project-reload' ? 'Discard and reload' : 'Discard and open'}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            setPending(null)
+            if (pending.then === 'new') onNew()
+            else if (pending.then === 'open') onOpen(pending.entry)
+            else if (pending.then === 'project') project?.onOpen(pending.example)
+            else if (pending.then === 'project-reload') editing?.onReload()
+            else onOpenExample(pending.example)
+          }}
+        />
+      )
+    }
     const question = pending.kind === 'delete'
       ? `Delete “${pending.entry.name}” from the library? This cannot be undone.`
-      : pending.kind === 'delete-folder'
-        ? `Delete the folder “${describeFolder(pending.path)}” with its subfolders and the ${pending.count === 1 ? 'graph' : `${pending.count} graphs`} it contains? This cannot be undone.`
-        : editing?.access === 'editable' && project?.openId != null
-          ? 'The open graph has changes that are not saved to the gist. Discard them?'
-          : 'The open graph has changes that are not saved in the library. Discard them?'
+      : `Delete the folder “${describeFolder(pending.path)}” with its subfolders and the ${pending.count === 1 ? 'graph' : `${pending.count} graphs`} it contains? This cannot be undone.`
     const confirm = pending.kind === 'delete' ? 'Delete'
-      : pending.kind === 'delete-folder' ? `Delete folder and ${pending.count === 1 ? 'graph' : `${pending.count} graphs`}`
-        : pending.then === 'new' ? 'Discard and create' : pending.then === 'project-reload' ? 'Discard and reload' : 'Discard and open'
+      : `Delete folder and ${pending.count === 1 ? 'graph' : `${pending.count} graphs`}`
     return (
       <div className="library-confirm" role="alertdialog" aria-label="Confirm" aria-describedby="library-confirm-question">
         <p id="library-confirm-question">{question}</p>
@@ -537,12 +553,7 @@ export function LibraryPanel({
             onClick={() => {
               setPending(null)
               if (pending.kind === 'delete') onDelete(pending.entry)
-              else if (pending.kind === 'delete-folder') deleteFolder(pending.path)
-              else if (pending.then === 'new') onNew()
-              else if (pending.then === 'open') onOpen(pending.entry)
-              else if (pending.then === 'project') project?.onOpen(pending.example)
-              else if (pending.then === 'project-reload') editing?.onReload()
-              else onOpenExample(pending.example)
+              else deleteFolder(pending.path)
             }}
           >{confirm}</button>
           <button type="button" onClick={() => setPending(null)}>Cancel</button>

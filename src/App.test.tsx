@@ -134,9 +134,20 @@ describe('VGA 2D vertical slice', () => {
 
       // Held, the logo asks, and the graph stays as it is; Cancel takes the focus.
       hold()
-      const dialog = screen.getByRole('alertdialog', { name: 'Confirm' })
+      // In the middle of the window, in front of everything (#526).
+      const dialog = screen.getByRole('alertdialog', { name: 'Unsaved changes' })
       expect(dialog).toHaveAccessibleDescription('The open graph has changes that are not saved in the library. Discard them?')
       expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+      expect(dialog).toHaveAttribute('aria-modal', 'true')
+      expect(dialog.closest('header')).toBeNull()
+      // Tab stays between the buttons of the dialog.
+      fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+      expect(within(dialog).getByRole('button', { name: 'Discard and open' })).toHaveFocus()
+      fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+      expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+      fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey: true })
+      expect(within(dialog).getByRole('button', { name: 'Discard and open' })).toHaveFocus()
+      within(dialog).getByRole('button', { name: 'Cancel' }).focus()
       expect(sources()).toEqual(changed)
 
       // Cancel keeps the changes and gives the focus back to the logo.
@@ -145,12 +156,14 @@ describe('VGA 2D vertical slice', () => {
       expect(logo).toHaveFocus()
       expect(sources()).toEqual(changed)
 
-      // Escape and a press outside cancel too.
+      // Escape and a press on the backdrop cancel too; a press in the dialog does not.
       hold()
       fireEvent.keyDown(document, { key: 'Escape' })
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
       hold()
-      fireEvent.pointerDown(document.body)
+      fireEvent.pointerDown(screen.getByRole('alertdialog'))
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+      fireEvent.pointerDown(screen.getByRole('alertdialog').parentElement!)
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
       expect(sources()).toEqual(changed)
 
@@ -158,7 +171,7 @@ describe('VGA 2D vertical slice', () => {
       logo.focus()
       fireEvent.keyDown(logo, { key: 'Enter' })
       act(() => void vi.advanceTimersByTime(LOGO_HOLD_MS))
-      expect(within(screen.getByRole('alertdialog', { name: 'Confirm' })).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+      expect(within(screen.getByRole('alertdialog', { name: 'Unsaved changes' })).getByRole('button', { name: 'Cancel' })).toHaveFocus()
       fireEvent.keyUp(window, { key: 'Enter' })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
       expect(logo).toHaveFocus()
@@ -5334,7 +5347,7 @@ describe('local library of named graphs (#212)', () => {
     // New asks before discarding unsaved changes, inside the menu.
     fireEvent.change(source(), { target: { value: 'A = vector(9, 9)' } })
     fireEvent.click(within(openLibrary()).getByRole('button', { name: 'New graph' }))
-    const confirm = within(libraryMenu()).getByRole('alertdialog', { name: 'Confirm' })
+    const confirm = screen.getByRole('alertdialog', { name: 'Unsaved changes' })
     expect(confirm).toHaveTextContent('not saved in the library')
     fireEvent.click(within(confirm).getByRole('button', { name: 'Discard and create' }))
     expect(source()).toHaveValue('')
@@ -5383,7 +5396,7 @@ describe('local library of named graphs (#212)', () => {
       .toEqual(['Open First', 'Open Second, renamed'])
     // The reloaded test document is not a library graph, so opening asks first.
     fireEvent.click(within(menu).getByRole('button', { name: 'Open Second, renamed' }))
-    fireEvent.click(within(within(menu).getByRole('alertdialog', { name: 'Confirm' }))
+    fireEvent.click(within(screen.getByRole('alertdialog', { name: 'Unsaved changes' }))
       .getByRole('button', { name: 'Discard and open' }))
     expect(source()).toHaveValue('B = vector(0, 1)')
   })
@@ -5646,21 +5659,25 @@ describe('local library of named graphs (#212)', () => {
       expect(within(panel).getByRole('button', { name: 'Open VGA 2D Rotation Example' })).not.toHaveAttribute('aria-current')
       fireEvent.click(within(panel).getByRole('tab', { name: 'Examples' }))
       fireEvent.click(within(panel).getByRole('button', { name: 'Open example VGA 2D Rotation Example' }))
-      expect(screen.queryByRole('alertdialog', { name: 'Confirm' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
       expect(source()).toHaveValue('V1 = vector(0.66, 3.042)')
       expect(saveButton()).toHaveAccessibleName('Save (unsaved changes)')
       panel = openLibrary()
       fireEvent.click(within(panel).getByRole('tab', { name: 'Examples' }))
       fireEvent.click(within(panel).getByRole('button', { name: 'Open example PGA 2D Triangle Example' }))
-      expect(screen.queryByRole('alertdialog', { name: 'Confirm' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
       expect(source()).toHaveValue('A = point(-2, 1)')
 
       // Once the example is edited, leaving it asks before discarding it.
       fireEvent.change(source(), { target: { value: 'A = point(-3, 1)' } })
       panel = openLibrary()
       fireEvent.click(within(panel).getByRole('tab', { name: 'Examples' }))
-      fireEvent.click(within(panel).getByRole('button', { name: 'Open example VGA 2D Rotation Example' }))
-      fireEvent.click(within(within(panel).getByRole('alertdialog', { name: 'Confirm' })).getByRole('button', { name: 'Cancel' }))
+      const example = within(panel).getByRole('button', { name: 'Open example VGA 2D Rotation Example' })
+      example.focus()
+      fireEvent.click(example)
+      fireEvent.click(within(screen.getByRole('alertdialog', { name: 'Unsaved changes' })).getByRole('button', { name: 'Cancel' }))
+      // The focus goes back to what asked (#526).
+      expect(example).toHaveFocus()
       expect(source()).toHaveValue('A = point(-3, 1)')
 
       // Saving an opened example stores a new graph.
