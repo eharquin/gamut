@@ -333,6 +333,26 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     expect(within(screen.getByRole('dialog', { name: 'Folder Empty' })).getByText('Empty')).toBeInTheDocument()
   })
 
+  it('leaves one empty, focused expression row when a folder takes the last ones with it (#475)', () => {
+    vi.useFakeTimers()
+    try {
+      open({ ...flat(), items: flat().items.map((item) => ({ ...item, folder: ['Sums'] })), folders: [{ path: ['Sums'], collapsed: false }] })
+      const hold = holdToDelete('Sums', '3 rows')
+      hold.focus()
+      fireEvent.keyDown(hold, { key: 'Enter' })
+      act(() => void vi.advanceTimersByTime(HOLD_TO_CONFIRM_MS))
+      fireEvent.keyUp(window, { key: 'Enter' })
+      act(() => void vi.runOnlyPendingTimers())
+      expect(visibleSources()).toEqual([''])
+      expect(editorOf('')).toHaveFocus()
+      // One undo restores the folder and its rows, without the empty row.
+      fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
+      expect(visibleSources()).toEqual(['A = 1', 'B = 2', 'C = A + B'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('offers no deletion with contents for an empty folder', () => {
     open({ ...flat(), folders: [{ path: ['Empty'], collapsed: false }] })
     expect(screen.getByRole('button', { name: 'Remove folder Empty' })).toBeInTheDocument()

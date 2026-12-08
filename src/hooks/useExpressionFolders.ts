@@ -7,7 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react'
-import { executeDocumentCommand, type DocumentCommand } from '../document/documentCommands'
+import { executeDocumentCommand, keptExpressionRowId, type DocumentCommand } from '../document/documentCommands'
 import type { HistoryAction } from '../document/documentHistory'
 import type { ExpressionDocument } from '../document/expressionDocument'
 import {
@@ -271,10 +271,14 @@ export function useExpressionFolders({
     const outside = (row: (typeof rows)[number]) => !isWithin(row.kind === 'folder' ? row.path : row.folder, path)
     const neighbor = rows.slice(index + 1).find(outside) ?? rows.slice(0, Math.max(index, 0)).reverse().find(outside)
     forgetRows?.(itemIds, path)
+    // The folder that held the last expressions leaves an empty one, focused (#475).
+    const kept = keptExpressionRowId(document, { kind: 'delete-folder', path, withContents: true })
     executeCommand({ kind: 'delete-folder', path, withContents: true })
     const count = itemIds.length
     announce(`Folder ${folderPlainName(folderName(path))} deleted with ${count} ${count === 1 ? 'row' : 'rows'}. Ctrl+Z to undo.`)
-    if (neighbor?.kind === 'entry') {
+    if (kept) {
+      focusRow?.(kept)
+    } else if (neighbor?.kind === 'entry') {
       focusRow?.(neighbor.entry.id)
     } else if (neighbor?.kind === 'folder') {
       const key = folderKey(neighbor.path)
