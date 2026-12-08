@@ -70,10 +70,13 @@ function fileNameAllowed(name: string): boolean {
     && !Array.from(name).some((character) => character < ' ')
 }
 
-/** The fragment of a gist link, with the file to show when one is given. */
-export function gistFragment(reference: GistReference): string {
+/**
+ * The fragment of a gist link, with the file to show when one is given, and
+ * `edit=1` when the link offers editing to its owner.
+ */
+export function gistFragment(reference: GistReference, edit = false): string {
   const gist = reference.revision ? `${reference.id}.${reference.revision}` : reference.id
-  return `#gist=${gist}${reference.file === null ? '' : `&file=${encodeURIComponent(reference.file)}`}`
+  return `#gist=${gist}${reference.file === null ? '' : `&file=${encodeURIComponent(reference.file)}`}${edit ? '&edit=1' : ''}`
 }
 
 /** A gist link to the application at `applicationUrl`. */

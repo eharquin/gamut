@@ -62,6 +62,9 @@ describe('gist link fragments', () => {
   it('writes the fragment it reads', () => {
     const reference = { id: ID, revision: REVISION, file: 'Étape + 1.gamut.json' }
     expect(parseGistFragment(gistFragment(reference))).toEqual(reference)
+    // A link that offered editing keeps edit=1 (#477), and still reads the same gist.
+    expect(gistFragment({ id: ID, revision: null, file: 'a.gamut.json' }, true)).toBe(`#gist=${ID}&file=a.gamut.json&edit=1`)
+    expect(parseGistFragment(gistFragment(reference, true))).toEqual(reference)
     expect(createGistLink({ id: ID, revision: null, file: null }, 'https://example.org/gamut/?x=1#scene=old'))
       .toBe(`https://example.org/gamut/#gist=${ID}`)
   })

@@ -38,10 +38,11 @@ export type DocumentHeaderActions = Readonly<{
 }>
 
 /**
- * The confirmation shown under the logo when its long press would replace a
- * graph whose changes are not saved (#489).
+ * The confirmation shown under the logo when an action would replace a graph
+ * whose changes are not saved: the long press on the logo (#489), or a link
+ * pasted into the address bar (#477).
  */
-export type HeaderLogoConfirm = Readonly<{
+export type HeaderDiscardConfirm = Readonly<{
   question: string
   onConfirm(): void
   onCancel(): void
@@ -78,8 +79,8 @@ export type DocumentHeaderProps = Readonly<{
   renderingSettings: boolean
   /** The gist project of the open graph, or null outside project mode. */
   project?: HeaderProject | null
-  /** Set while the long press on the logo waits for the changes to be discarded. */
-  logoConfirm?: HeaderLogoConfirm | null
+  /** Set while an action that replaces the open graph waits for its changes to be discarded. */
+  discardConfirm?: HeaderDiscardConfirm | null
   refs: DocumentHeaderRefs
   actions: DocumentHeaderActions
 }>
@@ -104,7 +105,7 @@ export function DocumentHeader({
   performanceMonitor,
   renderingSettings,
   project = null,
-  logoConfirm = null,
+  discardConfirm = null,
   refs,
   actions,
 }: DocumentHeaderProps) {
@@ -194,14 +195,14 @@ export function DocumentHeader({
           <GamutLogo holding={logoHold.holding} holdMs={LOGO_HOLD_MS} />
           <span className="visually-hidden" id="app-title-hint">Hold to open the logo as a graph.</span>
         </button>
-        {logoConfirm && (
+        {discardConfirm && (
           <DiscardConfirm
             className="logo-confirm"
-            question={logoConfirm.question}
+            question={discardConfirm.question}
             confirmLabel="Discard and open"
-            onConfirm={logoConfirm.onConfirm}
+            onConfirm={discardConfirm.onConfirm}
             onCancel={() => {
-              logoConfirm.onCancel()
+              discardConfirm.onCancel()
               logoRef.current?.focus()
             }}
           />
