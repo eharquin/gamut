@@ -5112,7 +5112,8 @@ describe('local library of named graphs (#212)', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     switchToPga()
     expect(confirm).toHaveBeenCalledOnce()
-    expect(confirm.mock.calls[0][0]).toMatch(/^“Two algebras” is saved in My library as a VGA graph\./)
+    // One question; its expression is valid in both algebras, so it only names the save (#509).
+    expect(confirm.mock.calls[0][0]).toBe('“Two algebras” is saved in My library as a VGA graph; saving it then stores it as a PGA graph.\n\nSwitch to PGA? One undo switches back.')
     expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
     expect(saveButton()).toHaveAccessibleName('Save')
 
@@ -5121,6 +5122,28 @@ describe('local library of named graphs (#212)', () => {
     expect(screen.getByRole('button', { name: 'Projective Geometric Algebra. Change algebra' })).toBeInTheDocument()
     expect(source()).toHaveValue('A = (1, 1)')
     expect(saveButton()).toHaveAccessibleName('Save (unsaved changes)')
+    confirm.mockRestore()
+  })
+
+  it('names the expressions the new algebra would put in error before switching (#509)', () => {
+    render(<App />)
+    fireEvent.change(source(), { target: { value: 'V = vector(1, 2)' } })
+    const switchToPga = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
+      fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
+    }
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    switchToPga()
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(confirm.mock.calls[0][0]).toBe('1 expression is not valid in PGA and will show an error:\n• V = vector(1, 2)\n\nSwitch to PGA anyway? One undo switches back.')
+    // Cancel keeps the algebra.
+    expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
+
+    confirm.mockReturnValue(true)
+    switchToPga()
+    expect(screen.getByRole('button', { name: 'Projective Geometric Algebra. Change algebra' })).toBeInTheDocument()
+    expect(source()).toHaveValue('V = vector(1, 2)')
+    expect(screen.getByText('PGA selected; the expressions were kept, 1 of them in error.')).toBeInTheDocument()
     confirm.mockRestore()
   })
 
