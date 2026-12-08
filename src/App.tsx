@@ -1960,6 +1960,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               playback={playback}
               executeCommand={executeCommand}
               dispatchHistory={dispatchHistory}
+              // An embedded scene shows no panel to put a slider back: it keeps them (#479).
+              onRemove={embed ? undefined : (itemId) => executeCommand({ kind: 'update-appearance', itemId, appearance: { sliderInCanvas: false } })}
+              canvasRef={viewportSvgRef}
             />
             {performanceMonitor && !embed && <PerformanceMonitor
               probe={performanceProbe}

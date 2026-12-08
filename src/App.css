@@ -3505,15 +3505,95 @@ code {
 }
 
 .canvas-slider-name {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.5ch;
+  min-height: 22px;
   padding-top: 2px;
   color: var(--text);
   font: 500 0.74rem var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-.canvas-slider-name > span {
+.canvas-slider-name > span:first-child {
   font-weight: 700;
+}
+
+/* The value, typed in place (#478): a click, Enter or F2 opens its field. */
+.canvas-slider-value {
+  padding: 0 3px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+.canvas-slider-value:hover {
+  border-color: var(--border);
+}
+
+.canvas-slider-value:focus-visible,
+.canvas-slider-remove:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.canvas-slider-value-field {
+  min-width: 0;
+  padding: 0 3px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.canvas-slider-value-field[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.canvas-slider-value-error {
+  color: var(--error);
+  font: 0.68rem var(--font-sans);
+}
+
+/* Takes the slider off the canvas (#479), shown with the slider's hover or focus. */
+.canvas-slider-remove {
+  width: 20px;
+  height: 20px;
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.canvas-slider:hover .canvas-slider-remove,
+.canvas-slider:focus-within .canvas-slider-remove {
+  opacity: 1;
+}
+
+.canvas-slider-remove:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+@media (hover: none) {
+  .canvas-slider-remove {
+    opacity: 1;
+  }
 }
 
 .canvas-slider .scalar-slider-row {
