@@ -75,6 +75,8 @@ type AppearancePopoverProps = Readonly<{
    */
   folder?: Readonly<{
     kinds: readonly string[]
+    /** The rows the folder holds, in it or in a subfolder, and its own subfolders (#490). */
+    contents: Readonly<{ rows: number; folders: number }>
     /** The sections of the folder's appearance that overwrite those of its rows (#376). */
     overwrite: ReadonlySet<FolderOverwriteSection>
     onOverwriteChange(overwrite: readonly FolderOverwriteSection[]): void
@@ -149,6 +151,15 @@ type AppearancePopoverProps = Readonly<{
   onControlChange?(control: ExpressionControl): void
   onClose(): void
 }>
+
+/** What a folder holds, under its name in its menu: “3 rows, 1 folder”, or “Empty”. */
+export function folderContentsText({ rows, folders }: Readonly<{ rows: number; folders: number }>): string {
+  const parts = [
+    ...(rows > 0 ? [`${rows} ${rows === 1 ? 'row' : 'rows'}`] : []),
+    ...(folders > 0 ? [`${folders} ${folders === 1 ? 'folder' : 'folders'}`] : []),
+  ]
+  return parts.length > 0 ? parts.join(', ') : 'Empty'
+}
 
 /** The section of a folder menu for each kind of object it holds. */
 const FOLDER_SECTION_TITLES: Readonly<Record<string, string>> = {
@@ -518,6 +529,7 @@ export function AppearancePopover({
       <header className="appearance-header">
         {/* The kind in the object's color; a folder keeps its name in the text color. */}
         <strong style={folder ? undefined : { color: color ?? studioColor(styleId) }}>{title}</strong>
+        {folder && <span className="appearance-contents">{folderContentsText(folder.contents)}</span>}
         {(!colorOnly || (onDraggableChange && draggable !== undefined) || onCopy) && (
           // Under the kind: the same settings as the eye and the drag button of the expression row.
           <div className="appearance-header-toggles">

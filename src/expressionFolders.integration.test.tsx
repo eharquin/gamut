@@ -316,6 +316,23 @@ describe('expression folders (DOC-013, A11Y-011)', () => {
     }
   })
 
+  it('shows what a folder holds in its appearance menu, not on its row (#490)', () => {
+    const document = flat()
+    open({
+      ...document,
+      items: document.items.map((item, index) => index === 0 ? item : { ...item, folder: index === 1 ? ['Sums'] : ['Sums', 'Inner'] }),
+      folders: [{ path: ['Sums'], collapsed: false }, { path: ['Sums', 'Inner'], collapsed: false }, { path: ['Empty'], collapsed: false }],
+    })
+    expect(window.document.querySelector('.folder-count')).toBeNull()
+    // The accessible name keeps the count.
+    expect(folderButton('Sums')).toHaveAccessibleName('Folder Sums, level 1, 2 rows')
+    fireEvent.click(screen.getByRole('button', { name: 'Open appearance menu for folder Sums' }))
+    expect(within(screen.getByRole('dialog', { name: 'Folder Sums' })).getByText('2 rows, 1 folder')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close Folder Sums menu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open appearance menu for folder Empty' }))
+    expect(within(screen.getByRole('dialog', { name: 'Folder Empty' })).getByText('Empty')).toBeInTheDocument()
+  })
+
   it('offers no deletion with contents for an empty folder', () => {
     open({ ...flat(), folders: [{ path: ['Empty'], collapsed: false }] })
     expect(screen.getByRole('button', { name: 'Remove folder Empty' })).toBeInTheDocument()

@@ -20,6 +20,12 @@ type FolderRowProps = Readonly<{
   entryCount: number
   /** The noun of the entries, singular and plural: `expression`, `graph`. */
   entryNoun: readonly [string, string]
+  /**
+   * Whether the row shows its number of entries, with its actions. An
+   * expression folder shows it in its Appearance menu instead (#490); the
+   * accessible name keeps it either way.
+   */
+  countShown?: boolean
   /** Opens the name field, for a folder just created. */
   renaming: boolean
   onRenamingChange(renaming: boolean): void
@@ -77,7 +83,7 @@ let focusOnMount: string | null = null
  * action, shown while the row is hovered or holds focus. The name is plain text.
  */
 export function FolderRow({
-  path, name, level, expanded, entryCount, entryNoun, renaming, onRenamingChange,
+  path, name, level, expanded, entryCount, entryNoun, countShown = true, renaming, onRenamingChange,
   onToggle, onRename, onNameEntered, onNameBackspace, onDelete, onDeleteWithContents, handle, display, className, rowRef, children,
 }: FolderRowProps) {
   const [draft, setDraft] = useState(name)
@@ -211,7 +217,7 @@ export function FolderRow({
           <span className="folder-name">{shown}</span>
         </button>
       )}
-      <span className="folder-count" aria-hidden="true">{entryCount}</span>
+      {countShown && <span className="folder-count" aria-hidden="true">{entryCount}</span>}
       {!renaming && (onDelete || onDeleteWithContents || children) && (
         <span className="folder-actions">
           {children}
