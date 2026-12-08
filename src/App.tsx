@@ -1318,12 +1318,26 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     deleteLibraryEntry, openExample, addExampleToLibrary, exportLibrary, importLibrary,
   } = librarySession
   // A long press on the header logo, which closes its G, opens the logo
-  // graph of the theme on screen.
-  const openLogoGraph = () => {
+  // graph of the theme on screen. Over a graph with changes it asks first, as
+  // the library does before it opens an example (#489).
+  const [logoConfirmShown, setLogoConfirmShown] = useState(false)
+  const openLogoGraphNow = () => {
+    setLogoConfirmShown(false)
     const dark = theme === 'dark' || (theme === 'system' && matches('(prefers-color-scheme: dark)'))
     const example = logoExample(dark ? 'dark' : 'light')
     if (example) openExample(example)
   }
+  const openLogoGraph = () => {
+    if (discardableChanges) setLogoConfirmShown(true)
+    else openLogoGraphNow()
+  }
+  const logoConfirm = logoConfirmShown ? {
+    question: savedIn === 'project'
+      ? 'The open graph has changes that are not saved to the gist. Discard them?'
+      : 'The open graph has changes that are not saved in the library. Discard them?',
+    onConfirm: openLogoGraphNow,
+    onCancel: () => setLogoConfirmShown(false),
+  } : null
   // Ctrl/Cmd+S saves the open graph as the Save button does, instead of the
   // browser's "Save page as". Embedded, there is no Save button and no shortcut.
   const saveShortcutAction = useRef(saveToLibraryRequest)
@@ -1691,6 +1705,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         performanceMonitor={performanceMonitor}
         renderingSettings={!noViz}
         project={headerProject}
+        logoConfirm={logoConfirm}
         refs={documentHeaderRefs}
         actions={documentHeaderActions}
       />

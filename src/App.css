@@ -99,6 +99,24 @@
 }
 
 
+/* The logo and, under it, the confirmation its long press may ask for (#489). */
+.app-title-anchor {
+  position: relative;
+  display: flex;
+}
+
+.logo-confirm {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 20;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  font-size: 0.78rem;
+}
 /* The logo: G and A in ink, M, U and T in a lighter tone, both from the theme. */
 .app-logo {
   display: block;
@@ -4123,8 +4141,14 @@ body.canvas-gesture .expression-panel {
     padding-block: 8px;
   }
 
-  .app-title {
+  .app-title-anchor {
     order: -2;
+  }
+
+  /* The logo is then at the left: the confirmation opens from there. */
+  .logo-confirm {
+    left: 0;
+    transform: none;
   }
 
   /* Its children join the header's own line wrapping. */
