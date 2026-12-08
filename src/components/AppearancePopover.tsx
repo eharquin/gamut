@@ -27,6 +27,10 @@ import { DEFAULT_FILL_OPACITY, DEFAULT_POINT_SIZE, DEFAULT_STROKE_WIDTHS, POINT_
 import { PointShape } from '../visualization/PointShape'
 import { DEFAULT_LABEL_DISTANCE, DEFAULT_LABEL_SIZE } from '../visualization/labels'
 import { ColorPicker } from './ColorPicker'
+import { AppearanceTextEditor, type AppearanceRawText } from './AppearanceTextEditor'
+
+/** Whether the menus of rows open as text (#491), kept while the page stays open. */
+let textModeChosen = false
 
 const POPOVER_WIDTH = 272
 /** Height assumed before the menu is measured, and where layout is unavailable. */
@@ -70,6 +74,8 @@ type AppearancePopoverProps = Readonly<{
   colorOnly?: boolean
   /** In a row's menu: copies the row with its appearance (#465). */
   onCopy?(): void
+  /** The raw text mode of a row's menu (#491); absent for a folder. */
+  rawText?: AppearanceRawText
   /**
    * The menu of a folder (DOC-013): one section for each kind of object the
    * folder holds, and no label or animation, which belong to each row.
@@ -198,6 +204,7 @@ export function AppearancePopover({
   sources = DEFAULT_APPEARANCE_SOURCES,
   colorOnly = false,
   onCopy,
+  rawText,
   folder,
   control,
   locked,
@@ -218,6 +225,8 @@ export function AppearancePopover({
   onClose,
 }: AppearancePopoverProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const [textMode, setTextMode] = useState(() => rawText !== undefined && textModeChosen)
+  const showText = rawText !== undefined && textMode
   const visibilityRef = useRef<HTMLButtonElement>(null)
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const fold = (title: string) => setCollapsed((current) => {
@@ -575,6 +584,25 @@ export function AppearancePopover({
                 <span>{folder ? 'Copy folder' : 'Copy expression'}</span>
               </button>
             )}
+            {rawText && (
+              <button
+                type="button"
+                className="appearance-visible appearance-text-mode"
+                role="switch"
+                aria-checked={textMode}
+                aria-label="Edit as text"
+                title={textMode ? 'Show the controls' : 'Edit the appearance as key: value lines'}
+                onClick={() => {
+                  textModeChosen = !textMode
+                  setTextMode(!textMode)
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3 4h10M3 8h10M3 12h6" />
+                </svg>
+                <span aria-hidden="true">Text</span>
+              </button>
+            )}
             {folder?.deleteWithContents && <HoldToDeleteButton {...folder.deleteWithContents} />}
           </div>
         )}
@@ -582,6 +610,7 @@ export function AppearancePopover({
         <button ref={closeRef} type="button" className="appearance-close" onClick={onClose}
           aria-label={`Close ${title} menu`} title="Close">×</button>
       </header>
+      {showText ? <AppearanceTextEditor {...rawText} /> : <>
       {folder && (
         <div className="appearance-overwrite">
           <label className="appearance-switch">
@@ -831,6 +860,7 @@ export function AppearancePopover({
             onChange={(event) => change({ labelOnly: event.target.checked })} />
         </label>
       </> : null, { label: 'Show label', checked: labelVisible, disabled: labelsDisabled, onChange: onLabelVisibleChange })}
+      </>}
     </div>,
     document.body,
   )

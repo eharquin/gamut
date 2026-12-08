@@ -9,8 +9,8 @@ import {
   mergeAppearance,
 } from './expressionDocument'
 import { directScalarEdit, formatScalarSource } from '../language/directScalarEdit'
-import { applyFolderMove, applyItemMove, createFolder, deleteFolder, deleteFolderWithContents, itemFolder, renameFolder, updateFolderAppearance, deleteItem } from './expressionFolders'
-import type { FolderPath } from './folderModel'
+import { applyFolderMove, applyItemMove, createFolder, deleteFolder, deleteFolderWithContents, hasFolder, itemFolder, planItemMove, renameFolder, updateFolderAppearance, deleteItem } from './expressionFolders'
+import { ancestorPaths, samePath, type FolderPath } from './folderModel'
 import { pasteFolderFragment, pasteRowFragment } from './folderFragment'
 import type { ItemPlacement } from './expressionFolders'
 
@@ -57,6 +57,12 @@ export type DocumentCommand =
   | Readonly<{ kind: 'update-position'; itemId: string; positionSource: string }>
   | Readonly<{ kind: 'update-normalization'; itemId: string; normalization?: ItemNormalization }>
   | Readonly<{ kind: 'update-appearance'; itemId: string; appearance: ExpressionAppearance }>
+  /**
+   * Replaces the whole appearance of an item, which the raw text of its menu
+   * gives (#491), and moves it to the end of `folder` when it lies elsewhere,
+   * creating the folders that do not exist.
+   */
+  | Readonly<{ kind: 'replace-appearance'; itemId: string; appearance: ExpressionAppearance; folder: FolderPath }>
   | Readonly<{ kind: 'update-control'; itemId: string; control?: ExpressionControl }>
   | Readonly<{ kind: 'set-scalar-value'; itemId: string; value: number }>
   | Readonly<{ kind: 'update-algebra'; algebra: ExpressionDocument['algebra']; interpretation: ExpressionDocument['interpretation'] }>
@@ -307,6 +313,31 @@ export function executeDocumentCommand(
           candidateIndex === index ? replacement : candidate),
       },
     }
+  }
+
+  if (command.kind === 'replace-appearance') {
+    const item = document.items.find(({ id }) => id === command.itemId)
+    if (!item) return invalid(document, `Item “${command.itemId}” does not exist.`)
+    const { [command.itemId]: _replaced, ...others } = document.appearance
+    let next: ExpressionDocument = {
+      ...document,
+      appearance: Object.keys(command.appearance).length > 0 ? { ...others, [command.itemId]: command.appearance } : others,
+    }
+    if (!samePath(itemFolder(item), command.folder)) {
+      for (const path of ancestorPaths(command.folder)) {
+        if (path.length === 0 || hasFolder(next, path)) continue
+        const created = createFolder(next, path)
+        if (created.status !== 'applied') return invalid(document, created.reason)
+        next = created.document
+      }
+      const move = planItemMove(next, command.itemId, { kind: 'end', folder: command.folder })
+      if (move) {
+        const moved = applyItemMove(next, move)
+        if (moved.status !== 'applied') return invalid(document, moved.reason)
+        next = moved.document
+      }
+    }
+    return { status: 'applied', document: next }
   }
 
   if (command.kind === 'update-appearance') {

@@ -27,7 +27,8 @@ import {
 } from '../presentation/formatNumber'
 import { listPrimitiveTypes, pointListVertices } from '../visualization/layout'
 import { AppearancePopover } from './AppearancePopover'
-import { resolveItemAppearance } from './appearancePalette'
+import { defaultStyleForKind, resolveItemAppearance } from './appearancePalette'
+import { itemFolder } from '../document/expressionFolders'
 import { NormalizationPopover } from './NormalizationPopover'
 import { NoteEditor } from './NoteEditor'
 import { ScalarSliderControl } from './ScalarSliderControl'
@@ -151,6 +152,8 @@ type ExpressionRowProps = Readonly<{
   scalarControlEvaluation: ScalarControlEvaluation | undefined
   /** The appearance the row is drawn with: its own, or the one a folder overwrites. */
   appearance: ExpressionAppearance | undefined
+  /** The row's own stored appearance, which the raw text of its menu edits (#491). */
+  ownAppearance?: ExpressionAppearance
   /** The folder whose appearance overwrites that of the row, which then has no menu of its own. */
   appearanceSetBy?: string
   /** The folders that overwrite the row's color and the settings of its kind, by name, whose sections its menu disables (#376). */
@@ -189,6 +192,7 @@ export function ExpressionRow({
   evaluatedItems,
   scalarControlEvaluation,
   appearance,
+  ownAppearance,
   appearanceSetBy,
   appearanceLocks,
   appearanceSources,
@@ -939,6 +943,21 @@ export function ExpressionRow({
             evaluation.primitive.shape.kind === 'parallelogram'}
           colorOnly={!drawable}
           onCopy={() => copyRow(item.id)}
+          rawText={{
+            appearance: ownAppearance,
+            folder: itemFolder(item),
+            defaults: {
+              style: defaultStyleForKind(kind),
+              orientationVisible: resolveItemAppearance(undefined, kind, null).orientationVisible,
+              linesOrientationVisible: resolveItemAppearance(undefined, kind, null).linesOrientationVisible,
+            },
+            // One history step for each applied text.
+            onApply: (nextAppearance, folder) => {
+              dispatchHistory({ type: 'boundary' })
+              executeCommand({ kind: 'replace-appearance', itemId: item.id, appearance: nextAppearance, folder })
+              dispatchHistory({ type: 'boundary' })
+            },
+          }}
           control={scalarControlAvailable ? effectiveControl : undefined}
           locked={appearanceLocks}
           reducedMotion={reducedMotion}

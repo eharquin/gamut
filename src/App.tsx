@@ -1855,6 +1855,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 evaluatedItems={evaluatedItems}
                 scalarControlEvaluation={scalarControlEvaluations.get(entry.item.id)}
                 appearance={rowAppearance(expressionDoc, entry.item, rowKinds.get(entry.item.id))}
+                ownAppearance={expressionDoc.appearance[entry.item.id]}
                 appearanceSetBy={setBy ? folderName(setBy.path) : undefined}
                 appearanceLocks={{
                   color: overwrite.color ? folderName(overwrite.color.path) : undefined,
