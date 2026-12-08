@@ -760,13 +760,21 @@ export function moveInLibrary(
 /**
  * The canonical text that tells whether a graph has changes to save: the
  * document without its viewport centre and zoom, which are view settings and
- * not content.
+ * not content, and without its empty expression rows, which are not content
+ * either: the row the panel keeps (#475) does not make a graph changed.
  */
 export function comparableSource(document: CanonicalDocument): string {
   const viewport = document.view.viewport.kind === 'none'
     ? document.view.viewport
     : { kind: 'two-dimensional' as const, centerX: 0, centerY: 0, zoom: 1 }
-  return serializeCanonicalDocument({ ...document, view: { ...document.view, viewport } })
+  const blank = new Set(document.items.filter((item) => item.kind === 'expression' && item.source.trim() === '' &&
+    (item.positionSource?.trim() ?? '') === '' && item.normalization === null && item.control === null).map(({ id }) => id))
+  return serializeCanonicalDocument({
+    ...document,
+    items: document.items.filter(({ id }) => !blank.has(id)),
+    appearance: Object.fromEntries(Object.entries(document.appearance).filter(([id]) => !blank.has(id))),
+    view: { ...document.view, viewport },
+  })
 }
 
 /**

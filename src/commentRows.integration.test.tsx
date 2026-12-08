@@ -249,7 +249,8 @@ describe('comment rows (#187)', () => {
       x: 0, y: 0, width: 640, height: 480, top: 0, right: 640, bottom: 480, left: 0, toJSON: () => ({}),
     })
     fireEvent.doubleClick(canvas, { clientX: 410, clientY: 150 })
-    expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveValue('A = vector(1.25, 1.25)')
+    // The graph holds no expression row, so it opened with an empty one (#475); the new row comes after it.
+    expect(screen.getByRole('textbox', { name: 'Expression 3' })).toHaveValue('A = vector(1.25, 1.25)')
   })
 
   it('opens stored annotations unchanged', () => {

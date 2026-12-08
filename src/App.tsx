@@ -52,7 +52,7 @@ import {
   type ExpressionDocument,
   type ExpressionItem,
 } from './document/expressionDocument'
-import { hasContent, keptExpressionRowId, type DocumentCommand } from './document/documentCommands'
+import { hasContent, keepExpressionRow, keptExpressionRowId, type DocumentCommand } from './document/documentCommands'
 import {
   createDocumentHistory,
   documentHistoryReducer,
@@ -388,7 +388,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const [history, dispatchDocumentHistory] = useReducer(
     documentHistoryReducer,
     initial.document,
-    createDocumentHistory,
+    // A graph restored without an expression row shows an empty one (#475).
+    (document: ExpressionDocument) => createDocumentHistory(keepExpressionRow(document, document)),
   )
   /**
    * The visualizer and viewport left for NoViz, restored on the way back

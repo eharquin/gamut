@@ -1,4 +1,4 @@
-import { executeDocumentCommand, type CommandResult, type DocumentCommand } from './documentCommands'
+import { executeDocumentCommand, keepExpressionRow, type CommandResult, type DocumentCommand } from './documentCommands'
 import type { ExpressionDocument } from './expressionDocument'
 import { setFolderCollapsed } from './expressionFolders'
 import type { FolderPath } from './folderModel'
@@ -119,7 +119,8 @@ export function documentHistoryReducer(state: DocumentHistory, action: HistoryAc
     }
   }
   if (action.type === 'boundary') return { ...state, coalescing: null }
-  if (action.type === 'replace') return createDocumentHistory(action.document)
+  // A graph opened without an expression row shows an empty one (#475).
+  if (action.type === 'replace') return createDocumentHistory(keepExpressionRow(action.document, action.document))
   if (action.type === 'begin-transaction')
     return state.transaction ? state : { ...state, transaction: { before: state.present }, coalescing: null }
   if (action.type === 'cancel-transaction')

@@ -234,6 +234,20 @@ describe('local library (#212)', () => {
     expect(comparableSource(graph('a', 'A', 'vector(0, 1)'))).not.toBe(comparableSource(saved))
   })
 
+  it('ignores empty expression rows when telling unsaved changes (#475)', () => {
+    const saved = graph('a', 'A')
+    const withEmptyRow = toCanonicalDocument(expressionDocument(
+      [{ id: 'item-1', source: 'vector(1, 2)' }, { id: 'item-2', source: '  ' }], {}, { id: 'a', title: 'A' }), 'light')
+    expect(comparableSource(withEmptyRow)).toBe(comparableSource(saved))
+    // An empty row with a position, or an empty comment, is not ignored.
+    const positioned = toCanonicalDocument(expressionDocument(
+      [{ id: 'item-1', source: 'vector(1, 2)' }, { id: 'item-2', source: '', positionSource: '(1, 0)' }], {}, { id: 'a', title: 'A' }), 'light')
+    expect(comparableSource(positioned)).not.toBe(comparableSource(saved))
+    const comment = toCanonicalDocument(expressionDocument(
+      [{ id: 'item-1', source: 'vector(1, 2)' }, { id: 'item-2', kind: 'annotation', source: '' }], {}, { id: 'a', title: 'A' }), 'light')
+    expect(comparableSource(comment)).not.toBe(comparableSource(saved))
+  })
+
   it('filters graphs by algebra, most recently modified first (#266)', () => {
     const entry = (id: string, algebraId: string, updatedAt: string) =>
       ({ id, name: id, algebraId, createdAt: NOW, updatedAt })
