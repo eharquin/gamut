@@ -103,7 +103,7 @@ GAMUT is used through the online tool, which serves the latest release. Only
 that release is supported; every earlier one is **deprecated**, and its
 release notes say so.
 
-From 0.6.7, a release is accepted after a manual check of its changes and of
+From 0.7.0, a release is accepted after a manual check of its changes and of
 the main workflow (write expressions, drag points, save and reopen a graph,
 share a link) on the deployed build:
 - on Windows;
@@ -112,4 +112,7 @@ share a link) on the deployed build:
 The check is recorded in the release's acceptance issue. Once it passes, the
 release notes of the previous release are changed to **Deprecated**. The
 releases up to 0.6.6 were accepted as published on 2026-12-07, without their
-pending manual evidence.
+pending manual evidence. The manual check first planned for 0.6.7 was moved
+to 0.7.0 on 2026-12-09: 0.6.7 and 0.6.8 are accepted as published, and the
+acceptance of 0.7.0 ([#494](https://github.com/eharquin/gamut/issues/494))
+covers their changes with those of CGA(2).

@@ -7,6 +7,69 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.6.7 - 2026-12-09
+
+Release notes: [docs/releases/0.6.7.md](docs/releases/0.6.7.md); tag
+[`v0.6.7`](https://github.com/eharquin/gamut/releases/tag/v0.6.7).
+
+### Added
+
+- **Text** style of the expression panel (#491): the whole graph as one
+  editable text, its algebra, view and folders on `@` lines, then one row per
+  line with its settings as indented `key: value` lines.
+
+- **Canvas options** (#540, #553): a wrench in the canvas toolbar opens the
+  grid, axes, graduations, object size and **Lock viewport**. While locked, a
+  padlock shows under the wrench and the zoom buttons are hidden.
+
+- A house in the canvas toolbar returns to the home view, the origin at
+  100 %, and hides when the view is there (#539).
+
+- The value of a canvas slider can be typed in place, and a **×** takes the
+  slider off the canvas (#478, #479).
+
+- A scene or gist link pasted into the address bar of an open tab opens it,
+  after asking when the graph has unsaved changes (#477).
+
+- Before switching algebra, the expressions that would be in error are named
+  (#509).
+
+- **Settings › About** shows the version and commit of the build and links to
+  the GitHub repository (#534); the performance monitor shows them with the
+  browser (#532).
+
+### Changed
+
+- **Format version 16:** the lock of the canvas view is saved in the graph,
+  instead of the browser (#521); a new graph opens unlocked (#524).
+
+- The header keeps the graph's name, **Save**, **Library**, **Copy link** and
+  **Settings**: Import and Export move to the library's **⋯** menu (#541), and
+  the theme button is gone. The theme is light by default and set in
+  **Settings** (#536).
+
+- **Enable labels** moves to **Panel options** (#551).
+
+- The questions before discarding changes come in a centered modal dialog
+  (#526); holding the logo asks first when the graph has changes (#489).
+
+- A double-click on the canvas creates `A = (x, y)`, valid in VGA(2) and
+  PGA(2) (#511).
+
+- The panel always keeps one expression row (#475); a folder's number of rows
+  moves to its Appearance menu (#490).
+
+- The **×** of a row sits in its top right corner, the eye under it (#555);
+  double chevrons collapse the panel and hide the canvas (#538); the square
+  button of the canvas is gone (#539).
+
+- Equivalent controls share one style: close buttons, menu frames, focus
+  rings, the **×** of folders and of canvas sliders (#492, #516, #519, #529,
+  #537). The Text style shows no help paragraph (#544).
+
+- The logo graphs are drawn at object scale 1, sized by an `object_size`
+  variable (#528).
+
 ## 0.6.6 - 2026-12-07
 
 Release notes: [docs/releases/0.6.6.md](docs/releases/0.6.6.md); tag
