@@ -574,21 +574,11 @@
   stroke-width: 1.5;
 }
 
-/* Past the expand button too when the panel is collapsed. */
-.panel-expand + .hide-canvas + .canvas-read-only {
-  left: 74px;
-}
-
 .hide-canvas {
   position: absolute;
   top: 8px;
   left: 8px;
   z-index: 9;
-}
-
-/* Beside the expand button when the panel is collapsed. */
-.panel-expand + .hide-canvas {
-  left: 40px;
 }
 
 /* At the left edge of the canvas, where the panel went. */

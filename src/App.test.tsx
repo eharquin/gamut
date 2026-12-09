@@ -4875,9 +4875,12 @@ describe('NoViz calculator mode (#55)', () => {
     expect(storedView()).toMatchObject({ positionEnabled: true })
   })
 
-  it('opens with the whole panel when the expression panel was collapsed', () => {
+  it('steps the divider one way at a time: a collapsed panel is expanded before the canvas can be hidden (#538)', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Collapse expression panel' }))
+    // One » on the canvas: the one that expands the panel.
+    expect(screen.queryByRole('button', { name: 'Hide canvas (NoViz calculator)' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand expression panel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Hide canvas (NoViz calculator)' }))
     expect(document.getElementById('expression-panel')).not.toHaveClass('is-collapsed')
     fireEvent.click(screen.getByRole('button', { name: 'Show canvas' }))

@@ -1842,9 +1842,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 onClick={leaveNoViz}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" fill="none" />
-                  <line x1="10" y1="2.75" x2="10" y2="13.25" />
-                  <path d="M7 6l-2 2 2 2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  {/* « : the divider moves left (#538). */}
+                  <path d="M7.75 4.5 4.25 8l3.5 3.5M11.75 4.5 8.25 8l3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
             </>}
@@ -1859,9 +1858,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onClick={togglePanelCollapsed}
             >
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" fill="none" />
-                <line x1="6" y1="2.75" x2="6" y2="13.25" />
-                <path d="M11 6l-2 2 2 2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                {/* « : the divider moves left (#538). */}
+                <path d="M7.75 4.5 4.25 8l3.5 3.5M11.75 4.5 8.25 8l3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>}
           </div>
@@ -2018,12 +2016,12 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onClick={togglePanelCollapsed}
             >
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" fill="none" />
-                <line x1="6" y1="2.75" x2="6" y2="13.25" />
-                <path d="M9 6l2 2-2 2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                {/* » : the divider moves right (#538). */}
+                <path d="M4.25 4.5 7.75 8l-3.5 3.5M8.25 4.5 11.75 8l-3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>}
-            <button
+            {/* One chevron on each side: with the panel collapsed, » expands it first (#538). */}
+            {!panelHidden && <button
               ref={hideCanvasButtonRef}
               type="button"
               className="panel-toggle hide-canvas"
@@ -2032,11 +2030,10 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onClick={enterNoViz}
             >
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" fill="none" />
-                <line x1="10" y1="2.75" x2="10" y2="13.25" />
-                <path d="M5 6l2 2-2 2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                {/* » : the divider moves right (#538). */}
+                <path d="M4.25 4.5 7.75 8l-3.5 3.5M8.25 4.5 11.75 8l-3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-            </button>
+            </button>}
             {projectReadOnly && <span
               className="canvas-read-only"
               title="You are in read-only mode for this project. Save the project to your library to keep your changes locally."
