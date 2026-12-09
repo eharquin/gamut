@@ -24,11 +24,11 @@ release accepted after a manual check on Windows and on macOS with Safari
 | C2D-004 — Display frames | — | Round trip of the null and diagonal frames of CGA(2), VGA(2) and PGA(2) display unchanged, approximated terms on frame coordinates (#557) | Pending |
 | C2D-005 — Interpretation | — | Entity identifiers, line and circle test, imaginary objects, far-from-origin tolerance boundaries (#500) | Pending |
 | C2D-006 — Visualization and manipulation | — | Drawing and dragging fixtures (#500, #501); deployed workflow on both platforms | Pending |
-| C2D-007 — Switching algebra | — | Tests in both directions, including the message that `^` and `&` swap roles between PGA(2) and CGA(2) (#502) | Pending |
+| C2D-007 — Switching algebra | — | Tests in both directions: shared and missing symbols, and the message that `^` and `&` swap roles between PGA(2) and CGA(2) (#502) | Pending |
 | C2D-008 — Examples | — | CGA(2) examples in the library, values checked independently (#503) | Pending |
 | C2D-009 — Packed columns | — | Acceptance of #446: values unchanged, figures before and after, allocation of a drag | Pending |
 | C2D-010 — Document compatibility | — | CGA(2) canonical round trip; earlier documents unchanged | Pending |
-| C2D-011 — Manual acceptance | — | The check below on both platforms (#494) | Pending |
+| C2D-011 — Manual acceptance | — | The check below on both platforms, accessibility checklist included (#494) | Pending |
 | C2D-012 — Design feedback | — | Requirements confirmed, revised, or removed by the third algebra | Pending |
 
 ## Manual check
