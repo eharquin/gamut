@@ -33,7 +33,7 @@ describe('a change of view evaluates nothing (PERF-001, #388)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
     const zoom = screen.getByRole('textbox', { name: 'Zoom level' })
     expect(zoom).not.toHaveValue('100%')
-    fireEvent.click(screen.getByRole('button', { name: 'Recenter view' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Home view' }))
 
     expect(evaluations.count).toBe(before)
   })
