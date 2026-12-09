@@ -21,9 +21,9 @@ describe('algebraSwitchQuestion (#509)', () => {
   })
 
   it('asks one question with both reasons for a saved graph', () => {
-    expect(algebraSwitchQuestion({ broken: rows(1), from: 'VGA', to: 'PGA', savedAs: { name: 'G', place: 'in My library' } })).toBe(
+    expect(algebraSwitchQuestion({ broken: rows(1), from: 'VGA', to: 'PGA', savedAs: { name: 'G', place: 'in My graphs' } })).toBe(
       '1 expression is not valid in PGA and will show an error:\n• V1 = vector(0, 1)\n\n' +
-      '“G” is saved in My library as a VGA graph; saving it then stores it as a PGA graph.\n\n' +
+      '“G” is saved in My graphs as a VGA graph; saving it then stores it as a PGA graph.\n\n' +
       'Switch to PGA anyway? One undo switches back.')
   })
 })

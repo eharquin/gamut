@@ -134,7 +134,7 @@ describe('gist projects in the application (#428)', () => {
     expect(title).toHaveTextContent('Thesis figures')
     expect(title.parentElement).toContainElement(screen.getByRole('textbox', { name: 'Open graph name' }))
     expect(document.querySelector('.canvas-read-only')).toHaveTextContent('Read-only')
-    fireEvent.click(within(libraryPanel()).getByRole('tab', { name: 'My library' }))
+    fireEvent.click(within(libraryPanel()).getByRole('tab', { name: 'My graphs' }))
     fireEvent.click(title)
     expect(within(libraryPanel()).getByRole('tab', { name: 'Project' })).toHaveAttribute('aria-selected', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'Close library' }))
@@ -227,7 +227,7 @@ describe('gist projects in the application (#428)', () => {
     await waitFor(() => expect(expression()).toHaveValue('C = vector(3, 3)'))
   })
 
-  it('saves the whole project into a new folder of My library, overwriting nothing', async () => {
+  it('saves the whole project into a new folder of My graphs, overwriting nothing', async () => {
     const source = serializeCanonicalDocument(saved)
     window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, source)
     project()
@@ -250,7 +250,7 @@ describe('gist projects in the application (#428)', () => {
     expect(new Set(index.entries.map((entry) => entry.id)).size).toBe(7)
   })
 
-  it('keeps the changes of the open graph when the project is saved, and goes on from My library', async () => {
+  it('keeps the changes of the open graph when the project is saved, and goes on from My graphs', async () => {
     project()
     await open(`#gist=${ID}`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
@@ -261,7 +261,7 @@ describe('gist projects in the application (#428)', () => {
     expect(window.localStorage.getItem(libraryDocumentKey(first.id))).toContain('A = vector(5, 0)')
     // The open graph is the library copy now: no longer temporary, nor of the project.
     expect(window.location.hash).toBe('')
-    expect(within(libraryPanel()).getByRole('tab', { name: 'My library' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(libraryPanel()).getByRole('tab', { name: 'My graphs' })).toHaveAttribute('aria-selected', 'true')
     expect(within(libraryPanel()).queryByText(/Import library is unavailable/)).toBeNull()
     expect(screen.queryByRole('button', { name: /^Project / })).toBeNull()
     expect(document.querySelector('.canvas-read-only')).toBeNull()

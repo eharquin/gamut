@@ -3638,7 +3638,7 @@ span.object-kind {
   padding: 0;
   color: var(--accent);
   background: transparent;
-  border: 1px solid var(--accent-border);
+  border: 2px solid var(--accent-border);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -5037,12 +5037,8 @@ line.manipulation-focus-ring {
 }
 
 /* The surface color on the strong text color reads at 4.5:1 or more in both themes.
-   A square + alone: its name, New graph, is its label and tooltip. */
+   New graph is written out, beside Add folder (#542). */
 .library-new {
-  min-width: 28px;
-  padding-inline: 0;
-  font-size: 1rem;
-  line-height: 1;
   color: var(--surface);
   background: var(--text-strong);
   border-color: var(--text-strong);
@@ -5137,23 +5133,35 @@ line.manipulation-focus-ring {
 .library-filter {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
 }
 
+/* The filters read as the algebra selector does: its font, no border (#542). */
+.library-filter-label {
+  margin-right: 2px;
+  color: var(--muted);
+  font: 500 0.8rem var(--font-sans);
+}
+
 .library-filter button {
-  padding: 2px 9px;
+  height: 28px;
+  padding: 0 8px;
   color: var(--muted);
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font: 0.7rem var(--font-mono);
+  border: 0;
+  border-radius: 4px;
+  font: 600 0.88rem var(--font-sans);
   cursor: pointer;
 }
 
+.library-filter button:hover {
+  background: var(--surface-hover);
+}
+
 .library-filter button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  color: var(--text);
+  background: var(--surface-hover);
 }
 
 .library-section {
@@ -5797,7 +5805,7 @@ html.has-embed-background .canvas-frame {
   background: transparent;
 }
 
-/* In My library the × deletes the folder with its graphs (#519). */
+/* In My graphs the × deletes the folder with its graphs (#519). */
 .folder-delete.is-destructive:hover {
   color: var(--error);
 }

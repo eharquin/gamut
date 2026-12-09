@@ -709,7 +709,7 @@ over. When a different document, not yet recovered, is already kept, the
 stored one is never saved over in that visit, and the status says so
 (`STORE_NOT_KEPT`). At startup, a
 release that reads and restores the kept copy, its algebra included, adds it
-to My library under its title (a copy name when taken) unless the library
+to My graphs under its title (a copy name when taken) unless the library
 already holds that graph unchanged, removes the key, and says so after any
 migration notice; a kept copy identical to the active document it restored
 is simply removed, and one it cannot restore stays for a later release.

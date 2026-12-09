@@ -329,7 +329,7 @@ release cannot open a version 8 or 9 document: 0.2.0 replaces such a stored
 active document with its example on reload and reports such a library
 graph as unreadable when it is opened. From 0.4.0, a release that cannot
 restore the stored active document keeps it and saves nothing over it until
-the graph is edited; a release that reads the kept copy adds it to My library
+the graph is edited; a release that reads the kept copy adds it to My graphs
 ([#275](https://github.com/eharquin/gamut/issues/275), document format
 section 4).
 
@@ -558,10 +558,10 @@ unchanged.
 - **STORE-014:** The **Library** header button shall open and close a library
   panel docked on the right of the page, beside the viewport, which resizes
   instead of being covered; below the width breakpoint of A11Y-012 the panel
-  is an overlay. The panel has a **My library** section, on which it opens,
+  is an overlay. The panel has a **My graphs** section, on which it opens,
   and an **Examples** section. A filter at the top of the panel (All, VGA,
   PGA) replaces the grouping by algebra of STORE-013; folders are the
-  structure. **My library** lists the graphs of STORE-013
+  structure. **My graphs** lists the graphs of STORE-013
   with their name and last update and offers New, Open, Rename, Duplicate,
   Delete, and Save as new graph, with the confirmations of STORE-013 shown
   inside the panel. Graphs and examples are cards in a gallery whose number
@@ -585,14 +585,14 @@ unchanged.
   showcase has one source. Switching algebra loads no example: the open
   graph keeps its expressions, folders, and appearance as they are, read
   again in the new algebra (`A = (1, 1)` is a point of VGA(2) and of PGA(2)),
-  in one undoable step. A graph saved in **My library** or in a project asks
+  in one undoable step. A graph saved in **My graphs** or in a project asks
   first, since its next save stores it in the new algebra; a graph never
   saved switches at once.
-- **STORE-016:** **My library** and **Examples** shall be organized in
+- **STORE-016:** **My graphs** and **Examples** shall be organized in
   nestable folders following the common folder model of DOC-013 and the
   folder limits of the
   [limits and interaction constants](specifications/limits-and-constants.md#21-folders).
-  Graphs outside any folder are listed at the root. In **My library** the user
+  Graphs outside any folder are listed at the root. In **My graphs** the user
   can create, rename, nest, and delete folders and move a graph into or out of
   a folder by a menu action and by drag and drop. Deleting a folder that is
   not empty deletes its graphs and subfolders, after a confirmation inside
@@ -609,7 +609,7 @@ unchanged.
   root, which is accepted. The collapsed state of library folders is a
   per-browser preference, not document content, and is tolerant of
   unavailable storage.
-- **STORE-017:** **Export library** shall download the whole of **My library**
+- **STORE-017:** **Export library** shall download the whole of **My graphs**
   as one `.zip` archive named `gamut-library-YYYY-MM-DD.zip`, containing one
   canonical JSON document per graph, identical to its single-graph export
   (STORE-008), in directories that reproduce the library folders, and a
@@ -669,7 +669,7 @@ that explicitly include gist links ([#422](https://github.com/eharquin/gamut/iss
   name or by the manifest, which is only a hint, are listed in a **Project**
   section of the library panel and open in the same temporary session. A
   graph that fails is reported and the others open. **Save project** copies
-  every graph into a new folder of My library without overwriting anything;
+  every graph into a new folder of My graphs without overwriting anything;
   without it, browser storage is never written.
 
 STORE-022 and STORE-023 have **Milestone** commitment and apply to milestones
@@ -681,7 +681,7 @@ that explicitly include gist project editing
   access token whose account owns the gist; any other project, and any pinned
   link, stays read-only as STORE-021 describes. In an editable project,
   **Save** writes the open graph to its gist file, and the project actions
-  (new graph, copy from My library, rename, remove, move, folders, title)
+  (new graph, copy from My graphs, rename, remove, move, folders, title)
   write the gist at once, each in one request that makes one revision. The
   application never writes the gist without an explicit action and never
   saves automatically. The token, editing, and writes are specified in

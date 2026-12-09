@@ -104,7 +104,7 @@ export type LibrarySessionOptions = Readonly<{
 }>
 
 /**
- * The library session of the editor (#212, #173): My library as last read,
+ * The library session of the editor (#212, #173): My graphs as last read,
  * the library graph the open document is and its saved revision, the panel,
  * and every library action. Only an explicit action writes the library.
  */
@@ -173,7 +173,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   })
   const libraryOptions = () => ({ migrationSource: libraryStart.migrationSource })
   // A document an earlier version could not restore, and kept (#275), goes
-  // to My library once a version that reads it opens, and the reader is told.
+  // to My graphs once a version that reads it opens, and the reader is told.
   useEffect(() => {
     if (temporary || import.meta.env.MODE === 'test') return
     const storage = browserLibraryStorage()
@@ -185,7 +185,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     if (kept.status === 'unchanged' && restored) discardKeptDocument(storage)
     if (kept.status !== 'readable') return
     try {
-      // Already in My library as it is, as when the version that wrote it
+      // Already in My graphs as it is, as when the version that wrote it
       // saved it there: nothing to add.
       let stored: CanonicalDocument | null = null
       try {
@@ -200,7 +200,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       const added = addCopyToLibrary(storage, kept.document, libraryOptions())
       discardKeptDocument(storage)
       reportLibrary(added.entries, null)
-      const message = `“${added.name}”, which an earlier version of GAMUT could not open, was added to My library.`
+      const message = `“${added.name}”, which an earlier version of GAMUT could not open, was added to My graphs.`
       // After the notice of a migrated working copy (#343), not instead of it.
       setCopyNotice((current) => ({
         message: current?.kind === 'migration' ? current.message + ' ' + message : message,
@@ -727,9 +727,9 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       reportLibraryFailure(error, `LIBRARY_WRITE_FAILED: “${graph.name}” could not be added to the library.`)
     }
   }
-  /** Copies every graph of a shared project into a new folder of My library, overwriting nothing (#428). */
+  /** Copies every graph of a shared project into a new folder of My graphs, overwriting nothing (#428). */
   /**
-   * Copies every graph of the project into a new folder of My library, the
+   * Copies every graph of the project into a new folder of My graphs, the
    * open graph with its changes. A reader then goes on with the library copy
    * of the open graph, so that its changes are kept locally from now on; the
    * owner editing the project stays on the gist. Returns whether it was saved.
@@ -770,10 +770,10 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       // Reloading must reopen the saved copy, not the shared project.
       if (ephemeral) endTemporarySession()
       setDocumentDiagnostic(null)
-      rest = ` “${openName}” is now open from My library.`
+      rest = ` “${openName}” is now open from My graphs.`
     }
     setCopyNotice({
-      message: `Saved ${count} ${count === 1 ? 'graph' : 'graphs'} of “${project.title}” to the folder “${written.folder.join(' / ')}” of My library.${rest}`,
+      message: `Saved ${count} ${count === 1 ? 'graph' : 'graphs'} of “${project.title}” to the folder “${written.folder.join(' / ')}” of My graphs.${rest}`,
       durationMs: 5000,
     })
     return true
@@ -813,7 +813,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       if (added) openGistGraph(added.file, next.graphs)
     })
   }
-  /** Adds a copy of a graph of My library to the project, with a new identity. */
+  /** Adds a copy of a graph of My graphs to the project, with a new identity. */
   const copyToGistProject = (entry: LibraryEntry) => {
     let document: CanonicalDocument
     try {
@@ -898,7 +898,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     unsavedChanges,
     discardableChanges,
     graphName,
-    /** Where the open graph is saved: in My library, in the open project, or nowhere yet. */
+    /** Where the open graph is saved: in My graphs, in the open project, or nowhere yet. */
     savedIn: (projectBound ? 'project' : !ephemeral && boundId !== null ? 'library' : null) as 'project' | 'library' | null,
     /** The header names a temporary graph, which cannot be renamed there. */
     temporaryName: ephemeral && !projectBound,

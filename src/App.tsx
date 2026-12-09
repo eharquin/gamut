@@ -1404,7 +1404,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
    * Applies a registered definition with its standard interpretation and
    * visualizer (ALG-004). The expressions stay as they are and are read again
    * in the new algebra: `A = (1, 1)` is a point of either. A graph saved in
-   * My library or in a project asks first, since its next save stores it in
+   * My graphs or in a project asks first, since its next save stores it in
    * the new algebra; one undo restores the former algebra.
    */
   const selectAlgebra = (algebraId: string) => {
@@ -1433,7 +1433,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       : []
     const question = algebraSwitchQuestion({
       broken, from, to,
-      savedAs: savedIn === null ? null : { name: graphName, place: savedIn === 'project' ? 'in the project' : 'in My library' },
+      savedAs: savedIn === null ? null : { name: graphName, place: savedIn === 'project' ? 'in the project' : 'in My graphs' },
     })
     if (question !== null && !window.confirm(question)) return
     if (playback.anyPlaying) playback.stopAll()

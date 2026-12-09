@@ -39,7 +39,7 @@ type Pending =
 
 /**
  * A project opened from a gist (#428): its graphs, read-only like examples,
- * which open in the same temporary session or are copied into My library.
+ * which open in the same temporary session or are copied into My graphs.
  */
 export type SharedProject = Readonly<{
   title: string
@@ -55,7 +55,7 @@ export type SharedProject = Readonly<{
   link: string
   onOpen(graph: LibraryExample): void
   onAdd(graph: LibraryExample): void
-  /** Copies every graph of the project into a new folder of My library. */
+  /** Copies every graph of the project into a new folder of My graphs. */
   /** Returns whether the project was saved. */
   onSave(): boolean
   /** Editing the project as its owner (#460); absent where it cannot be edited at all. */
@@ -98,7 +98,7 @@ export type ProjectEditing = Readonly<{
   onRenameFolder(path: FolderPath, name: string): void
   onDeleteFolder(path: FolderPath): void
   onRenameProject(title: string): void
-  /** Adds a copy of a graph of My library to the project. */
+  /** Adds a copy of a graph of My graphs to the project. */
   onCopy(entry: LibraryEntry): void
 }>
 
@@ -115,7 +115,7 @@ export type LibraryPanelProps = Readonly<{
    */
   overlayHost: HTMLElement | null
   entries: readonly LibraryEntry[]
-  /** Every folder of My library, empty ones included (STORE-016). */
+  /** Every folder of My graphs, empty ones included (STORE-016). */
   folders: readonly FolderPath[]
   folderActions: LibraryFolderActions
   /** The registered algebras, in filter order; the filter shows their family, such as `VGA`. */
@@ -145,7 +145,7 @@ export type LibraryPanelProps = Readonly<{
   onDelete(entry: LibraryEntry): void
   /** Opens an example unbound from any library graph. */
   onOpenExample(example: LibraryExample): void
-  /** Stores a copy of an example in My library. */
+  /** Stores a copy of an example in My graphs. */
   onAddExample(example: LibraryExample): void
   /** In a temporary session: copies the scene into the library. */
   onAddScene(): void
@@ -295,7 +295,7 @@ function matches(query: string, ...texts: readonly (string | undefined)[]): bool
 }
 
 const LIBRARY_SECTIONS: readonly Readonly<{ id: Section; label: string }>[] = [
-  { id: 'mine', label: 'My library' },
+  { id: 'mine', label: 'My graphs' },
   { id: 'examples', label: 'Examples' },
 ]
 const PROJECT_SECTION: Readonly<{ id: Section; label: string }> = { id: 'project', label: 'Project' }
@@ -303,10 +303,10 @@ const PROJECT_SECTION: Readonly<{ id: Section; label: string }> = { id: 'project
 /**
  * The library panel (#266, STORE-014, A11Y-010), docked on the right of the
  * workspace so that the viewport resizes beside it, and laid over the
- * viewport on a narrow window. It opens on **My library**, the graphs of the
+ * viewport on a narrow window. It opens on **My graphs**, the graphs of the
  * local library (#212) with New, Open, Rename, Duplicate, Delete, and Save as
  * new graph; **Examples** lists the shipped, read-only examples, which open
- * unbound or are copied into My library. An algebra filter applies to both
+ * unbound or are copied into My graphs. An algebra filter applies to both
  * sections. Delete, and discarding unsaved changes, are confirmed inside the
  * panel; Escape answers a confirmation before it closes the panel.
  */
@@ -340,13 +340,13 @@ export function LibraryPanel({
   const collapse = useLibraryFolderCollapse(temporarySession)
   const [renamingFolder, setRenamingFolder] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
-  // An export or import reports in My library, whichever section was shown, and in the live region.
+  // An export or import reports in My graphs, whichever section was shown, and in the live region.
   useEffect(() => {
     if (!archiveReport) return
     setSection('mine')
     setAnnouncement(archiveReport.message)
   }, [archiveReport])
-  // A library problem is shown in My library too.
+  // A library problem is shown in My graphs too.
   useEffect(() => { if (diagnostic) setSection('mine') }, [diagnostic])
 
   // Focus moves into the panel on open and returns to the button that opened it.
@@ -412,7 +412,7 @@ export function LibraryPanel({
     if (!project || graph.id === project.openId) return
     // Moving between the graphs of a project discards the changes of the open
     // one without asking: they are read-only, and Save keeps a copy. Leaving
-    // any other graph with changes, such as one of My library, still asks.
+    // any other graph with changes, such as one of My graphs, still asks.
     // An editable project is the storage of its graphs: leaving changes asks (#460).
     if (unsavedChanges && (project.openId === null || editing?.access === 'editable')) setPending({ kind: 'discard', then: 'project', example: graph })
     else project.onOpen(graph)
@@ -725,9 +725,7 @@ export function LibraryPanel({
           />
         </label>
         {section === 'mine' && <>
-          <button type="button" className="library-new" aria-label="New graph" title="New graph" onClick={requestNew}>
-            <span aria-hidden="true">+</span>
-          </button>
+          <button type="button" className="library-new" onClick={requestNew}>New graph</button>
           <button type="button" className="library-new-folder" onClick={() => createFolder([])}>Add folder</button>
           <ActionsDisclosure label="More library actions" title="Save as new graph, import or export a graph or the library">
             {!naming && !savingAsNew && (
@@ -786,6 +784,7 @@ export function LibraryPanel({
         )}
         {/* The Project section shows every graph of the project: it has no algebra filter. */}
         {section !== 'project' && <div className="library-filter" role="group" aria-label="Filter by algebra">
+          <span className="library-filter-label" aria-hidden="true">Filters:</span>
           {filters.map((filter) => (
             <button
               key={filter.algebraId ?? 'all'}
@@ -972,12 +971,11 @@ export function LibraryPanel({
               <button type="button" onClick={onDismissArchiveReport}>Dismiss</button>
             </div>
           )}
-          {shownEntries.length === 0 && shownFolders.length === 0 ? (
+          {/* An algebra filter that keeps nothing leaves the list empty, without a message (#542). */}
+          {shownEntries.length === 0 && shownFolders.length === 0 ? (searching || entries.length === 0) && (
             <p className="library-empty">{searching
               ? `No saved graph matches “${query.trim()}”.`
-              : entries.length === 0
-                ? 'No saved graphs yet. Save keeps the open graph here.'
-                : 'No saved graphs in this algebra.'}</p>
+              : 'No saved graphs yet. Save keeps the open graph here.'}</p>
           ) : (
             <LibraryTree
               label="Saved graphs"

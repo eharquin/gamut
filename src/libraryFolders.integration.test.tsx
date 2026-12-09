@@ -197,7 +197,7 @@ describe('library folders (STORE-016, A11Y-011)', () => {
     // A drawing is made once: the library reopens with it.
     fireEvent.click(screen.getByRole('button', { name: 'Library' }))
     openLibrary()
-    fireEvent.click(within(panel()).getByRole('tab', { name: 'My library' }))
+    fireEvent.click(within(panel()).getByRole('tab', { name: 'My graphs' }))
     expect(within(panel()).getByRole('button', { name: 'Open Rotation talk' }).querySelector('svg.scene-thumbnail')!.querySelectorAll('line, polygon').length).toBeGreaterThan(2)
   })
 

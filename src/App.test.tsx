@@ -5193,7 +5193,7 @@ describe('local library of named graphs (#212)', () => {
     switchToPga()
     expect(confirm).toHaveBeenCalledOnce()
     // One question; its expression is valid in both algebras, so it only names the save (#509).
-    expect(confirm.mock.calls[0][0]).toBe('“Two algebras” is saved in My library as a VGA graph; saving it then stores it as a PGA graph.\n\nSwitch to PGA? One undo switches back.')
+    expect(confirm.mock.calls[0][0]).toBe('“Two algebras” is saved in My graphs as a VGA graph; saving it then stores it as a PGA graph.\n\nSwitch to PGA? One undo switches back.')
     expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
     expect(saveButton()).toHaveAccessibleName('Save')
 
@@ -5473,7 +5473,7 @@ describe('local library of named graphs (#212)', () => {
   describe('library panel (#266)', () => {
     const libraryButton = () => screen.getByRole('button', { name: 'Library' })
 
-    it('is a labelled region beside the viewport, opens on My library, and returns focus on close', () => {
+    it('is a labelled region beside the viewport, opens on My graphs, and returns focus on close', () => {
       render(<App />)
       libraryButton().focus()
       fireEvent.click(libraryButton())
@@ -5483,10 +5483,10 @@ describe('local library of named graphs (#212)', () => {
       // Docked next to the workspace, which resizes instead of being covered.
       expect(panel).not.toHaveClass('is-overlay')
       expect(panel.parentElement).toBe(screen.getByRole('main').parentElement)
-      const mine = within(panel).getByRole('tab', { name: 'My library' })
+      const mine = within(panel).getByRole('tab', { name: 'My graphs' })
       expect(mine).toHaveAttribute('aria-selected', 'true')
       expect(mine).toHaveFocus()
-      expect(within(panel).getByRole('tabpanel')).toHaveAccessibleName('My library')
+      expect(within(panel).getByRole('tabpanel')).toHaveAccessibleName('My graphs')
 
       // Arrow keys move between the sections.
       fireEvent.keyDown(mine, { key: 'ArrowRight' })
@@ -5625,10 +5625,10 @@ describe('local library of named graphs (#212)', () => {
       expect(index()).toHaveLength(2)
 
       // An example opened unchanged is left without confirmation (#266).
-      // Opened again, the panel shows My library.
+      // Opened again, the panel shows My graphs.
       fireEvent.click(libraryButton())
       panel = openLibrary()
-      expect(within(panel).getByRole('tab', { name: 'My library' })).toHaveAttribute('aria-selected', 'true')
+      expect(within(panel).getByRole('tab', { name: 'My graphs' })).toHaveAttribute('aria-selected', 'true')
       expect(within(panel).getByRole('button', { name: 'Open VGA 2D Rotation Example' })).not.toHaveAttribute('aria-current')
       fireEvent.click(within(panel).getByRole('tab', { name: 'Examples' }))
       fireEvent.click(within(panel).getByRole('button', { name: 'Open example VGA 2D Rotation Example' }))

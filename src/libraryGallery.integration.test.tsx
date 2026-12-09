@@ -142,7 +142,7 @@ describe('library gallery (STORE-014)', () => {
 
     fireEvent.click(within(library).getByRole('tab', { name: 'Examples' }))
     fireEvent.click(within(library).getByRole('button', { name: 'Add Points and lines to my library' }))
-    fireEvent.click(within(library).getByRole('tab', { name: 'My library' }))
+    fireEvent.click(within(library).getByRole('tab', { name: 'My graphs' }))
     expect(within(library).getByRole('button', { name: 'Open Points and lines' })).toBeInTheDocument()
   })
 })

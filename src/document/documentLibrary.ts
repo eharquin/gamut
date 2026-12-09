@@ -223,7 +223,7 @@ function migrationSnapshot(storage: LibraryStorage, options: LibraryOptions, now
 
 export type LibraryRead = Readonly<{
   entries: readonly LibraryEntry[]
-  /** Every folder of My library, empty ones included (STORE-016). */
+  /** Every folder of My graphs, empty ones included (STORE-016). */
   folders: readonly FolderPath[]
   /** Set when the library could not be read in full; the entries are what could. */
   diagnostic: string | null
@@ -645,7 +645,7 @@ export function importGraphsToLibrary(
   return { entries, folders: allFolders, folder: root }
 }
 
-/** Creates an empty folder in My library, inside an existing parent (STORE-016). */
+/** Creates an empty folder in My graphs, inside an existing parent (STORE-016). */
 export function createLibraryFolder(
   storage: LibraryStorage | null,
   path: FolderPath,

@@ -13,7 +13,7 @@ export type LibraryFolderControls = Readonly<{
   onRenamingChange(renaming: boolean): void
   onRename(name: string): string | null
   onDelete(): void
-  /** Whether deleting the folder deletes its graphs too, as in My library (#519). */
+  /** Whether deleting the folder deletes its graphs too, as in My graphs (#519). */
   deletesContents?: boolean
   actions?: ReactNode
 }>

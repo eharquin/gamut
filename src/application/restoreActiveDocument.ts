@@ -12,7 +12,7 @@ import { requireAvailableAlgebra } from './algebraAvailability'
 
 /** The status after a failed restore (#275). */
 export const HELD_STORED_DOCUMENT = 'Nothing is saved over it until you edit this graph, and it is then kept for a version of GAMUT that can read it.'
-export const UNKEPT_STORED_DOCUMENT = 'STORE_NOT_KEPT: The stored graph that could not be restored cannot be kept, so this graph is not saved automatically; save it in My library.'
+export const UNKEPT_STORED_DOCUMENT = 'STORE_NOT_KEPT: The stored graph that could not be restored cannot be kept, so this graph is not saved automatically; save it in My graphs.'
 
 export type ActiveDocumentRestore =
   /** Nothing was stored: the editor opens its first-run document. */

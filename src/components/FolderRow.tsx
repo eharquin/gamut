@@ -48,7 +48,7 @@ type FolderRowProps = Readonly<{
   /** Absent for a read-only folder. */
   onDelete?(): void
   /**
-   * Whether the × deletes what the folder holds with it, as in My library,
+   * Whether the × deletes what the folder holds with it, as in My graphs,
    * after a confirmation: it is then named "Delete folder" and turns to the
    * error color, where "Remove folder" keeps the rows or graphs it held (#519).
    */
