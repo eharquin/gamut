@@ -61,8 +61,13 @@ Add a third algebra beside VGA(2) and PGA(2)
 - CGA(2) requirements, convention version 1, and reference fixtures computed
   independently of GAMUT;
 - a CGA(n) algebra definition for dimension 2, with its conformance suite;
-- its basis symbols, null aliases and constructors in the language;
-- points, point pairs, circles and lines drawn and dragged on the canvas;
+- its basis `e1` to `e4`, the null constants `n0` and `ninf`, and its
+  constructors in the language;
+- display frames of CGA(2): values written in the null frame `n0, e1, e2,
+  ninf` by default, or in the diagonal frame; VGA(2) and PGA(2) keep their
+  canonical frame;
+- points, point pairs, circles and lines drawn on the canvas; points and
+  circles dragged;
 - switching a graph to and from CGA(2);
 - example graphs checked against an independent implementation;
 - long lists of numbers and points stored as packed columns.

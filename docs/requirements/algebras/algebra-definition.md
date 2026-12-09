@@ -2,6 +2,9 @@
 
 **Status:** Draft for review
 **Date:** 2026-07-28
+**Amended:** 2026-12-09, ALG-034 and ALG-036 given Milestone commitment;
+ALG-034 takes from ALG-035 the mixing of non-conflicting symbols; ALG-037
+and ALG-038 added for CGA(2) and display frames (#496)
 **License:** MIT
 
 ## 1. Purpose
@@ -113,19 +116,23 @@ application capabilities and are not implemented by an engine.
   storage, coefficient access, equality, and canonical owned-value serialization
   shall use the canonical basis independently of source notation.
 
-ALG-034 through ALG-036 have **Planned** commitment until a milestone explicitly
-introduces multiple source basis frames or basis profiles:
+ALG-034 and ALG-036 have **Milestone** commitment and are first applied by the
+[CGA 2D Foundation milestone](../milestones/cga-2d-foundation.md), for derived
+constants and display frames. ALG-035 keeps **Planned** commitment until a
+milestone introduces basis profiles that give one source symbol two meanings;
+the mixing of symbols whose meanings do not conflict belongs to ALG-034:
 
 - **ALG-034:** A definition may register stable source basis frames. Each frame
   shall declare its identifier, symbols, and linear map into the canonical
   basis. A frame advertised as complete shall contain an invertible map;
   individual derived aliases may form a partial frame. Map coefficients, basis
-  orientation, and normalization factors are versioned conventions.
-- **ALG-035:** Source frames and aliases whose symbol meanings do not conflict
-  shall be available simultaneously and may be mixed in one expression. If two
-  profiles assign different values to the same source symbol, the definition
-  shall expose a validated `basisProfileId` parameter and the document shall
-  select one profile explicitly. Profile changes preserve source and item
+  orientation, and normalization factors are versioned conventions. Symbols of
+  registered frames and aliases whose meanings do not conflict shall be
+  available simultaneously and may be mixed in one expression, as
+  `n0 + 2e1 + 2.5ninf`.
+- **ALG-035:** If two profiles assign different values to the same source
+  symbol, the definition shall expose a validated `basisProfileId` parameter
+  and the document shall select one profile explicitly. Profile changes preserve source and item
   identities, then deterministically reevaluate without rewriting notation.
 - **ALG-036:** Resolving a registered basis symbol shall construct its canonical
   owned value before algebra operations begin. Changing the source or display
@@ -134,10 +141,47 @@ introduces multiple source basis frames or basis profiles:
   selected registered frame, or source notation without changing evaluation.
 
 A null basis is therefore not a different metric merely because its Gram matrix
-is off-diagonal. For example, a CGA definition may expose diagonal generators
-and derived null aliases such as `e0` and `einf` simultaneously, with their
-linear combinations, signs, scales, inner product, and orientation fixed by the
-CGA convention version. The future CGA requirements own those concrete formulas.
+is off-diagonal. For example, the CGA definition exposes the diagonal
+generators `e1` to `e4` and the derived null constants `n0` and `ninf`
+simultaneously, with their linear combinations, signs, scales, inner product,
+and orientation fixed by the CGA convention version. The
+[CGA requirements](cga.md) own those concrete formulas.
+
+ALG-037 is **Core**; ALG-038 has **Milestone** commitment and is first applied
+by the CGA 2D Foundation milestone:
+
+- **ALG-037:** The canonical basis of every configuration (ALG-033) shall be
+  orthogonal: its Gram matrix is diagonal, whatever the squares of its
+  generators (+1, -1, or 0). A source blade name written `e` followed by
+  generator indices shall denote only a blade of that basis. Any other named
+  vector, such as a null vector of a conformal model, shall be a registered
+  named constant (ALG-032), never a generator index or a segment of a compound
+  blade name, and shall be combined with operators: `n0 ^ e1`, not `n0e1`.
+  This follows
+  the common notation of the literature and libraries, where a juxtaposed
+  blade name is unambiguous only in an orthogonal basis.
+- **ALG-038:** A definition may declare **display frames** in which values are
+  written for reading. A display frame shall declare its identifier, label,
+  vectors as linear combinations of the canonical generators, their order, and
+  the source text of each of its blades. The frame shall be invertible; its
+  blades are the outer products of its vectors in the declared order. The text
+  of a blade shall be valid source of the algebra that evaluates to that
+  blade, such as the outer product `n0^e1` of registered symbols or
+  `n0^e12^ninf`, where the frame vectors `e1` and `e2` are generators. One
+  frame is the definition's default; an algebra that declares one frame shows
+  no choice.
+  A display frame changes only the written form of a value: owned values,
+  evaluation, canonical inspection (ALG-033), canonical documents, and scene
+  links are unchanged, and the chosen frame is a reading preference of the
+  user, not part of a document. A value written in a frame at full precision,
+  the shortest decimal form that reads back as the same binary64 number, and
+  read again as source shall evaluate to the same value up to the rounding of
+  the frame conversion, within the fixture tolerance of the convention. Terms
+  omitted as
+  approximated in display shall be decided on the frame coordinates, not on
+  the canonical ones. Frames are versioned with the convention that declares
+  them. The orientation of the pseudoscalar is a convention, not a display
+  frame.
 
 Different definitions may use different conforming backends. A specialized
 sparse engine or future Rust/Wasm backend shall not change document semantics.
