@@ -154,6 +154,10 @@ export type LibraryPanelProps = Readonly<{
   /** The outcome of the last library export or import, shown until dismissed. */
   archiveReport: LibraryArchiveReport | null
   onDismissArchiveReport(): void
+  /** Opens a graph file in place of the open graph, as Import did in the header (#541). */
+  onImportGraph(): void
+  /** Downloads the open graph as a `.gamut.json` file. */
+  onExportGraph(): void
   /** Downloads the whole library as a `.zip` archive (STORE-017). */
   onExportLibrary(): void
   /** Imports a `.zip` archive into a new folder (STORE-018). */
@@ -312,7 +316,7 @@ export function LibraryPanel({
   returnFocusRef, overlayHost, entries, folders, folderActions, algebras, openId, naming, diagnostic,
   unsavedChanges, temporarySession, currentName,
   onSaveAs, onSaveAsNew, onNew, onOpen, onRename, onDuplicate, onDelete,
-  onOpenExample, onAddExample, onAddScene, graphThumbnail, exampleThumbnail, archiveReport, onDismissArchiveReport, onExportLibrary, onImportLibrary, project = null, onClose,
+  onOpenExample, onAddExample, onAddScene, graphThumbnail, exampleThumbnail, archiveReport, onDismissArchiveReport, onImportGraph, onExportGraph, onExportLibrary, onImportLibrary, project = null, onClose,
 }: LibraryPanelProps) {
   const SECTIONS = project ? [PROJECT_SECTION, ...LIBRARY_SECTIONS] : LIBRARY_SECTIONS
   const editing = project?.editing ?? null
@@ -723,7 +727,7 @@ export function LibraryPanel({
             <span aria-hidden="true">+</span>
           </button>
           <button type="button" className="library-new-folder" onClick={() => createFolder([])}>Add folder</button>
-          <ActionsDisclosure label="More library actions" title="Save as new graph, export or import the library">
+          <ActionsDisclosure label="More library actions" title="Save as new graph, import or export a graph or the library">
             {!naming && !savingAsNew && (
               <button
                 type="button"
@@ -731,6 +735,9 @@ export function LibraryPanel({
                 onClick={() => { setNameDraft(`${currentName} copy`); setSavingAsNew(true) }}
               >Save as new graph…</button>
             )}
+            {/* A graph file, opened in place of the open graph or written from it (#541). */}
+            <button type="button" className="library-archive" onClick={onImportGraph}>Import graph file…</button>
+            <button type="button" className="library-archive" onClick={onExportGraph}>Export open graph</button>
             <button type="button" className="library-archive" onClick={onExportLibrary}>Export library</button>
             <button
               type="button"

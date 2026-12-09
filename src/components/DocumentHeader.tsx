@@ -2,7 +2,7 @@ import { useRef, type ChangeEvent, type RefObject } from 'react'
 import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
 import type { ThemeMode } from '../document/canonicalDocument'
 import type { InterfaceAccent } from '../presentation/interfaceAccent'
-import { DocumentCommands, GraphNameField, LibraryCommands } from './DocumentCommands'
+import { CopyLinkButton, GraphNameField, LibraryCommands } from './DocumentCommands'
 import { SettingsMenu } from './SettingsMenu'
 import { GamutLogo } from './GamutLogo'
 import { DiscardConfirm } from './DiscardConfirm'
@@ -16,6 +16,8 @@ export type DocumentHeaderRefs = Readonly<{
   saveButtonRef: RefObject<HTMLButtonElement | null>
   /** The Library button, which opens the library panel and takes focus back when it closes. */
   libraryButtonRef: RefObject<HTMLButtonElement | null>
+  /** The hidden file field of Import, which the library's Import graph file opens (#541). */
+  importInputRef: RefObject<HTMLInputElement | null>
 }>
 
 export type DocumentHeaderActions = Readonly<{
@@ -24,7 +26,6 @@ export type DocumentHeaderActions = Readonly<{
   toggleLibrary(): void
   /** Opens a document file chosen in the file dialog. */
   importFile(file: File): Promise<void>
-  exportDocument(): void
   copyLink(): void
   changeTheme(theme: ThemeMode): void
   changeAccent(accent: InterfaceAccent): void
@@ -105,7 +106,6 @@ export function DocumentHeader({
   refs,
   actions,
 }: DocumentHeaderProps) {
-  const importInputRef = useRef<HTMLInputElement>(null)
   const logoRef = useRef<HTMLButtonElement>(null)
   // The logo does nothing on a click: only a long press, which closes its G,
   // opens it as a graph.
@@ -204,7 +204,7 @@ export function DocumentHeader({
         )}
       </div>
       <input
-        ref={importInputRef}
+        ref={refs.importInputRef}
         className="document-file-input"
         type="file"
         accept="application/json,.json,.gamut.json,.multivector.json"
@@ -213,7 +213,7 @@ export function DocumentHeader({
       />
       <div className="header-end">
         <div className="header-actions">
-          {/* Three groups: the open graph, the document file, the display. */}
+          {/* Two groups: the open graph and the display. */}
           <div className="header-group header-group-graph" role="group" aria-label="Graph">
             {!project && graphNameField}
             <LibraryCommands
@@ -224,14 +224,8 @@ export function DocumentHeader({
               saveRef={refs.saveButtonRef}
               libraryRef={refs.libraryButtonRef}
             />
-          </div>
-          <div className="header-group" role="group" aria-label="Document file">
-            <DocumentCommands
-              onImport={() => importInputRef.current?.click()}
-              onExport={actions.exportDocument}
-              onCopyLink={actions.copyLink}
-              sharing={sharing}
-            />
+            {/* Sharing the open graph stays by Save; import and export are in the library (#541). */}
+            <CopyLinkButton onCopyLink={actions.copyLink} sharing={sharing} />
           </div>
           <div className="header-group" role="group" aria-label="Display">
             <SettingsMenu

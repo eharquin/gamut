@@ -1724,16 +1724,17 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     while (taken.has(id)) id = `item-${nextId.current++}`
     return id
   }
+  const importInputRef = useRef<HTMLInputElement>(null)
   const documentHeaderRefs: DocumentHeaderRefs = {
     saveButtonRef,
     libraryButtonRef,
+    importInputRef,
   }
   const documentHeaderActions: DocumentHeaderActions = {
     renameGraph: renameOpenGraph,
     saveToLibrary: saveToLibraryRequest,
     toggleLibrary,
     importFile: importDocumentFile,
-    exportDocument,
     copyLink: () => void copyScene(),
     changeTheme: setTheme,
     changeAccent,
@@ -2204,6 +2205,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
           exampleThumbnail={(example) => <SceneThumbnail document={example.document} registry={algebraRegistry} />}
           archiveReport={archiveReport}
           onDismissArchiveReport={librarySession.dismissArchiveReport}
+          onImportGraph={() => importInputRef.current?.click()}
+          onExportGraph={exportDocument}
           onExportLibrary={() => { void exportLibrary() }}
           onImportLibrary={(file) => { void importLibrary(file) }}
           project={librarySession.sharedProject}
