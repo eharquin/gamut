@@ -356,7 +356,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       document: import.meta.env.MODE === 'test'
         ? expressionDocument([{ id: 'item-1', source: 'vector(2, 1)' }])
         : firstRunDocument(),
-      theme: 'system' as ThemeMode,
+      // A first visit opens in the light theme; Settings › Theme changes it (#536).
+      theme: 'light' as ThemeMode,
       diagnostic: (sceneDiagnostic ?? null) as string | null,
     }
     if (import.meta.env.MODE === 'test' || embed !== null) return fallback

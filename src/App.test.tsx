@@ -227,7 +227,7 @@ describe('VGA 2D vertical slice', () => {
     const header = document.querySelector('header.app-header') as HTMLElement
     const group = header.querySelector('.header-actions') as HTMLElement
     expect(within(group).getAllByRole('button').map((button) => button.getAttribute('aria-label')))
-      .toEqual(['Save (unsaved changes)', 'Library', 'Import document', 'Export document', 'Copy link', 'Switch to dark theme', 'Settings'])
+      .toEqual(['Save (unsaved changes)', 'Library', 'Import document', 'Export document', 'Copy link', 'Settings'])
     for (const name of ['Import document', 'Export document', 'Copy link'])
       expect(within(group).getByRole('button', { name })).toHaveAttribute('title', name)
 
@@ -2767,22 +2767,18 @@ describe('VGA 2D vertical slice', () => {
     expect(document.documentElement).toHaveAttribute('data-theme', 'light')
   })
 
-  it('switches between light and dark from the header, starting from the system theme', () => {
+  it('opens in the light theme, chosen in Settings, with no theme button in the header (#536)', () => {
     render(<App />)
-    expect(document.documentElement).toHaveAttribute('data-theme', 'system')
-    const header = screen.getByRole('banner')
-    const settings = within(header).getByRole('button', { name: 'Settings' })
-    const toggle = within(header).getByRole('button', { name: 'Switch to dark theme' })
-    expect(toggle.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-
-    fireEvent.click(toggle)
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
-    fireEvent.click(within(header).getByRole('button', { name: 'Switch to light theme' }))
     expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+    const header = screen.getByRole('banner')
+    expect(within(header).queryByRole('button', { name: /theme/i })).toBeNull()
 
-    // The settings menu still offers the system theme.
     openSettings()
-    fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), { target: { value: 'system' } })
+    const theme = screen.getByRole('combobox', { name: 'Theme' })
+    expect(theme).toHaveValue('light')
+    fireEvent.change(theme, { target: { value: 'dark' } })
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    fireEvent.change(theme, { target: { value: 'system' } })
     expect(document.documentElement).toHaveAttribute('data-theme', 'system')
   })
 
@@ -5146,7 +5142,7 @@ describe('local library of named graphs (#212)', () => {
     ])).toEqual([
       ['Graph', ['Open graph name'], ['Save (unsaved changes)', 'Library']],
       ['Document file', [], ['Import document', 'Export document', 'Copy link']],
-      ['Display', [], ['Switch to dark theme', 'Settings']],
+      ['Display', [], ['Settings']],
     ])
   })
 
