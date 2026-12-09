@@ -2058,27 +2058,27 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                   viewportLocked={viewportLocked}
                   onViewportLockChange={toggleViewportLock}
                 />
-                {/* While locked, a padlock says so and unlocks in one press. */}
-                {viewportLocked && <button
-                  type="button"
-                  className="viewport-command viewport-unlock"
-                  onClick={toggleViewportLock}
-                  aria-label="Unlock viewport"
-                  title="The view is locked: unlock it"
+                {/* While locked, a small padlock says so; the lock is set from the menu only (#553). */}
+                {viewportLocked && <span
+                  className="viewport-lock-mark"
+                  role="img"
+                  aria-label="Viewport locked"
+                  title="The view is locked: unlock it in the canvas options"
                 >
-                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
                     <rect x="3.25" y="7" width="9.5" height="7" rx="1.25" fill="none" />
                     <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" fill="none" strokeLinecap="round" />
                   </svg>
-                </button>}
+                </span>}
               </div>}
               <div className="viewport-navigation">
+              {/* Locked, the view cannot move: its zoom buttons are not shown (#553). */}
+              {!viewportLocked && <>
               <button
                 type="button"
                 className="viewport-command"
                 onClick={() => navigation.zoom(1.25)}
                 aria-label="Zoom in"
-                disabled={viewportLocked}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                   <line x1="8" y1="3" x2="8" y2="13" strokeLinecap="round" />
@@ -2090,12 +2090,12 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 className="viewport-command"
                 onClick={() => navigation.zoom(0.8)}
                 aria-label="Zoom out"
-                disabled={viewportLocked}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                   <line x1="3" y1="8" x2="13" y2="8" strokeLinecap="round" />
                 </svg>
               </button>
+              </>}
               {!embed && <>
               <ZoomLevelField
                 pixelsPerUnit={viewport.pixelsPerUnit}
@@ -2106,7 +2106,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               />
               </>}
               {/* Last, so that nothing moves when it hides at the home view (#539). */}
-              {!navigation.atHome && <button
+              {!viewportLocked && !navigation.atHome && <button
                 type="button"
                 className="viewport-command"
                 onClick={() => {
@@ -2116,7 +2116,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 }}
                 aria-label="Home view"
                 title="Home view: the origin at 100 % (Home)"
-                disabled={viewportLocked}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M2.5 7.5 8 2.75l5.5 4.75M4 6.25v7h8v-7" fill="none" strokeLinecap="round" strokeLinejoin="round" />

@@ -3908,8 +3908,18 @@ code {
   opacity: 1;
 }
 
-.viewport-unlock {
-  color: var(--accent);
+.viewport-lock-mark {
+  width: 26px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.viewport-lock-mark svg rect,
+.viewport-lock-mark svg path {
+  stroke: currentColor;
+  stroke-width: 1.75;
 }
 
 .viewport-navigation {
