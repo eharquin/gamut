@@ -3805,10 +3805,19 @@ code {
 }
 
 /* Takes the slider off the canvas (#479), shown with the slider's hover or focus. */
+/* A slider of the canvas keeps room at its right for its ×, centered on its height (#537). */
+.canvas-slider {
+  position: relative;
+  padding-inline-end: 26px;
+}
+
 .canvas-slider-remove {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
   width: 24px;
   height: 24px;
-  margin-inline-start: auto;
   display: grid;
   place-items: center;
   padding: 0;
