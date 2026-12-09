@@ -18,7 +18,7 @@ This record tracks the evidence required to accept release 0.5.0:
 This release is **accepted as published, and deprecated**. The evidence still
 marked pending below was not collected: GAMUT is used through the online tool,
 which serves the latest release, and the effort goes to validating that one.
-From 0.6.7, a release is accepted after a manual check on Windows and on macOS
+From 0.7.0, a release is accepted after a manual check on Windows and on macOS
 with Safari ([project workflow](../project-workflow.md#7-accept-a-release-and-deprecate-the-earlier-ones)).
 
 ## Reference environment
