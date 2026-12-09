@@ -25,6 +25,13 @@ export type PseudoscalarNode = Readonly<{
   span: SourceSpan
 }>
 
+/** A named constant the active algebra registers, such as `n0` or `ninf` in CGA (section 5). */
+export type SymbolNode = Readonly<{
+  kind: 'symbol'
+  name: string
+  span: SourceSpan
+}>
+
 export type PropertyExpressionNode = Readonly<{
   kind: 'property-expression'
   object: SurfaceExpressionNode
@@ -113,6 +120,7 @@ export type SurfaceExpressionNode =
   | BasisBladeNode
   | ReferenceNode
   | PseudoscalarNode
+  | SymbolNode
   | PropertyExpressionNode
   | UnaryExpressionNode
   | BinaryExpressionNode
@@ -151,6 +159,7 @@ export type CoreExpressionNode =
       index: CoreExpressionNode
     }>)
   | (CoreNodeBase & Readonly<{ kind: 'pseudoscalar' }>)
+  | (CoreNodeBase & Readonly<{ kind: 'symbol'; name: string }>)
   | (CoreNodeBase &
       Readonly<{
         kind: 'basis-blade'

@@ -5,6 +5,7 @@ export type TokenKind =
   | 'vector'
   | 'pseudoscalar'
   | 'constant'
+  | 'symbol'
   | 'blade'
   | 'identifier'
   | 'equals'
@@ -58,12 +59,54 @@ function diagnostic(message: string, span: SourceSpan): TokenizeResult {
   }
 }
 
+const NO_SYMBOLS: ReadonlySet<string> = new Set()
+
+/**
+ * The parts of a name that only juxtaposes registered symbols and compact
+ * blades, at least one of them a symbol, such as `n0e1` or `n0ninf`; null
+ * for any other name. Registered symbols are complete names, never segments
+ * of a blade (section 6).
+ */
+function compoundSymbol(text: string, symbols: ReadonlySet<string>): readonly string[] | null {
+  const split = (rest: string): string[] | null => {
+    if (rest === '') return []
+    for (const symbol of symbols) {
+      if (!rest.startsWith(symbol)) continue
+      const tail = split(rest.slice(symbol.length))
+      if (tail) return [symbol, ...tail]
+    }
+    const blade = /^e\d+/.exec(rest)
+    // A blade takes as many digits as it can, so `e12n0` reads e12 then n0.
+    for (let length = blade?.[0].length ?? 0; length > 1; length -= 1) {
+      const tail = split(rest.slice(length))
+      if (tail) return [rest.slice(0, length), ...tail]
+    }
+    return null
+  }
+  const parts = split(text)
+  return parts && parts.length > 1 && parts.some((part) => symbols.has(part)) ? parts : null
+}
+
+function compoundDiagnostic(text: string, parts: readonly string[], span: SourceSpan): TokenizeResult {
+  return {
+    ok: false,
+    diagnostic: {
+      code: 'LANG_COMPOUND_SYMBOL',
+      severity: 'error',
+      message: `“${text}” is not a name: ${parts.filter((part) => !/^e\d+$/.test(part)).map((part) => `“${part}”`).join(' and ')} must be combined with an operator, as in ${parts.join(' ^ ')}.`,
+      span,
+    },
+  }
+}
+
 /**
  * Tokenizes the current scalar, vector, blade, property, and operator syntax.
  *
- * Token spans are half-open UTF-16 ranges in the preserved source.
+ * Token spans are half-open UTF-16 ranges in the preserved source. `symbols`
+ * are the names the active algebra registers, such as `n0` and `ninf` in
+ * CGA: each is read as one token before ordinary identifiers (section 6).
  */
-export function tokenize(source: string): TokenizeResult {
+export function tokenize(source: string, symbols: ReadonlySet<string> = NO_SYMBOLS): TokenizeResult {
   const tokens: Token[] = []
   let offset = 0
 
@@ -110,6 +153,8 @@ export function tokenize(source: string): TokenizeResult {
           text,
           span: { start: offset, end },
         })
+      } else if (symbols.has(text)) {
+        tokens.push({ kind: 'symbol', text, span: { start: offset, end } })
       } else if (/^e\d+$/.test(text)) {
         tokens.push({
           kind: 'blade',
@@ -117,6 +162,10 @@ export function tokenize(source: string): TokenizeResult {
           span: { start: offset, end },
         })
       } else {
+        const parts = symbols.size > 0 ? compoundSymbol(text, symbols) : null
+        if (parts) {
+          return compoundDiagnostic(text, parts, { start: offset, end })
+        }
         tokens.push({
           kind: 'identifier',
           text,

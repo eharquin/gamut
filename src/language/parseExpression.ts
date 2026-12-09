@@ -64,6 +64,16 @@ function arityText(entry: Readonly<{ arities: readonly number[]; minArity?: numb
   return `${arities.slice(0, -1).join(', ')} or ${arities[arities.length - 1]} arguments`
 }
 
+/** A registered symbol of the active algebra cannot be declared (section 3). */
+function reservedSymbol(name: string, span: SourceSpan): Diagnostic {
+  return {
+    code: 'LANG_RESERVED_NAME',
+    severity: 'error',
+    message: `“${name}” is a constant of the active algebra and cannot be redefined.`,
+    span,
+  }
+}
+
 function syntaxDiagnostic(message: string, span: SourceSpan): Diagnostic {
   return {
     code: 'LANG_SYNTAX',
@@ -99,6 +109,7 @@ function isScalarExpression(expression: SurfaceExpressionNode): boolean {
     case 'vector-constructor':
     case 'tuple':
     case 'pseudoscalar':
+    case 'symbol':
       return false
     case 'call-expression':
       return expression.callee === 'exp'
@@ -148,7 +159,7 @@ class Parser {
    * function declaration, or -1: a call followed by `=`.
    */
   private functionDeclarationEnd(): number {
-    if (this.current().kind !== 'identifier' ||
+    if ((this.current().kind !== 'identifier' && this.current().kind !== 'symbol') ||
         this.tokens[this.offset + 1]?.kind !== 'left-parenthesis') return -1
     let depth = 0
     for (let index = this.offset + 1; index < this.tokens.length; index += 1) {
@@ -169,6 +180,9 @@ class Parser {
     let index = this.offset + 2
     while (index < end) {
       const token = this.tokens[index]
+      if (token.kind === 'symbol') {
+        return { ok: false, diagnostic: reservedSymbol(token.text, token.span) }
+      }
       if (token.kind !== 'identifier') {
         return { ok: false, diagnostic: syntaxDiagnostic(
           `A parameter of “${identifier.text}” must be a name.`, token.span,
@@ -211,6 +225,10 @@ class Parser {
   parseDocumentExpression(): DocumentExpressionParseResult {
     let declaration: ParsedDocumentExpression['declaration'] = null
     const functionEnd = this.functionDeclarationEnd()
+    const head = this.current()
+    if (head.kind === 'symbol' && (functionEnd >= 0 || this.tokens[this.offset + 1]?.kind === 'equals')) {
+      return { ok: false, diagnostic: reservedSymbol(head.text, head.span) }
+    }
     if (functionEnd >= 0) {
       const identifier = this.current()
       if (RESERVED_FUNCTION_NAMES.has(identifier.text)) {
@@ -367,6 +385,7 @@ class Parser {
         isImplicitCoefficient(left.node) &&
         (this.current().kind === 'blade' ||
           this.current().kind === 'constant' ||
+          this.current().kind === 'symbol' ||
           this.current().kind === 'pseudoscalar')
 
       if (!explicit && !implicit) break
@@ -590,6 +609,10 @@ class Parser {
       }
     }
 
+
+    if (this.consume('symbol')) {
+      return { ok: true, node: { kind: 'symbol', name: token.text, span: token.span } }
+    }
 
     if (this.consume('pseudoscalar')) {
       return {
@@ -872,12 +895,13 @@ class Parser {
 }
 
 /**
- * Parses the current VGA(2) expression-language subset with owned spans.
+ * Parses the current expression-language subset with owned spans, reading
+ * `symbols`, the names the active algebra registers, as its constants.
  *
  * Nodes and diagnostics retain half-open UTF-16 source ranges.
  */
-export function parseExpression(source: string): ParseResult {
-  const tokenized = tokenize(source)
+export function parseExpression(source: string, symbols?: ReadonlySet<string>): ParseResult {
+  const tokenized = tokenize(source, symbols)
   if (!tokenized.ok) return tokenized
   return new Parser(tokenized.tokens).parse()
 }
@@ -885,8 +909,9 @@ export function parseExpression(source: string): ParseResult {
 /** Parses an optional named declaration followed by an expression. */
 export function parseDocumentExpression(
   source: string,
+  symbols?: ReadonlySet<string>,
 ): DocumentExpressionParseResult {
-  const tokenized = tokenize(source)
+  const tokenized = tokenize(source, symbols)
   if (!tokenized.ok) return tokenized
   return new Parser(tokenized.tokens).parseDocumentExpression()
 }

@@ -1,4 +1,4 @@
-import type { AlgebraEngine } from '../algebra/algebraEngine'
+import { registeredSymbols, type AlgebraEngine } from '../algebra/algebraEngine'
 import { pureScalar } from '../algebra/engineSupport'
 import {
   colorFrom,
@@ -118,7 +118,8 @@ function surfaceChildren(expression: SurfaceExpressionNode): readonly SurfaceExp
     case 'reference':
     case 'scalar-literal':
     case 'basis-blade':
-    case 'pseudoscalar': return []
+    case 'pseudoscalar':
+    case 'symbol': return []
   }
 }
 
@@ -169,6 +170,7 @@ function collectReferences(expression: SurfaceExpressionNode): Reference[] {
     case 'scalar-literal':
     case 'basis-blade':
     case 'pseudoscalar':
+    case 'symbol':
       return []
   }
 }
@@ -302,29 +304,30 @@ type ParsedPositionSource =
  * same object from one evaluation to the next, so it is not parsed again;
  * its source is checked too, in case a row object is reused with another.
  */
-const parsedValues = new WeakMap<ExpressionItem, Readonly<{ source: string; parsed: ParsedValueSource }>>()
-const parsedPositions = new WeakMap<ExpressionItem, Readonly<{ source: string; parsed: ParsedPositionSource }>>()
+const parsedValues = new WeakMap<ExpressionItem, Readonly<{ source: string; symbols: ReadonlySet<string>; parsed: ParsedValueSource }>>()
+const parsedPositions = new WeakMap<ExpressionItem, Readonly<{ source: string; symbols: ReadonlySet<string>; parsed: ParsedPositionSource }>>()
 
-function parsedSource(item: ExpressionItem): ParsedValueSource {
+/** `symbols`: the constants of the active algebra, which change how a source reads (language §6). */
+function parsedSource(item: ExpressionItem, symbols: ReadonlySet<string>): ParsedValueSource {
   const cached = parsedValues.get(item)
-  if (cached && cached.source === item.source) return cached.parsed
-  const result = parseDocumentExpression(item.source)
+  if (cached && cached.source === item.source && cached.symbols === symbols) return cached.parsed
+  const result = parseDocumentExpression(item.source, symbols)
   const parsed: ParsedValueSource = result.ok
     ? { ok: true, source: result.source, references: collectReferences(result.source.expression), calls: collectCalls(result.source.expression) }
     : { ok: false, diagnostic: result.diagnostic }
-  parsedValues.set(item, { source: item.source, parsed })
+  parsedValues.set(item, { source: item.source, symbols, parsed })
   return parsed
 }
 
-function parsedPositionSource(item: ExpressionItem): ParsedPositionSource {
+function parsedPositionSource(item: ExpressionItem, symbols: ReadonlySet<string>): ParsedPositionSource {
   const source = item.positionSource!
   const cached = parsedPositions.get(item)
-  if (cached && cached.source === source) return cached.parsed
-  const result = parseExpression(source)
+  if (cached && cached.source === source && cached.symbols === symbols) return cached.parsed
+  const result = parseExpression(source, symbols)
   const parsed: ParsedPositionSource = result.ok
     ? { ok: true, expression: result.expression, references: collectReferences(result.expression), calls: collectCalls(result.expression) }
     : { ok: false, diagnostic: result.diagnostic }
-  parsedPositions.set(item, { source, parsed })
+  parsedPositions.set(item, { source, symbols, parsed })
   return parsed
 }
 
@@ -334,6 +337,7 @@ export function analyseDocument(
 ): DocumentAnalysis {
   const nodes = new Map<string, ParsedNode>()
   const results = new Map<string, EvaluationState | null>()
+  const symbols = registeredSymbols(engine)
 
   document.items.forEach((item, index) => {
     const valueKey = nodeKey(item.id, 'value')
@@ -344,7 +348,7 @@ export function analyseDocument(
     if (item.source.trim() === '') {
       results.set(valueKey, null)
     } else {
-      const parsed = parsedSource(item)
+      const parsed = parsedSource(item, symbols)
       if (!parsed.ok) {
         results.set(valueKey, {
           status: 'invalid',
@@ -373,7 +377,7 @@ export function analyseDocument(
       : ''
     if (!positionSource) return
     const positionKey = nodeKey(item.id, 'position')
-    const parsedPosition = parsedPositionSource(item)
+    const parsedPosition = parsedPositionSource(item, symbols)
     if (!parsedPosition.ok) {
       results.set(positionKey, {
         status: 'invalid',

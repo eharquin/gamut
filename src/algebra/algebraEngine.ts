@@ -81,3 +81,21 @@ export class AlgebraOperationError extends Error {
     this.code = code
   }
 }
+
+const SYMBOLS = new WeakMap<AlgebraEngine, ReadonlySet<string>>()
+const NO_SYMBOLS: ReadonlySet<string> = new Set()
+
+/**
+ * The names an engine registers as constants, which the language reads as
+ * symbols of the active algebra (language §5, §6). The same set for the same
+ * engine, so that what is parsed with it can be kept.
+ */
+export function registeredSymbols(engine: AlgebraEngine): ReadonlySet<string> {
+  if (!engine.constants || engine.constants.size === 0) return NO_SYMBOLS
+  let symbols = SYMBOLS.get(engine)
+  if (!symbols) {
+    symbols = new Set(engine.constants.keys())
+    SYMBOLS.set(engine, symbols)
+  }
+  return symbols
+}

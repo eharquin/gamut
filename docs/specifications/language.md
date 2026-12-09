@@ -33,7 +33,10 @@ VGA(2) scalar, vector-constructor, compact-blade, unary-sign, addition,
 subtraction, geometric product, outer product, inner product, regressive
 product, reverse, dual, grade involution, pseudoscalar, grade-projection, and
 coefficient-extraction subset. Coordinate tuples are implemented for every
-algebra that declares a tuple constructor (section 7): VGA(2) and PGA(2). The read-only `V.position` and
+algebra that declares a tuple constructor (section 7): VGA(2), PGA(2), and
+CGA(2). The registered constants of section 5, `n0` and `ninf` in CGA(2), are
+implemented, with their reservation and the compound-name diagnostic of
+section 6. The read-only `V.position` and
 `V.head` item-part references resolve the separately evaluated position and the derived
 sum `V.position + V` for named positioned vectors. Pure bivectors receive the
 same separate position capability through `B.position` but have no `head`
@@ -56,9 +59,9 @@ Annotations are implemented as notes: a quotation mark typed first in an
 expression row makes the row an annotation, and an expression that
 becomes an annotation loses its position source, normalization, and control
 in the same undoable edit. Their text renders the Markdown subset of section
-3. The left contraction `<<`, the property descriptors of section 13, and
-the generalized algebra-symbol and capability registries in this
-specification remain planned. This section records implementation evidence; it
+3. The left contraction `<<`, the property descriptors of section 13, blade
+aliases, and the generalized capability registry in this specification
+remain planned. This section records implementation evidence; it
 does not narrow the normative language.
 
 ## 2. Semantic values
@@ -315,8 +318,17 @@ configuration support, and convention version. If the active algebra does not
 advertise a pseudoscalar, using `ps` produces a capability diagnostic. `ps` does
 not imply that the pseudoscalar is normalized or invertible.
 
+In CGA(2) the definition registers the two null vectors of the
+[CGA convention](cga-conventions.md#21-the-null-constants-n0-and-ninf), `n0 = 0.5(e4 - e3)`
+and `ninf = e3 + e4`. They are ordinary values, combined with the operators:
+`n0 ^ ninf` is the bivector `-e34`, while `n0 * ninf` is `-1 + n0 ^ ninf`,
+since `n0 | ninf = -1`. A number before one multiplies it, as before a blade:
+`2.5ninf == 2.5 * ninf`. In an algebra that does not register them, `n0` and
+`ninf` are ordinary names, which a document may declare.
+
 Language constants and registered algebra symbols cannot be redefined by
-document declarations. Algebra-specific constants, basis symbols, and aliases
+document declarations. Declaring a registered symbol, as a value, a function,
+or a parameter, is a `LANG_RESERVED_NAME` diagnostic. Algebra-specific constants, basis symbols, and aliases
 are not hard-coded in the common parser.
 
 ## 6. Basis blades and grades
@@ -339,7 +351,10 @@ e139 == e1 * e3 * e9
 
 Named vectors such as `n0` and `ninf` are complete registered symbols;
 they are not segments in compact concatenated blades and shall be combined
-explicitly with an operator. Multi-digit generator indices are not supported by
+explicitly with an operator. A name made only of registered symbols and
+compact blades, such as `n0e1`, `e1n0` or `n0ninf`, is a
+`LANG_COMPOUND_SYMBOL` diagnostic that suggests the outer product of its
+parts (`n0 ^ e1`); it is never read as a name, a blade, or a product. Multi-digit generator indices are not supported by
 the current language. The
 character sequence `e{` is lexically reserved through the matching `}` for a
 future explicit blade syntax. It always produces the dedicated
@@ -419,7 +434,9 @@ constructor is a registered function of the active definition and uses the
 ordinary call syntax with one or more comma-separated scalar arguments; the
 PGA definition registers `point(x, y)`, `point(x, y, w)`, `ipoint(x, y)`, and
 `line(a, b, c)` as specified by the
-[PGA convention](pga-conventions.md#9-constructors). A constructor the active
+[PGA convention](pga-conventions.md#9-constructors), and the CGA definition
+`point(x, y)`, `circle(x, y, r)`, and `line(a, b, c)` as specified by the
+[CGA convention](cga-conventions.md#9-constructors), with `(x, y) == point(x, y)`. A constructor the active
 algebra does not register produces the common unsupported-function diagnostic
 at the call's span, and a call with an unregistered number of arguments an
 arity diagnostic. Constructor calls broadcast over list arguments with the
