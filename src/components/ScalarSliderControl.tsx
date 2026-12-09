@@ -100,8 +100,8 @@ export function ScalarSliderControl({
           ? playback.stop(item.id)
           : playback.start(item, playbackParameters!, scalarEdit!.value)}
       >{isPlaying
-        ? <GamutIcon name="pause" size={12} />
-        : <GamutIcon name="play" size={12} />}</button>
+        ? <GamutIcon name="pause" size={18} />
+        : <GamutIcon name="play" size={18} />}</button>
         <span title={bounds.minimum == null ? undefined : displayedNumber(bounds.minimum)}>{bounds.minimum == null
           ? '—'
           : displayedNumber(bounds.minimum)}</span>

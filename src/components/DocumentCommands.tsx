@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
+import { studioColor } from './appearancePalette'
 import { GamutIcon } from './icons/GamutIcon'
 
 export type GraphNameFieldProps = Readonly<{
@@ -95,7 +96,10 @@ export type LibraryCommandProps = Readonly<{
   libraryRef: RefObject<HTMLButtonElement | null>
 }>
 
-/** Save, with a dot while the open graph has unsaved changes, and Library (#212). */
+/**
+ * Save, a text button filled in blue while the open graph has unsaved
+ * changes, and Library, a folder open while its panel is open (#212, #542).
+ */
 export function LibraryCommands({ onSave, unsavedChanges, onLibrary, libraryOpen, saveRef, libraryRef }: LibraryCommandProps) {
   const saveLabel = unsavedChanges ? 'Save (unsaved changes)' : 'Save'
   return (
@@ -103,14 +107,14 @@ export function LibraryCommands({ onSave, unsavedChanges, onLibrary, libraryOpen
       <button
         ref={saveRef}
         type="button"
-        className="settings-menu-button document-command-button save-button"
+        className={`settings-menu-button document-command-button save-button${unsavedChanges ? ' has-unsaved-changes' : ''}`}
+        style={unsavedChanges ? { '--save-unsaved': studioColor('blue-4') } as CSSProperties : undefined}
         aria-label={saveLabel}
         title={`${saveLabel} (Ctrl/Cmd+S)`}
         aria-keyshortcuts="Control+S Meta+S"
         onClick={onSave}
       >
-        {/* A floppy disk; with unsaved changes, a point where its corner was cut (#542). */}
-        <GamutIcon name={unsavedChanges ? 'save-unsaved' : 'save'} />
+        Save
       </button>
       <button
         ref={libraryRef}
@@ -122,7 +126,7 @@ export function LibraryCommands({ onSave, unsavedChanges, onLibrary, libraryOpen
         aria-controls={libraryOpen ? 'library-panel' : undefined}
         onClick={onLibrary}
       >
-        <GamutIcon name="library" />
+        <GamutIcon name={libraryOpen ? 'library-open' : 'library-closed'} />
       </button>
     </>
   )

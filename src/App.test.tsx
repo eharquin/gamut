@@ -12,10 +12,6 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { revealActions } from './test/libraryActions'
-import {
-  DEFAULT_OBJECT_STYLES,
-  paletteEntry,
-} from './components/appearancePalette'
 import { CLEAR_HOLD_MS } from './components/ClearExpressionsButton'
 import { LOGO_HOLD_MS } from './components/DocumentHeader'
 import { LIBRARY_OVERLAY_QUERY } from './components/LibraryPanel'
@@ -3074,30 +3070,6 @@ describe('VGA 2D vertical slice', () => {
     expect(screen.queryByRole('button', { name: 'Make canvas square' })).toBeNull()
   })
 
-  it('opens the VGA algebra information and restores focus on Escape', () => {
-    render(<App />)
-
-    const trigger = screen.getByRole('button', { name: 'Algebra information' })
-    fireEvent.click(trigger)
-
-    const dialog = screen.getByRole('dialog', {
-      name: 'Vector Geometric Algebra ℝ(2,0,0)',
-    })
-    expect(dialog).toHaveTextContent('Basis & metric')
-    expect(dialog).toHaveTextContent('Cayley table')
-    expect(dialog).toHaveTextContent('Geometric interpretation')
-    expect(dialog).toHaveTextContent('Sub-algebras')
-    expect(dialog).not.toHaveTextContent('Available operations')
-    expect(dialog).not.toHaveTextContent('involution(A)')
-    // Its close button names what it closes (#519).
-    expect(within(dialog).getByRole('button', { name: 'Close Vector Geometric Algebra ℝ(2,0,0)' })).toHaveAttribute('title', 'Close')
-
-    fireEvent.keyDown(document, { key: 'Escape' })
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(trigger).toHaveFocus()
-  })
-
   it('switches algebra from the capsule menu, keeping the expressions of a graph never saved', () => {
     render(<App />)
     const source = screen.getByRole('textbox', { name: 'Expression 1' })
@@ -3178,32 +3150,6 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(badge).toHaveFocus()
-  })
-
-  it('keeps only the algebra in the algebra dialog, without colors, constructors, or source spellings', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    render(<App />)
-    const vga = () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Algebra information' }))
-      return screen.getByRole('dialog', { name: 'Vector Geometric Algebra ℝ(2,0,0)' })
-    }
-    let dialog = vga()
-    expect(dialog).toHaveTextContent('a·e1 + b·e2')
-    expect(dialog).not.toHaveTextContent('Object colors')
-    expect(dialog).not.toHaveTextContent(/render|parallelogram|positionable|separate position/i)
-    for (const [, style] of DEFAULT_OBJECT_STYLES)
-      expect(dialog).not.toHaveTextContent(paletteEntry(style)?.name ?? style)
-    expect(dialog.querySelector('.object-color-swatch')).toBeNull()
-    fireEvent.keyDown(document, { key: 'Escape' })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
-    fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
-    fireEvent.click(screen.getByRole('button', { name: 'Algebra information' }))
-    dialog = screen.getByRole('dialog', { name: 'Projective Geometric Algebra ℝ(2,0,1)' })
-    expect(dialog).toHaveTextContent('w·e12 − x·e02 + y·e01')
-    expect(dialog).toHaveTextContent('y·e01 − x·e02')
-    expect(dialog).toHaveTextContent('A ∨ B = J(J(A) ∧ J(B))')
-    expect(dialog).not.toHaveTextContent(/ipoint|point\(|line\(|A & B|e20|normalization|Object colors/)
   })
 
   it('clears every expression after the clear control is held', () => {
@@ -5181,14 +5127,16 @@ describe('local library of named graphs (#212)', () => {
     expect(nameField()).toHaveAttribute('placeholder', 'Untitled')
     expect(document.title).toBe('Untitled · GAMUT')
     expect(saveButton()).toHaveAttribute('title', 'Save (unsaved changes) (Ctrl/Cmd+S)')
-    expect(saveButton().querySelector('svg')).toHaveAttribute('data-icon', 'save-unsaved')
+    // Save is a word, filled in blue while there are unsaved changes (#542).
+    expect(saveButton()).toHaveTextContent('Save')
+    expect(saveButton()).toHaveClass('has-unsaved-changes')
 
     saveAs('Rotation talk')
     expect(nameField()).toHaveValue('Rotation talk')
     expect(document.title).toBe('Rotation talk · GAMUT')
     expect(saveButton()).toHaveAccessibleName('Save')
     expect(saveButton()).toHaveAttribute('title', 'Save (Ctrl/Cmd+S)')
-    expect(saveButton().querySelector('svg')).toHaveAttribute('data-icon', 'save')
+    expect(saveButton()).not.toHaveClass('has-unsaved-changes')
 
     // Zooming and panning are view settings, not changes to save.
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))

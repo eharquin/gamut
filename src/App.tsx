@@ -15,7 +15,6 @@ import {
 import { createBuiltinAlgebraRegistry, DEFAULT_ALGEBRA_ID } from './algebra/builtinAlgebras'
 import type { AlgebraDefinition } from './algebra/algebraDefinition'
 import { evaluateDocument, type EvaluatedDocumentItem } from './application/evaluateDocument'
-import { AlgebraInfoDialog } from './components/AlgebraInfoDialog'
 import {
   DocumentHeader,
   DocumentNotices,
@@ -428,7 +427,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const inputRefs = useRef(new Map<string, SourceEditor>())
   const viewportCreatedItemIds = useRef(new Set<string>())
   const addButtonRef = useRef<HTMLButtonElement>(null)
-  const algebraInfoButtonRef = useRef<HTMLButtonElement>(null)
   const expressionReferenceButtonRef = useRef<HTMLButtonElement>(null)
   const expressionRowRefs = useRef(new Map<string, HTMLElement>())
   const appearanceAnchorRef = useRef<HTMLButtonElement | null>(null)
@@ -559,7 +557,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
   )
-  const [infoDialog, setInfoDialog] = useState<'algebra' | null>(null)
   const [referenceOpen, setReferenceOpen] = useState(false)
   // A temporary session reads no browser storage and writes none.
   const [panelStyle, setPanelStyle] = useState<PanelStyle>(() => temporary ? 'lines' : restoredPanelStyle())
@@ -577,7 +574,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     setPerformanceMonitor(shown)
     if (!ephemeral) persistPerformanceMonitor(shown)
   }
-  const closeInfoDialog = useCallback(() => setInfoDialog(null), [])
   const closeAppearance = useCallback(() => {
     setAppearanceItemId(null)
     dispatchHistory({ type: 'boundary' })
@@ -1816,8 +1812,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 choices={algebraChoices}
                 selectedAlgebraId={algebraDefinition.algebraId}
                 onSelect={selectAlgebra}
-                onInfo={() => setInfoDialog('algebra')}
-                infoButtonRef={algebraInfoButtonRef}
               />
             </div>
             {/* The panel's own options, at the right, before the button that hides it. */}
@@ -1838,7 +1832,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 onClick={leaveNoViz}
               >
                 {/* « : the divider moves left (#538). */}
-                  <GamutIcon name="collapse-panel" />
+                <GamutIcon name="collapse-panel" />
               </button>
             </>}
             {visualizerActive && <button
@@ -1852,7 +1846,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onClick={togglePanelCollapsed}
             >
               {/* « : the divider moves left (#538). */}
-                <GamutIcon name="collapse-panel" />
+              <GamutIcon name="collapse-panel" />
             </button>}
           </div>
 
@@ -2008,7 +2002,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onClick={togglePanelCollapsed}
             >
               {/* » : the divider moves right (#538). */}
-                <GamutIcon name="hide-canvas" />
+              <GamutIcon name="hide-canvas" />
             </button>}
             {/* One chevron on each side: with the panel collapsed, » expands it first (#538). */}
             {!panelHidden && <button
@@ -2020,13 +2014,13 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onClick={enterNoViz}
             >
               {/* » : the divider moves right (#538). */}
-                <GamutIcon name="hide-canvas" />
+              <GamutIcon name="hide-canvas" />
             </button>}
             {projectReadOnly && <span
               className="canvas-read-only"
               title="You are in read-only mode for this project. Save the project to your library to keep your changes locally."
             >
-              <GamutIcon name="view-locked" size={13} />
+              <GamutIcon name="view-locked" size={20} />
               Read-only
             </span>}
             </>}
@@ -2051,7 +2045,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                   aria-label="Viewport locked"
                   title="The view is locked: unlock it in the canvas options"
                 >
-                  <GamutIcon name="view-locked" size={12} />
+                  <GamutIcon name="view-locked" size={18} />
                 </span>}
               </div>}
               <div className="viewport-navigation">
@@ -2189,13 +2183,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       )}
       </div>
       {folderMenu}
-      {infoDialog === 'algebra' && (
-        <AlgebraInfoDialog
-          info={algebraDefinition.info(algebraResolution.parameters)}
-          returnFocusRef={algebraInfoButtonRef}
-          onClose={closeInfoDialog}
-        />
-      )}
       <output className="visually-hidden" aria-live="polite">
         {playback.announcement}
       </output>

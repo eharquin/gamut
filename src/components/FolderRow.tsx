@@ -181,7 +181,7 @@ export function FolderRow({
         onClick={onToggle}
         onKeyDown={toggleKeys}
       >
-        <GamutIcon name={expanded ? 'folder-open' : 'folder-closed'} size={14} className="folder-chevron" />
+        <span className="folder-chevron" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
         {/* A read-only folder has no name button: its whole header toggles it. */}
         {!onRename && <span className="folder-name">{shown}</span>}
       </button>

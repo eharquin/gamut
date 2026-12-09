@@ -400,8 +400,28 @@
   opacity: 1;
 }
 
-.save-button {
-  position: relative;
+/* The framed buttons of the header hold the 24 px icons drawn as GAMUT graphs (#542). */
+.header-actions .settings-menu-button {
+  width: 32px;
+  height: 32px;
+}
+
+/* Save is a word: transparent while the open graph is saved, filled in blue-4 while it has unsaved changes. */
+.header-actions .save-button {
+  width: auto;
+  padding: 0 12px;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.header-actions .save-button.has-unsaved-changes,
+.header-actions .save-button.has-unsaved-changes:hover {
+  color: #fff;
+  background: var(--save-unsaved);
+  border-color: var(--save-unsaved);
 }
 
 .settings-menu-button:disabled,
@@ -4624,17 +4644,6 @@ body.canvas-gesture .expression-panel {
   font: 600 0.88rem var(--font-sans);
 }
 
-.algebra-badge-info {
-  width: 24px;
-  padding: 0;
-  justify-content: center;
-  color: var(--muted);
-}
-
-.algebra-badge-info:hover {
-  color: var(--accent);
-}
-
 .algebra-badge-select.is-open {
   background: var(--surface-hover);
 }
@@ -5606,6 +5615,9 @@ html.has-embed-background .canvas-frame {
 
 .folder-chevron {
   flex: none;
+  width: 18px;
+  font-size: 1.5em;
+  line-height: 1;
   color: var(--muted);
 }
 

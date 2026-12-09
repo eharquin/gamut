@@ -11,6 +11,9 @@ type AddMenuProps = Readonly<{
   onAddFolder(): void
 }>
 
+/** The icons of the menu's items, 1.5 times their former 15 px, as every icon since #542. */
+const MENU_ICON_SIZE = 22
+
 /** Two quotation marks, the character that makes a row a note. */
 function QuoteIcon({ size }: Readonly<{ size: number }>) {
   return (
@@ -22,7 +25,11 @@ function QuoteIcon({ size }: Readonly<{ size: number }>) {
 }
 
 function FolderIcon({ size }: Readonly<{ size: number }>) {
-  return <GamutIcon name="folder-closed" size={size} className="add-menu-icon" />
+  return (
+    <svg className="add-menu-icon" width={size + 1} height={size} viewBox="0 0 20 18" aria-hidden="true">
+      <path d="M1.5 15.5v-13h5.5l1.6 2h9.9v11z" strokeLinejoin="round" />
+    </svg>
+  )
 }
 
 /**
@@ -99,17 +106,17 @@ export function AddMenu({ addButtonRef, full, onAddExpression, onAddComment, onA
       {open && (
         <div ref={menuRef} id="add-menu" className="add-menu-list" role="menu" aria-label="Add" onKeyDown={onMenuKeyDown}>
           <button type="button" role="menuitem" aria-label="Add expression" disabled={full} onClick={() => choose(onAddExpression)}>
-            <GamutIcon name="add" size={15} className="add-menu-icon" />
+            <GamutIcon name="add" size={MENU_ICON_SIZE} className="add-menu-icon" />
             <span className="add-menu-label">Expression</span>
             <kbd aria-hidden="true">Enter</kbd>
           </button>
           <button type="button" role="menuitem" aria-label="Add comment" disabled={full} onClick={() => choose(onAddComment)}>
-            <QuoteIcon size={15} />
+            <QuoteIcon size={MENU_ICON_SIZE} />
             <span className="add-menu-label">Comment</span>
             <kbd aria-hidden="true">"</kbd>
           </button>
           <button type="button" role="menuitem" aria-label="New folder" onClick={() => choose(onAddFolder)}>
-            <FolderIcon size={15} />
+            <FolderIcon size={MENU_ICON_SIZE} />
             <span className="add-menu-label">Folder</span>
             <kbd aria-hidden="true">/</kbd>
           </button>

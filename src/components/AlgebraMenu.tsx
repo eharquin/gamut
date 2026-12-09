@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { algebraShortName } from '../presentation/algebraName'
-import { GamutIcon } from './icons/GamutIcon'
 
 export type AlgebraChoice = Readonly<{ algebraId: string; badge: string; name: string }>
 
@@ -9,17 +8,16 @@ type AlgebraMenuProps = Readonly<{
   choices: readonly AlgebraChoice[]
   selectedAlgebraId: string
   onSelect: (algebraId: string) => void
-  onInfo: () => void
-  infoButtonRef: RefObject<HTMLButtonElement | null>
 }>
 
 /**
- * The algebra of the header: its name opens a menu of registered algebras, the
- * information icon opens the algebra information dialog. Selection is delegated
- * to the shell, which confirms clearing a document with content.
+ * The algebra of the header: its name opens a menu of registered algebras.
+ * Selection is delegated to the shell, which confirms clearing a document with
+ * content. The information button was removed with the icons drawn as GAMUT
+ * graphs (#542); `AlgebraInfoDialog` stays, without an opener.
  */
 export function AlgebraMenu({
-  badge, choices, selectedAlgebraId, onSelect, onInfo, infoButtonRef,
+  badge, choices, selectedAlgebraId, onSelect,
 }: AlgebraMenuProps) {
   const [open, setOpen] = useState(false)
   // The selector reads as the algebra's full name; its short name is in the menu.
@@ -91,16 +89,6 @@ export function AlgebraMenu({
         <svg className="algebra-badge-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M2 3.5 5 6.5 8 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-      </button>
-      <button
-        ref={infoButtonRef}
-        type="button"
-        className="algebra-badge algebra-badge-info"
-        aria-haspopup="dialog"
-        aria-label="Algebra information"
-        onClick={onInfo}
-      >
-        <GamutIcon name="algebra-info" size={15} />
       </button>
       {open && (
         <div

@@ -877,7 +877,7 @@ export function ExpressionRow({
             aria-label={`Delete ${annotation ? 'comment' : 'expression'} ${position}`}
             title={`Delete the ${annotation ? 'comment' : 'expression'}`}
           >
-            <GamutIcon name="delete" size={14} />
+            ×
           </button>
           {/* Under the ×: whether the object is drawn. */}
           {drawable && valid && !noViz && (
