@@ -50,6 +50,10 @@ export function useViewportNavigation({ viewport, locked, updateViewport, announ
     updateViewport({ ...viewport, centerX: 0, centerY: 0 })
     announce('View recentered on the origin.')
   }
+  /** True while the view is the home view: the origin at the center, at 100 % (#539). */
+  const atHome = Math.abs(viewport.centerX * viewport.pixelsPerUnit) < 0.5
+    && Math.abs(viewport.centerY * viewport.pixelsPerUnit) < 0.5
+    && Math.abs(viewport.pixelsPerUnit - DEFAULT_PIXELS_PER_UNIT) < 1e-9 * DEFAULT_PIXELS_PER_UNIT
   const reset = () => {
     updateViewport({
       ...viewport, centerX: 0, centerY: 0, pixelsPerUnit: DEFAULT_PIXELS_PER_UNIT,
@@ -169,6 +173,8 @@ export function useViewportNavigation({ viewport, locked, updateViewport, announ
     screenPoint,
     zoom,
     recenter,
+    reset,
+    atHome,
     attachSvg,
     guardGestureSelection,
     beginPan,

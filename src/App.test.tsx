@@ -649,32 +649,41 @@ describe('VGA 2D vertical slice', () => {
     expect(undo).toBeDisabled()
   })
 
-  it('recenters at the current scale from the button and 0, and resets to 100% from Home', () => {
+  it('returns to the home view from the house, which hides there; 0 recenters at the current scale and Home resets', () => {
     render(<App />)
     const canvas = viewportCanvas()
     const vector = screen.getByLabelText('Vector 1')
     const zoom = screen.getByRole('textbox', { name: 'Zoom level' })
     const undo = screen.getByRole('button', { name: 'Undo document change' })
+    // At the home view, the house is not shown (#539).
+    expect(screen.queryByRole('button', { name: 'Home view' })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
     fireEvent.keyDown(canvas, { key: 'ArrowLeft' })
     expect(vector).toHaveAttribute('x1', '360')
-    fireEvent.click(screen.getByRole('button', { name: 'Recenter view' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Home view' }))
     expect(vector).toHaveAttribute('x1', '320')
-    expect(zoom).toHaveValue('125%')
-    expect(screen.getByText('View recentered on the origin.')).toBeInTheDocument()
+    expect(zoom).toHaveValue('100%')
+    expect(screen.getByText('View reset to the origin at 100%.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Home view' })).toBeNull()
+    expect(canvas).toHaveFocus()
 
+    // Away from the origin only, the house comes back.
     fireEvent.keyDown(canvas, { key: 'ArrowUp' })
-    expect(vector).not.toHaveAttribute('y1', '240')
+    expect(screen.getByRole('button', { name: 'Home view' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
     fireEvent.keyDown(canvas, { key: '0' })
     expect(vector).toHaveAttribute('y1', '240')
     expect(zoom).toHaveValue('125%')
+    expect(screen.getByText('View recentered on the origin.')).toBeInTheDocument()
+    // Centered but zoomed: not the home view yet.
+    expect(screen.getByRole('button', { name: 'Home view' })).toBeInTheDocument()
 
     fireEvent.keyDown(canvas, { key: 'ArrowLeft' })
     fireEvent.keyDown(canvas, { key: 'Home' })
     expect(vector).toHaveAttribute('x1', '320')
     expect(zoom).toHaveValue('100%')
-    expect(screen.getByText('View reset to the origin at 100%.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Home view' })).toBeNull()
     expect(undo).toBeDisabled()
   })
 
@@ -748,7 +757,8 @@ describe('VGA 2D vertical slice', () => {
     expect(screen.getByText('Viewport locked.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Recenter view' })).toBeDisabled()
+    // At the home view the house is not shown; away from it, it is disabled too.
+    expect(screen.queryByRole('button', { name: 'Home view' })).toBeNull()
 
     fireEvent.wheel(canvas, { deltaY: -200, clientX: 320, clientY: 240 })
     fireEvent.keyDown(canvas, { key: 'ArrowLeft' })
@@ -3023,32 +3033,9 @@ describe('VGA 2D vertical slice', () => {
     ).toHaveStyle({ width: '356px' })
   })
 
-  it('squares the canvas by widening the expression panel past the drag cap', () => {
+  it('has no button that squares the canvas (#539)', () => {
     render(<App />)
-    const separator = screen.getByRole('separator', {
-      name: 'Resize expression panel',
-    })
-    const workspace = screen.getByRole('main')
-    vi.spyOn(workspace, 'getBoundingClientRect').mockReturnValue({
-      width: 2000,
-      height: 1200,
-      top: 0,
-      left: 0,
-      right: 2000,
-      bottom: 1200,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Make canvas square' }))
-
-    // 2000 workspace − 6 separator − 1200 tall canvas leaves a square canvas,
-    // which needs more panel width than the former fixed 720 pixel cap allowed.
-    expect(separator).toHaveAttribute('aria-valuenow', '794')
-    expect(
-      screen.getByRole('complementary', { name: 'Expressions' }),
-    ).toHaveStyle({ width: '794px' })
+    expect(screen.queryByRole('button', { name: 'Make canvas square' })).toBeNull()
   })
 
   it('opens the VGA algebra information and restores focus on Escape', () => {

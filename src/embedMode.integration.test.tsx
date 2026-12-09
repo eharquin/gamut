@@ -52,10 +52,13 @@ describe('embed mode (#215)', () => {
     expect(screen.queryByRole('region', { name: 'Library' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /expression panel/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Hide canvas/ })).not.toBeInTheDocument()
-    // Zoom and recenter stay, for touch screens without pinch zoom; the lock and the rest go.
+    // Zoom and the home view stay, for touch screens without pinch zoom; the lock and the rest go.
+    // The scene opens at the home view, so the house is hidden until the view moves (#539).
     const toolbar = screen.getByRole('toolbar', { name: 'Viewport controls' })
-    expect(Array.from(toolbar.querySelectorAll('button'), (button) => button.getAttribute('aria-label')))
-      .toEqual(['Zoom in', 'Zoom out', 'Recenter view'])
+    const buttons = () => Array.from(toolbar.querySelectorAll('button'), (button) => button.getAttribute('aria-label'))
+    expect(buttons()).toEqual(['Zoom in', 'Zoom out'])
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    expect(buttons()).toEqual(['Zoom in', 'Zoom out', 'Home view'])
     expect(screen.queryByRole('button', { name: /Lock viewport/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save local copy' })).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

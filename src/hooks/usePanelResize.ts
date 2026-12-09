@@ -118,20 +118,6 @@ export function usePanelResize({ workspaceRef, expressionPanelRef, workspaceWidt
     setPanelWidth(Math.max(MIN_PANEL_WIDTH, Math.min(maximumPanelWidth, next)))
   }
 
-  /**
-   * Widens the expression panel until the remaining canvas is as wide as it is
-   * tall. The panel cap does not apply: squaring needs the exact width the
-   * workspace geometry demands.
-   */
-  const squareCanvas = () => {
-    const workspace = workspaceRef.current?.getBoundingClientRect()
-    if (!workspace || workspace.width <= 0) return
-    const available = workspace.width - PANEL_RESIZE_WIDTH
-    setPanelWidth(
-      Math.max(MIN_PANEL_WIDTH, Math.min(available, available - workspace.height)),
-    )
-  }
-
   const changeReferenceHeight = (height: number) => {
     const next = clampedReferenceHeight(height)
     setReferenceHeight(next)
@@ -177,7 +163,6 @@ export function usePanelResize({ workspaceRef, expressionPanelRef, workspaceWidt
     maximumPanelWidth,
     beginPanelResize,
     resizePanelWithKeyboard,
-    squareCanvas,
     referenceHeight,
     resizeReferenceWithKeyboard,
     beginReferenceResize,

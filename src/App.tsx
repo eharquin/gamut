@@ -501,7 +501,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     maximumPanelWidth,
     beginPanelResize,
     resizePanelWithKeyboard,
-    squareCanvas,
     referenceHeight,
     resizeReferenceWithKeyboard,
     beginReferenceResize,
@@ -2045,7 +2044,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               Read-only
             </span>}
             </>}
-            {/* Embed mode keeps zoom and recenter, for touch screens without pinch zoom, unless locked. */}
+            {/* Embed mode keeps zoom and the home view, for touch screens without pinch zoom, unless locked. */}
             {!embed?.viewportLocked && <div
               className="viewport-toolbar"
               role="toolbar"
@@ -2093,30 +2092,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                   <line x1="3" y1="8" x2="13" y2="8" strokeLinecap="round" />
                 </svg>
               </button>
-              <button
-                type="button"
-                className="viewport-command"
-                onClick={navigation.recenter}
-                aria-label="Recenter view"
-                disabled={viewportLocked}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <line x1="8" y1="1.5" x2="8" y2="14.5" strokeLinecap="round" />
-                  <line x1="1.5" y1="8" x2="14.5" y2="8" strokeLinecap="round" />
-                  <circle cx="8" cy="8" r="3.2" fill="none" />
-                </svg>
-              </button>
               {!embed && <>
-              <button
-                type="button"
-                className="viewport-command"
-                onClick={squareCanvas}
-                aria-label="Make canvas square"
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <rect x="2.5" y="2.5" width="11" height="11" fill="none" />
-                </svg>
-              </button>
               <ZoomLevelField
                 pixelsPerUnit={viewport.pixelsPerUnit}
                 locked={viewportLocked}
@@ -2125,6 +2101,24 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 ))}
               />
               </>}
+              {/* Last, so that nothing moves when it hides at the home view (#539). */}
+              {!navigation.atHome && <button
+                type="button"
+                className="viewport-command"
+                onClick={() => {
+                  navigation.reset()
+                  // The button hides: the canvas keeps the focus.
+                  viewportSvgRef.current?.focus()
+                }}
+                aria-label="Home view"
+                title="Home view: the origin at 100 % (Home)"
+                disabled={viewportLocked}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M2.5 7.5 8 2.75l5.5 4.75M4 6.25v7h8v-7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M6.75 13.25v-3.5h2.5v3.5" fill="none" strokeLinejoin="round" />
+                </svg>
+              </button>}
               </div>
             </div>}
             <svg
