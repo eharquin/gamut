@@ -406,6 +406,17 @@
   height: 32px;
 }
 
+/* Library, Copy link and Settings are plain icons: no border, a fill on hover only. */
+.header-actions .settings-menu-button:not(.save-button),
+.header-actions .settings-menu-button:not(.save-button):hover,
+.header-actions .settings-menu-button:not(.save-button).is-open {
+  border-color: transparent;
+}
+
+.header-actions .settings-menu-button:not(.save-button) {
+  background: transparent;
+}
+
 /* Save is a word: transparent while the open graph is saved, filled in blue-4 while it has unsaved changes. */
 .header-actions .save-button {
   width: auto;
@@ -532,6 +543,49 @@
   margin-left: auto;
 }
 
+/*
+ * The buttons of the divider (#538) sit in the top corner on either side of
+ * it, smaller, and greyed until hovered or focused (#542).
+ */
+.panel-toggle.panel-collapse,
+.panel-toggle.show-canvas,
+.panel-toggle.panel-expand,
+.panel-toggle.hide-canvas {
+  position: absolute;
+  top: 2px;
+  z-index: 9;
+  width: 22px;
+  height: 22px;
+  opacity: 0.45;
+  transition: opacity 120ms ease, color 120ms ease, background 120ms ease;
+}
+
+.panel-toggle.panel-collapse,
+.panel-toggle.show-canvas {
+  right: 2px;
+}
+
+.panel-toggle.panel-expand,
+.panel-toggle.hide-canvas {
+  left: 2px;
+}
+
+.panel-toggle.panel-collapse:is(:hover, :focus-visible),
+.panel-toggle.show-canvas:is(:hover, :focus-visible),
+.panel-toggle.panel-expand:is(:hover, :focus-visible),
+.panel-toggle.hide-canvas:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+/* Room for the corner button at the right of the panel toolbar. */
+.expression-panel .expression-toolbar:has(> .panel-toggle) {
+  padding-right: 30px;
+}
+
+.expression-panel.is-full-width .expression-toolbar:has(> .panel-toggle) {
+  padding-right: max(30px, calc((100% - 760px) / 2));
+}
+
 /* NoViz calculator (#55): the panel takes the whole workspace. */
 .expression-panel.is-full-width {
   flex: 1;
@@ -561,7 +615,7 @@
 .canvas-read-only {
   position: absolute;
   top: 8px;
-  left: 42px;
+  left: 32px;
   z-index: 9;
   display: inline-flex;
   align-items: center;
@@ -580,21 +634,6 @@
 .canvas-read-only svg path {
   stroke: currentColor;
   stroke-width: 1.5;
-}
-
-.hide-canvas {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 9;
-}
-
-/* At the left edge of the canvas, where the panel went. */
-.panel-expand {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 9;
 }
 
 /* On the canvas, like the viewport lock: no fill or border until hovered. */
@@ -3871,13 +3910,15 @@ code {
   right: 8px;
   z-index: 9;
   display: flex;
-  align-items: flex-start;
-  gap: 4px;
+  flex-direction: column;
+  align-items: flex-end;
+  /* The canvas options above the zoom, set apart from it. */
+  gap: 16px;
   opacity: 0.55;
   transition: opacity 120ms ease;
 }
 
-/* The wrench of the canvas options, and under it the padlock while the view is locked (#540). */
+/* The canvas options, and under them the padlock while the view is locked (#540). */
 .viewport-options {
   display: flex;
   flex-direction: column;

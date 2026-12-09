@@ -1832,7 +1832,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 onClick={leaveNoViz}
               >
                 {/* « : the divider moves left (#538). */}
-                <GamutIcon name="collapse-panel" />
+                <GamutIcon name="collapse-panel" size={20} />
               </button>
             </>}
             {visualizerActive && <button
@@ -1846,7 +1846,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onClick={togglePanelCollapsed}
             >
               {/* « : the divider moves left (#538). */}
-              <GamutIcon name="collapse-panel" />
+              <GamutIcon name="collapse-panel" size={20} />
             </button>}
           </div>
 
@@ -2002,7 +2002,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onClick={togglePanelCollapsed}
             >
               {/* » : the divider moves right (#538). */}
-              <GamutIcon name="hide-canvas" />
+              <GamutIcon name="hide-canvas" size={20} />
             </button>}
             {/* One chevron on each side: with the panel collapsed, » expands it first (#538). */}
             {!panelHidden && <button
@@ -2014,7 +2014,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onClick={enterNoViz}
             >
               {/* » : the divider moves right (#538). */}
-              <GamutIcon name="hide-canvas" />
+              <GamutIcon name="hide-canvas" size={20} />
             </button>}
             {projectReadOnly && <span
               className="canvas-read-only"
