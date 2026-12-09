@@ -61,6 +61,12 @@ export type AlgebraEngine = Readonly<{
    * unavailable.
    */
   normalize(value: OwnedMultivector, norm?: NormKind): NormalizationResult
+  /**
+   * The positive number natural normalization divides by, when the algebra's
+   * natural normalization is not one of its norms (CGA: the absolute weight
+   * of the classified kind, convention §7); null when the value has none.
+   */
+  naturalScale?(value: OwnedMultivector): number | null
   exp(value: OwnedMultivector): OwnedMultivector
   /** A built-in scalar function of language section 10 on scalar arguments. */
   scalarFunction(name: ScalarFunctionName, args: readonly OwnedMultivector[]): OwnedMultivector

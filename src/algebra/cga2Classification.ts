@@ -52,6 +52,8 @@ export type Cga2Reading = Readonly<{
   equation?: readonly [number, number, number]
   points?: readonly [readonly [number, number], readonly [number, number]]
   direction?: readonly [number, number]
+  /** The unit direction of the line that carries a point pair, a tangent, or an imaginary pair. */
+  axis?: readonly [number, number]
 }>
 
 const GRADES = [0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4] as const
@@ -120,15 +122,19 @@ function readBivector(b: Coefficients, scale: number): Cga2Reading | undefined {
   const squaredRadius = square / mSquare
   const k = scale / Math.sqrt(Math.abs(mSquare))
   const centre = located(gradePart(geometricProduct(geometricProduct(b, NINF), b), 1))
-  if (Math.abs(squaredRadius) <= epsilonRadius(k)) return { kind: 'tangent', centre, squaredRadius: 0 }
-  if (squaredRadius < 0) return { kind: 'imaginary-point-pair', centre, squaredRadius }
+  // `ninf << B` is the difference of the points of the pair, so its
+  // Euclidean part runs along the line `B ^ ninf` that carries it.
+  const length = Math.hypot(m[CGA.e1], m[CGA.e2])
+  const axis = [m[CGA.e1] / length, m[CGA.e2] / length] as const
+  if (Math.abs(squaredRadius) <= epsilonRadius(k)) return { kind: 'tangent', centre, squaredRadius: 0, axis }
+  if (squaredRadius < 0) return { kind: 'imaginary-point-pair', centre, squaredRadius, axis }
   const root = Math.sqrt(square)
   const end = (sign: number) => {
     const shifted = [...b]
     shifted[CGA.e] += sign * root
     return located(gradePart(geometricProduct(shifted, m), 1))
   }
-  return { kind: 'point-pair', centre, squaredRadius, points: [end(-1), end(1)] }
+  return { kind: 'point-pair', centre, squaredRadius, points: [end(-1), end(1)], axis }
 }
 
 /** The versor rule of section 10.2. */
@@ -177,6 +183,16 @@ export function classifyCga2(value: Coefficients): Cga2Reading {
   }
   if (only(4)) return { kind: 'pseudoscalar' }
   return { kind: readVersor(value, grades, scale) }
+}
+
+/**
+ * Which coefficients the classification read as zero although they are not:
+ * nonzero and within the grade tolerance of section 10.3. The display may
+ * omit them, so that it shows what the kind was read from.
+ */
+export function cga2Residue(value: Coefficients): readonly boolean[] {
+  const epsilon = epsilonGrade(largest(value))
+  return value.map((coefficient) => coefficient !== 0 && Math.abs(coefficient) <= epsilon)
 }
 
 /**

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { createCga2Engine } from '../algebra/cgaEngine'
 import { createPga2Engine } from '../algebra/pgaEngine'
 import { createVga2Engine } from '../algebra/vgaEngine'
 import { expressionDocument, type ItemNormalization } from '../document/expressionDocument'
+import { CGA_2D_INTERPRETATION } from '../geometry/cga2Interpretation'
 import { PGA_2D_INTERPRETATION } from '../geometry/pga2Interpretation'
 import { VGA_2D_INTERPRETATION } from '../geometry/vga2Interpretation'
 import { evaluateDocument } from './evaluateDocument'
-import { appliedNorm, isUnitNorm } from './normalization'
+import { appliedNorm, effectiveNormalization, isUnitNorm, measuredNorm, normalizationModes } from './normalization'
 
 const pga = createPga2Engine()
 const vga = createVga2Engine()
@@ -81,5 +83,46 @@ describe('normalization modes (#185)', () => {
     expect(isUnitNorm('natural', point, pga, PGA_2D_INTERPRETATION)).toBe(true)
     expect(isUnitNorm('ideal', point, pga, PGA_2D_INTERPRETATION)).toBe(true)
     expect(isUnitNorm('ideal', pga.call('point', [pga.scalar(2), pga.scalar(0)]), pga, PGA_2D_INTERPRETATION)).toBe(false)
+  })
+})
+
+describe('CGA(2) normalization (CGA-INT-006)', () => {
+  const cga = createCga2Engine()
+  const CGA = { algebraId: 'org.multivector.cga', definitionVersion: 1, conventionVersion: 1, parameters: { dimension: 2 } }
+  function cgaRow(source: string, normalization?: ItemNormalization) {
+    const document = { ...expressionDocument([{ id: 'x', source, normalization }]), algebra: CGA }
+    const [evaluated] = evaluateDocument(document, { engine: cga, interpretation: CGA_2D_INTERPRETATION })
+    if (evaluated.evaluation?.status !== 'valid' || evaluated.evaluation.value.kind !== 'multivector') throw new Error('invalid')
+    return evaluated.evaluation.value
+  }
+  const coefficients = (source: string, normalization?: ItemNormalization) =>
+    cgaRow(source, normalization).coefficients.map((c) => Number(c.toFixed(9)) || 0)
+
+  it('offers off, auto and norm, and reads a stored inorm as auto', () => {
+    expect(normalizationModes(cga)).toEqual(['off', 'natural', 'euclidean'])
+    expect(normalizationModes(pga)).toEqual(['off', 'natural', 'euclidean', 'ideal'])
+    expect(normalizationModes(vga)).toEqual(['off', 'natural'])
+    expect(effectiveNormalization('ideal', cga)).toBe('natural')
+    expect(effectiveNormalization('euclidean', cga)).toBe('euclidean')
+    expect(effectiveNormalization('euclidean', vga)).toBe('natural')
+  })
+
+  it('divides by the absolute weight in auto, keeping its sign, and by norm only in norm mode', () => {
+    expect(coefficients('-2 * point(1, 2)', 'natural')).toEqual(coefficients('-point(1, 2)'))
+    expect(coefficients('point(0, 0) ^ point(2, 0) ^ point(0, 2)', 'natural'))
+      .toEqual(coefficients('0.25 * (point(0, 0) ^ point(2, 0) ^ point(0, 2))'))
+    expect(coefficients('3 * line(3, 4, -5)', 'natural')).toEqual(coefficients('line(0.6, 0.8, -1)'))
+    expect(coefficients('3 * line(3, 4, -5)', 'euclidean')).toEqual(coefficients('line(0.6, 0.8, -1)'))
+    // A point pair has no weight: auto leaves it unchanged.
+    expect(coefficients('point(0, 0) ^ point(2, 0)', 'natural')).toEqual(coefficients('point(0, 0) ^ point(2, 0)'))
+    expect(appliedNorm('natural', cgaRow('2 * point(1, 2)'), cga, CGA_2D_INTERPRETATION)).toBeNull()
+    expect(appliedNorm('ideal', cgaRow('2 * point(1, 2)'), cga, CGA_2D_INTERPRETATION)).toBeNull()
+  })
+
+  it('measures auto by the weight for the unit badge', () => {
+    expect(measuredNorm('natural', cgaRow('point(1, 2)'), cga, CGA_2D_INTERPRETATION)).toBe('weight')
+    expect(isUnitNorm('natural', cgaRow('point(1, 2)'), cga, CGA_2D_INTERPRETATION)).toBe(true)
+    expect(isUnitNorm('natural', cgaRow('2 * point(1, 2)'), cga, CGA_2D_INTERPRETATION)).toBe(false)
+    expect(isUnitNorm('natural', cgaRow('circle(1, 2, 3)'), cga, CGA_2D_INTERPRETATION)).toBe(true)
   })
 })

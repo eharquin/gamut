@@ -1,5 +1,6 @@
 import type { Point2d } from '../geometry/interpretation'
 import {
+  layoutCircle,
   layoutIdealArrow,
   layoutIdealMarker,
   layoutLineAtInfinity,
@@ -32,6 +33,8 @@ export type SceneLayout = Readonly<{
     marker: ReturnType<typeof layoutIdealMarker> | null
   }>)[]
   infinity: readonly (Of<'line-at-infinity'> & Readonly<{ layout: ReturnType<typeof layoutLineAtInfinity> }>)[]
+  circles: readonly (Of<'circle'> & Readonly<{ layout: NonNullable<ReturnType<typeof layoutCircle>> }>)[]
+  pointPairs: readonly (Of<'point-pair'> & Readonly<{ points: readonly [Point2d, Point2d] }>)[]
   connections: readonly RenderedPointListConnection[]
 }>
 
@@ -70,6 +73,14 @@ export function layoutScene(
       : []),
     infinity: primitives.flatMap((entry) => is(entry, 'line-at-infinity')
       ? [{ ...entry, layout: layoutLineAtInfinity(viewport, scale) }]
+      : []),
+    circles: primitives.flatMap((entry) => {
+      if (!is(entry, 'circle')) return []
+      const layout = layoutCircle(entry.primitive, viewport)
+      return layout ? [{ ...entry, layout }] : []
+    }),
+    pointPairs: primitives.flatMap((entry) => is(entry, 'point-pair')
+      ? [{ ...entry, points: [toScreen(viewport, entry.primitive.points[0]), toScreen(viewport, entry.primitive.points[1])] as const }]
       : []),
     connections,
   }
@@ -120,6 +131,13 @@ export function labelPlacementInputs(
     obstacles.push({ ownerId, center: point, radius: ownerId === id ? core * POINT_OUTER_SCALE : core })
   })
   scene.lines.forEach(({ id, layout }) => anchors.set(id, layout.labelPoint))
+  scene.circles.forEach(({ id, layout }) => anchors.set(id, layout.labelPoint))
+  scene.pointPairs.forEach(({ id, ownerId, points, pointSize, markerVisible }) => {
+    anchors.set(id, points[1])
+    if (markerVisible === false) return
+    const core = (pointSize ?? DEFAULT_POINT_SIZE) * scale
+    for (const point of points) obstacles.push({ ownerId, center: point, radius: core })
+  })
   scene.infinity.forEach(({ id, layout }) => anchors.set(id, {
     x: layout.center.x + layout.radiusX * Math.SQRT1_2,
     y: layout.center.y - layout.radiusY * Math.SQRT1_2,

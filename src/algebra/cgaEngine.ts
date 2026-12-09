@@ -209,6 +209,7 @@ export function createCga2Engine(): AlgebraEngine {
       return multiplyOwned(multiplyOwned(versor, value), reverseOwned(versor))
     },
     norm: (value) => scalar(normScalar(value)),
+    naturalScale: (value) => naturalDivisor(classifyCga2(value.coefficients)),
     normalize(value, norm) {
       // Section 7: `euclidean` divides by `norm`; there is no `inorm`; the
       // natural normalization divides by the weight of the classified kind.

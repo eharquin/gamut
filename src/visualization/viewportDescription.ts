@@ -78,6 +78,13 @@ export function describePrimitive(
       } with magnitude ${formatNumber(primitive.magnitude)}.`
     case 'line-at-infinity':
       return `${primitive.accessibleName} is the line at infinity, drawn around the viewport.`
+    case 'circle':
+      return `${primitive.accessibleName} is ${primitive.imaginary ? 'an imaginary circle, drawn dashed at its real radius,' : 'a circle'} centred at ${
+        primitive.centre.x === 0 && primitive.centre.y === 0 ? 'the origin' : coordinates(primitive.centre, formatNumber)
+      } with radius ${formatNumber(primitive.radius)}.`
+    case 'point-pair':
+      return `${primitive.accessibleName} is ${primitive.imaginary ? 'an imaginary point pair, drawn dashed at' : 'a point pair at'} ${
+        coordinates(primitive.points[0], formatNumber)} and ${coordinates(primitive.points[1], formatNumber)}.`
   }
 }
 

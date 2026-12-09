@@ -5,7 +5,7 @@ import type { ItemAppearanceSources } from '../application/evaluateAppearanceSou
 import type { EvaluatedDocumentItem } from '../application/evaluateDocument'
 import { elementPath } from '../domain/languageValue'
 import { evaluateScalarControl, type ScalarControlEvaluation } from '../application/evaluateScalarControl'
-import { hasIdealNorm, measuredNorm, normalizeItemValue } from '../application/normalization'
+import { effectiveNormalization, measuredNorm, normalizationModes, normalizeItemValue } from '../application/normalization'
 import { DEFAULT_SCALAR_CONTROL, type ScalarPlayback } from '../hooks/useScalarPlayback'
 import type { DocumentCommand } from '../document/documentCommands'
 import type { HistoryAction } from '../document/documentHistory'
@@ -14,7 +14,7 @@ import type {
   ExpressionDocument,
   ExpressionItem,
 } from '../document/expressionDocument'
-import type { AnyInterpretation } from '../geometry/interpretation'
+import { appearanceKind, type AnyInterpretation } from '../geometry/interpretation'
 import { colorRowChoices, colorRowLookup } from '../application/colorRows'
 import { colorRowSource } from '../application/colorSpace'
 import { colorComponents, cssColor, cssColorStrip, inspectColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
@@ -35,7 +35,7 @@ import { FOLDER_TRIGGER, NOTE_TRIGGER, type SourceEditor } from './sourceEditor'
 
 /** The row's normalization modes, by stored value; off is no mode (#185). */
 const NORMALIZATION_TEXT = { off: 'off', natural: 'auto', euclidean: 'norm', ideal: 'inorm' } as const
-const NORM_NAME = { euclidean: 'the Euclidean norm', ideal: 'the ideal norm' } as const
+const NORM_NAME = { euclidean: 'the Euclidean norm', ideal: 'the ideal norm', weight: 'the weight' } as const
 
 /** The element registries and popover anchors that rows share with the panel. */
 
@@ -270,13 +270,13 @@ export function ExpressionRow({
   const unitNorm = supportsNormalization
     ? measuredNorm(item.normalization, evaluation.value, engine, interpretation)
     : null
-  // VGA has one norm: a forced mode from an imported document reads as auto.
-  const normalizationMode = item.normalization && !hasIdealNorm(engine) ? 'natural' : item.normalization
+  // A mode the algebra does not offer, from an imported document, reads as auto.
+  const normalizationMode = effectiveNormalization(item.normalization, engine)
   const normalizationText = NORMALIZATION_TEXT[normalizationMode ?? 'off']
   const normalizationChoiceOpen = supportsNormalization && normalizationChoiceActive
-  const normalizationOptions = (hasIdealNorm(engine)
-    ? ['off', 'natural', 'euclidean', 'ideal'] as const
-    : ['off', 'natural'] as const)
+  const normalizationOptions = normalizationModes(engine)
+  // With more than off and auto, the norm button opens a choice.
+  const normalizationChoice = normalizationOptions.length > 2
   const kind = evaluation?.status === 'valid'
     ? evaluation.valueType === 'list'
       ? evaluation.value.groups
@@ -288,6 +288,11 @@ export function ExpressionRow({
           ? `Colors (${evaluation.value.colors.length})`
           : interpretation.describe(evaluation.entity)
     : 'Object'
+  // The kind the row is styled as, which may differ from the kind it shows:
+  // a CGA circle takes the settings of a line.
+  const styleKind = evaluation?.status === 'valid' && evaluation.valueType === 'single'
+    ? appearanceKind(interpretation, evaluation.entity)
+    : kind
   const drawable = evaluation?.status === 'valid' &&
     (evaluation.valueType === 'list'
       ? evaluation.elements.some((element) => element.primitive)
@@ -306,7 +311,7 @@ export function ExpressionRow({
     elementColors,
   } = resolveItemAppearance(
     appearance,
-    kind,
+    styleKind,
     declaredName(item.source),
     colorRowLookup(evaluatedItems),
     evaluation?.status === 'valid' && evaluation.valueType === 'list' ? evaluation.value.elements.length : undefined,
@@ -415,16 +420,16 @@ export function ExpressionRow({
         aria-label={`Normalization: ${normalizationText}`}
         // With one norm (VGA) the button switches off and auto
         // directly; with norm and inorm (PGA) it opens the choice.
-        aria-pressed={hasIdealNorm(engine) ? undefined : Boolean(normalizationMode)}
-        aria-expanded={hasIdealNorm(engine) ? normalizationChoiceOpen : undefined}
-        aria-haspopup={hasIdealNorm(engine) ? 'dialog' : undefined}
+        aria-pressed={normalizationChoice ? undefined : Boolean(normalizationMode)}
+        aria-expanded={normalizationChoice ? normalizationChoiceOpen : undefined}
+        aria-haspopup={normalizationChoice ? 'dialog' : undefined}
         title={!normalizationMode
           ? 'Not normalized'
           : normalizationUnavailable
             ? 'Normalization unavailable: the value is unchanged'
             : `Normalized by ${NORM_NAME[unitNorm!]}${normalizationMode === 'natural' ? ' (automatic)' : ''}`}
         onClick={(event) => {
-          if (!hasIdealNorm(engine)) {
+          if (!normalizationChoice) {
             executeCommand({
               kind: 'update-normalization', itemId: item.id,
               normalization: normalizationMode ? undefined : 'natural',
@@ -902,7 +907,7 @@ export function ExpressionRow({
       </div>
       {appearanceOpen && valid && (
         <AppearancePopover
-          kind={kind}
+          kind={styleKind}
           styleId={styleId}
           visible={visible}
           labelVisible={labelVisible}
@@ -917,7 +922,7 @@ export function ExpressionRow({
             kind: 'update-appearance', itemId: item.id, appearance: { draggable: nextDraggable },
           }) : undefined}
           borderVisible={appearance?.borderVisible ?? false}
-          orientationVisible={resolveItemAppearance(appearance, kind, null).orientationVisible}
+          orientationVisible={resolveItemAppearance(appearance, styleKind, null).orientationVisible}
           bivectorShape={appearance?.bivectorShape ?? 'from-vectors'}
           idealPointDisplay={appearance?.idealPointDisplay ?? 'vector'}
           pointListDisplay={appearance?.primitiveStyles?.points?.connection ?? 'none'}
@@ -936,7 +941,7 @@ export function ExpressionRow({
             : undefined}
           linesVisible={appearance?.primitiveStyles?.lines?.visible ?? true}
           appearance={appearance}
-          linesOrientationVisible={resolveItemAppearance(appearance, kind, null).linesOrientationVisible}
+          linesOrientationVisible={resolveItemAppearance(appearance, styleKind, null).linesOrientationVisible}
           sources={appearanceSources}
           parallelogramAvailable={evaluation?.status === 'valid' &&
             evaluation.valueType === 'single' &&

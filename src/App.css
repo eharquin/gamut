@@ -4719,6 +4719,20 @@ body.canvas-gesture .expression-panel {
   color: var(--muted);
 }
 
+.circle-glyph {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.point-pair-imaginary {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
 .line-at-infinity {
   fill: none;
   stroke: currentColor;

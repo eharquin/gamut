@@ -94,9 +94,20 @@ export type Interpretation<E extends InterpretedEntity = InterpretedEntity> = Re
    * when the classification does not decide (PGA convention §7).
    */
   naturalNorm?(entity: E): 'euclidean' | 'ideal' | null
+  /**
+   * The kind whose appearance settings, default style and folder section
+   * apply to an entity, when it is not its description: CGA draws a circle
+   * with the settings of a line, and a point pair with those of a point.
+   */
+  appearanceKind?(entity: E): string
 }>
 
 export type AnyInterpretation = Interpretation<InterpretedEntity>
+
+/** The kind an entity is styled as: its appearance kind, or else its description. */
+export function appearanceKind<E extends InterpretedEntity>(interpretation: Interpretation<E>, entity: E): string {
+  return interpretation.appearanceKind?.(entity) ?? interpretation.describe(entity)
+}
 
 /** Used when a document names an interpretation this runtime does not provide. */
 export const OPAQUE_INTERPRETATION: AnyInterpretation = Object.freeze<AnyInterpretation>({
