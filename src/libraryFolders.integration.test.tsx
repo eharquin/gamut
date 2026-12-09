@@ -27,8 +27,9 @@ const openLibrary = () => {
 }
 const saveAs = (name: string) => {
   fireEvent.click(screen.getByRole('button', { name: /^Save( \(unsaved changes\))?$/ }))
-  fireEvent.change(within(panel()).getByRole('textbox', { name: 'Graph name' }), { target: { value: name } })
-  fireEvent.click(within(panel()).getByRole('button', { name: 'Save' }))
+  const field = screen.getByRole('textbox', { name: 'Open graph name' })
+  fireEvent.change(field, { target: { value: name } })
+  fireEvent.keyDown(field, { key: 'Enter' })
 }
 const index = () => JSON.parse(window.localStorage.getItem(LIBRARY_INDEX_KEY)!) as { version: number; entries: { name: string; folder?: string[] }[] }
 const folderButton = (name: string) => within(panel()).getByRole('button', { name: new RegExp(`^Folder ${name}, level`) })
@@ -154,6 +155,8 @@ describe('library folders (STORE-016, A11Y-011)', () => {
     fireEvent.click(within(panel()).getByRole('button', { name: 'Delete folder Old' }))
     const confirm = within(panel()).getByRole('alertdialog', { name: 'Confirm' })
     expect(confirm).toHaveTextContent('Delete the folder “Old” with its subfolders and the 2 graphs it contains?')
+    // It is asked under the folder's row (#542).
+    expect(confirm.closest('li')).toBe(within(panel()).getByRole('button', { name: 'Delete folder Old' }).closest('li'))
     fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
     expect(index().entries).toHaveLength(2)
     fireEvent.click(within(panel()).getByRole('button', { name: 'Delete folder Old' }))

@@ -71,6 +71,24 @@ import { useLibraryFolderActions } from './useLibraryFolderActions'
 import { matches, useMediaQuery } from './useMediaQuery'
 import type { ScalarPlayback } from './useScalarPlayback'
 
+/** Save asking for the name of a graph never saved, in the header (#542). */
+export type NameRequest = Readonly<{ id: number; initialName: string }>
+
+/** The titles of a document that was never named: a new document's, and a new graph's. */
+const UNTITLED_TITLES = new Set(['Untitled document', 'Untitled graph'])
+
+/**
+ * The name Save offers a graph without a title: Untitled graph, then
+ * Untitled graph 1, 2… while the library holds that name (#542).
+ */
+export function nextUntitledName(names: readonly string[]): string {
+  const taken = new Set(names)
+  if (!taken.has('Untitled graph')) return 'Untitled graph'
+  let count = 1
+  while (taken.has(`Untitled graph ${count}`)) count += 1
+  return `Untitled graph ${count}`
+}
+
 type CopyNotice = Readonly<{ message: string; durationMs: number; kind?: 'migration' }>
 
 export type LibrarySessionOptions = Readonly<{
@@ -239,12 +257,17 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   // beside the graph; below 720 px, where the panel would cover it, it stays closed.
   const [libraryOpen, setLibraryOpen] = useState(() => !!sharedGist?.project && !matches(LIBRARY_OVERLAY_QUERY))
   const libraryOverlay = useMediaQuery(LIBRARY_OVERLAY_QUERY)
-  const [libraryNaming, setLibraryNaming] = useState<Readonly<{ initialName: string }> | null>(null)
+  /**
+   * Set when Save asks for the name of a graph never saved: the name field of
+   * the header takes the focus with this draft (#542). Each request is new.
+   */
+  const [nameRequest, setNameRequest] = useState<NameRequest | null>(null)
+  const nameRequestCount = useRef(0)
+  /** The name typed while Save asks for it: a second Save confirms it. */
+  const nameDraft = useRef('')
   const saveButtonRef = useRef<HTMLButtonElement | null>(null)
   const libraryButtonRef = useRef<HTMLButtonElement | null>(null)
   const libraryReturnFocusRef = useRef<HTMLButtonElement | null>(null)
-  /** Set when Save opened the panel only to ask for a name: the save closes it again. */
-  const closeLibraryAfterSave = useRef(false)
   const currentCanonical = useMemo(
     () => toCanonicalDocument(expressionDoc, theme, resolvedStyles, resolvedOrientation),
     [expressionDoc, theme, resolvedStyles, resolvedOrientation],
@@ -300,7 +323,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   // A graph of a shared project is named, since the project has several (#428).
   const graphName = projectBound ? expressionDoc.title.trim() || 'Untitled graph' : ephemeral ? (sharedGist?.project ? `${expressionDoc.title.trim() || 'Untitled graph'} (temporary)` : 'Shared scene (temporary)') : boundId === null ? '' : expressionDoc.title.trim() || 'Untitled graph'
   useEffect(() => {
-    document.title = `${graphName || 'Untitled'} · GAMUT`
+    document.title = `${graphName || 'Untitled graph'} · GAMUT`
   }, [graphName])
   // The gist is the only storage of an editable project: leaving the page with changes asks,
   // unless GAMUT has just asked itself, as before opening a pasted link (#477).
@@ -350,12 +373,6 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     return () => window.removeEventListener('storage', listener)
   }, [])
 
-  const currentLibrary = (): LibraryRead => {
-    if (library) return library
-    const read = readLibrary(browserLibraryStorage(), libraryOptions())
-    setLibrary(read)
-    return read
-  }
   /** Shows the library after a write; its folders are read again with it. */
   const reportLibrary = (entries: readonly LibraryEntry[], diagnostic: string | null) =>
     setLibrary({ entries, folders: readLibrary(browserLibraryStorage(), libraryOptions()).folders, diagnostic })
@@ -424,7 +441,6 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     importDroppedArchive.current = (file) => {
       if (!libraryOpen) {
         libraryReturnFocusRef.current = libraryButtonRef.current
-        setLibraryNaming(null)
         setLibraryOpen(true)
       }
       void importLibrary(file)
@@ -449,9 +465,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     return document
   }
   const closeLibrary = useCallback(() => {
-    closeLibraryAfterSave.current = false
     setLibraryOpen(false)
-    setLibraryNaming(null)
   }, [])
   /**
    * After a graph is opened from the panel: the docked panel stays open, so
@@ -460,7 +474,6 @@ export function useLibrarySession(options: LibrarySessionOptions) {
    */
   const afterOpeningGraph = () => {
     if (libraryOverlay) closeLibrary()
-    else setLibraryNaming(null)
   }
   const toggleLibrary = () => {
     if (libraryOpen) {
@@ -470,7 +483,6 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     // Opening the panel reads the library again and writes nothing.
     setLibrary(readLibrary(browserLibraryStorage(), libraryOptions()))
     libraryReturnFocusRef.current = libraryButtonRef.current
-    setLibraryNaming(null)
     setLibraryOpen(true)
   }
   /**
@@ -524,11 +536,8 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       endTemporarySession()
       setDocumentDiagnostic(null)
     }
-    setLibraryNaming(null)
-    // A panel the user opened stays open; one Save opened to ask for a name closes.
-    if (closeLibraryAfterSave.current) setLibraryOpen(false)
-    else if (libraryOpen) saveButtonRef.current?.focus()
-    closeLibraryAfterSave.current = false
+    setNameRequest(null)
+    if (libraryOpen) saveButtonRef.current?.focus()
     setCopyNotice({ message: `Saved “${name}” to the library.`, durationMs: 2500 })
     return true
   }
@@ -541,13 +550,31 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       commitLibrarySave(expressionDoc.title.trim() || 'Untitled graph')
       return
     }
-    // The first save asks for a name in the library panel.
-    currentLibrary()
-    libraryReturnFocusRef.current = saveButtonRef.current
-    closeLibraryAfterSave.current = !libraryOpen
-    setLibraryNaming({ initialName: expressionDoc.title.trim() || 'Untitled graph' })
-    setLibraryOpen(true)
+    // The first save asks for a name in the name field of the header (#542);
+    // Save again while it asks saves under the name typed.
+    if (nameRequest) {
+      confirmNameRequest(nameDraft.current.trim() || nameRequest.initialName)
+      return
+    }
+    const title = expressionDoc.title.trim()
+    const names = (library ?? readLibrary(browserLibraryStorage(), libraryOptions())).entries.map((entry) => entry.name)
+    nameRequestCount.current += 1
+    setNameRequest({
+      id: nameRequestCount.current,
+      initialName: title && !UNTITLED_TITLES.has(title) ? title : nextUntitledName(names),
+    })
   }
+  /** The name asked for by Save, confirmed with Enter: the graph is saved and the library opens on it. */
+  const confirmNameRequest = (name: string) => {
+    setNameRequest(null)
+    if (!commitLibrarySave(name)) return
+    if (!libraryOpen) {
+      libraryReturnFocusRef.current = saveButtonRef.current
+      setLibraryOpen(true)
+    }
+  }
+  const cancelNameRequest = () => setNameRequest(null)
+  const draftName = (name: string) => { nameDraft.current = name }
   /** Replaces the open graph, as opening a file does, and ends a temporary session. */
   const openGraph = (
     document: ExpressionDocument,
@@ -891,7 +918,10 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     leaveWithoutAsking,
     sharedProject,
     libraryOpen,
-    libraryNaming,
+    nameRequest,
+    confirmNameRequest,
+    cancelNameRequest,
+    draftName,
     saveButtonRef,
     libraryButtonRef,
     libraryReturnFocusRef,

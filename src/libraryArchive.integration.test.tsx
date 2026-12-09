@@ -38,8 +38,9 @@ const openLibrary = () => {
 }
 const saveAs = (name: string) => {
   fireEvent.click(screen.getByRole('button', { name: /^Save( \(unsaved changes\))?$/ }))
-  fireEvent.change(within(panel()).getByRole('textbox', { name: 'Graph name' }), { target: { value: name } })
-  fireEvent.click(within(panel()).getByRole('button', { name: 'Save' }))
+  const field = screen.getByRole('textbox', { name: 'Open graph name' })
+  fireEvent.change(field, { target: { value: name } })
+  fireEvent.keyDown(field, { key: 'Enter' })
 }
 const index = () => JSON.parse(window.localStorage.getItem(LIBRARY_INDEX_KEY)!) as { entries: { name: string; folder?: string[] }[] }
 const archiveFile = (bytes: Uint8Array, name = 'library.zip') =>

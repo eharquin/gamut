@@ -102,7 +102,7 @@ To be completed on every browser in the table above, on the release build.
   and ends the temporary session.
 - [ ] Open a scene link: no banner is shown, the header names the graph
   “Shared scene (temporary)”, and **Save** shows the unsaved-changes dot;
-  **Save** asks for a name, stores the copy in the library, opens it, ends the
+  **Save** asks for a name in the header, stores the copy in the library, opens it, ends the
   session, and removes the scene fragment from the address (#287).
 - [ ] Create nested expression folders, move rows in and out by pointer and
   keyboard, undo and redo; confirm that an empty name and a duplicate name in

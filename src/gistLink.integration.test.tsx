@@ -177,7 +177,7 @@ describe('gist projects in the application (#428)', () => {
     await open(`#gist=${ID}`)
     await waitFor(() => expect(expression()).toHaveValue('A = vector(1, 0)'))
     fireEvent.click(screen.getByRole('button', { name: 'Save (unsaved changes)' }))
-    fireEvent.click(within(libraryPanel()).getByRole('button', { name: 'Save' }))
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Open graph name' }), { key: 'Enter' })
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('Step one'))
     fireEvent.change(expression(), { target: { value: 'A = vector(4, 0)' } })
     // The panel the project opened stays open after the save.

@@ -7,6 +7,7 @@ import { SettingsMenu } from './SettingsMenu'
 import { GamutLogo } from './GamutLogo'
 import { DiscardConfirm } from './DiscardConfirm'
 import { GamutIcon } from './icons/GamutIcon'
+import type { NameRequest } from '../hooks/useLibrarySession'
 
 /** How long the logo is held before it opens as a graph; its G closes meanwhile. */
 export const LOGO_HOLD_MS = 1_000
@@ -24,6 +25,11 @@ export type DocumentHeaderRefs = Readonly<{
 export type DocumentHeaderActions = Readonly<{
   renameGraph(name: string): void
   saveToLibrary(): void
+  /** The name Save asked for, confirmed in the name field: saves the graph and opens the library (#542). */
+  confirmName(name: string): void
+  cancelName(): void
+  /** Follows the name typed in the field while Save asks for it. */
+  draftName(name: string): void
   toggleLibrary(): void
   /** Opens a document file chosen in the file dialog. */
   importFile(file: File): Promise<void>
@@ -65,6 +71,8 @@ export type DocumentHeaderProps = Readonly<{
   graphName: string
   /** Set in a temporary scene-link session, whose graph name is read-only. */
   temporarySession: boolean
+  /** Set when Save asks for the name of a graph never saved, in the name field (#542). */
+  nameRequest?: NameRequest | null
   unsavedChanges: boolean
   libraryOpen: boolean
   /** Set while a scene link is being created. */
@@ -95,6 +103,7 @@ export function DocumentHeader({
   history,
   graphName,
   temporarySession,
+  nameRequest = null,
   unsavedChanges,
   libraryOpen,
   sharing,
@@ -116,6 +125,10 @@ export function DocumentHeader({
       name={graphName}
       temporaryLabel={temporarySession ? graphName : null}
       onRename={actions.renameGraph}
+      nameRequest={nameRequest}
+      onNameConfirm={actions.confirmName}
+      onNameCancel={actions.cancelName}
+      onNameDraft={actions.draftName}
     />
   )
   const importDocument = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -212,6 +225,7 @@ export function DocumentHeader({
           <div className="header-group header-group-graph" role="group" aria-label="Graph">
             {!project && graphNameField}
             <LibraryCommands
+              naming={nameRequest !== null}
               onSave={actions.saveToLibrary}
               unsavedChanges={unsavedChanges}
               onLibrary={actions.toggleLibrary}

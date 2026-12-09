@@ -1300,7 +1300,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     applicationUrl: new URL(import.meta.env.BASE_URL, window.location.href).href,
   })
   const {
-    library, boundId, libraryOpen, libraryNaming, saveButtonRef, libraryButtonRef, libraryReturnFocusRef,
+    library, boundId, libraryOpen, nameRequest, confirmNameRequest, cancelNameRequest, draftName, saveButtonRef, libraryButtonRef, libraryReturnFocusRef,
     unsavedChanges, discardableChanges, graphName, savedIn, archiveReport, libraryFolderActions,
     closeLibrary, toggleLibrary, keepFormerDocument, commitLibrarySave, saveToLibraryRequest,
     openLibraryEntry, newLibraryGraph, renameLibraryEntry, renameOpenGraph, duplicateLibraryEntry,
@@ -1726,6 +1726,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const documentHeaderActions: DocumentHeaderActions = {
     renameGraph: renameOpenGraph,
     saveToLibrary: saveToLibraryRequest,
+    confirmName: confirmNameRequest,
+    cancelName: cancelNameRequest,
+    draftName,
     toggleLibrary,
     importFile: importDocumentFile,
     copyLink: () => void copyScene(),
@@ -1756,6 +1759,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         }}
         graphName={graphName}
         temporarySession={librarySession.temporaryName}
+        nameRequest={nameRequest}
         unsavedChanges={unsavedChanges}
         libraryOpen={libraryOpen}
         sharing={sharing}
@@ -2142,8 +2146,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       {embed && <EmbedControls sceneLinked={!!sharedDocument} />}
       {libraryOpen && !embed && (
         <LibraryPanel
-          // A save request asks for a name in a fresh panel.
-          key={libraryNaming ? 'naming' : 'browsing'}
           returnFocusRef={libraryReturnFocusRef}
           overlayHost={viewportHost}
           entries={library?.entries ?? []}
@@ -2151,11 +2153,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
           folderActions={libraryFolderActions}
           algebras={algebraRegistry.definitions()}
           openId={ephemeral ? '' : boundId ?? ''}
-          naming={libraryNaming}
           diagnostic={library?.diagnostic ?? null}
           unsavedChanges={discardableChanges}
           temporarySession={ephemeral}
-          onSaveAs={(name) => { commitLibrarySave(name) }}
           onSaveAsNew={(name) => { commitLibrarySave(name, true) }}
           currentName={expressionDoc.title.trim() || 'Untitled graph'}
           onNew={newLibraryGraph}

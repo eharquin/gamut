@@ -5001,9 +5001,9 @@ describe('local library of named graphs (#212)', () => {
   const saveButton = () => screen.getByRole('button', { name: /^Save( \(unsaved changes\))?$/ })
   const saveAs = (name: string) => {
     fireEvent.click(saveButton())
-    const menu = libraryMenu()
-    fireEvent.change(within(menu).getByRole('textbox', { name: 'Graph name' }), { target: { value: name } })
-    fireEvent.click(within(menu).getByRole('button', { name: 'Save' }))
+    const field = screen.getByRole('textbox', { name: 'Open graph name' })
+    fireEvent.change(field, { target: { value: name } })
+    fireEvent.keyDown(field, { key: 'Enter' })
   }
   const source = () => screen.getByRole('textbox', { name: 'Expression 1' })
   const nameField = () => screen.getByRole('textbox', { name: 'Open graph name' })
@@ -5121,11 +5121,11 @@ describe('local library of named graphs (#212)', () => {
     ])
   })
 
-  it('names a graph never saved “Untitled” and marks unsaved changes on Save', () => {
+  it('names a graph never saved “Untitled graph” and marks unsaved changes on Save', () => {
     render(<App />)
     expect(nameField()).toHaveValue('')
-    expect(nameField()).toHaveAttribute('placeholder', 'Untitled')
-    expect(document.title).toBe('Untitled · GAMUT')
+    expect(nameField()).toHaveAttribute('placeholder', 'Untitled graph')
+    expect(document.title).toBe('Untitled graph · GAMUT')
     expect(saveButton()).toHaveAttribute('title', 'Save (unsaved changes) (Ctrl/Cmd+S)')
     // Save is a word, filled in blue while there are unsaved changes (#542).
     expect(saveButton()).toHaveTextContent('Save')
@@ -5234,11 +5234,11 @@ describe('local library of named graphs (#212)', () => {
       act(() => { source().dispatchEvent(event) })
       return event
     }
-    // The first save asks for a name in the library panel, instead of the browser's Save page.
+    // The first save asks for a name in the header, instead of the browser's Save page.
     expect(pressSave({ ctrlKey: true }).defaultPrevented).toBe(true)
-    const menu = libraryMenu()
-    fireEvent.change(within(menu).getByRole('textbox', { name: 'Graph name' }), { target: { value: 'Shortcut' } })
-    fireEvent.click(within(menu).getByRole('button', { name: 'Save' }))
+    expect(nameField()).toHaveFocus()
+    fireEvent.change(nameField(), { target: { value: 'Shortcut' } })
+    fireEvent.keyDown(nameField(), { key: 'Enter' })
     expect(index()).toMatchObject([{ name: 'Shortcut' }])
     // Later saves store the current revision at once, with Cmd on a Mac.
     fireEvent.change(source(), { target: { value: 'vector(7, 8)' } })
@@ -5253,10 +5253,7 @@ describe('local library of named graphs (#212)', () => {
   it('keeps the library panel open after a save when the user had opened it', () => {
     render(<App />)
     openLibrary()
-    fireEvent.click(saveButton())
-    const name = within(libraryMenu()).getByRole('textbox', { name: 'Graph name' })
-    fireEvent.change(name, { target: { value: 'Open panel' } })
-    fireEvent.click(within(libraryMenu()).getByRole('button', { name: 'Save' }))
+    saveAs('Open panel')
     expect(screen.getByText('Saved “Open panel” to the library.')).toBeInTheDocument()
     expect(within(libraryMenu()).getByRole('button', { name: 'Open Open panel' })).toHaveAttribute('aria-current', 'true')
 
@@ -5267,19 +5264,32 @@ describe('local library of named graphs (#212)', () => {
     expect(stored('local-document').items[0].source).toBe('vector(5, 6)')
   })
 
-  it('asks for a name in the library panel the first time, then saves under the title', () => {
+  it('asks for a name in the header the first time, then opens the library on the saved graph (#542)', () => {
     const prompt = vi.spyOn(window, 'prompt')
     render(<App />)
     fireEvent.click(saveButton())
-    const menu = libraryMenu()
-    const name = within(menu).getByRole('textbox', { name: 'Graph name' })
-    expect(name).toHaveValue('Untitled document')
-    expect(name).toHaveFocus()
-    fireEvent.change(name, { target: { value: 'Rotation talk' } })
-    fireEvent.click(within(menu).getByRole('button', { name: 'Save' }))
-    expect(prompt).not.toHaveBeenCalled()
+    // The name field of the header takes the focus with a name; the library stays closed.
+    expect(nameField()).toHaveValue('Untitled graph')
+    expect(nameField()).toHaveFocus()
     expect(screen.queryByRole('region', { name: 'Library' })).not.toBeInTheDocument()
+    // Escape, or leaving the field, saves nothing.
+    fireEvent.keyDown(nameField(), { key: 'Escape' })
+    expect(nameField()).toHaveValue('')
+    expect(window.localStorage.getItem('gamut.library.v1')).toBeNull()
+    fireEvent.click(saveButton())
+    fireEvent.blur(nameField())
+    expect(nameField()).toHaveValue('')
+    expect(window.localStorage.getItem('gamut.library.v1')).toBeNull()
+
+    fireEvent.click(saveButton())
+    fireEvent.change(nameField(), { target: { value: 'Rotation talk' } })
+    fireEvent.keyDown(nameField(), { key: 'Enter' })
+    expect(prompt).not.toHaveBeenCalled()
     expect(screen.getByText('Saved “Rotation talk” to the library.')).toBeInTheDocument()
+    expect(nameField()).toHaveValue('Rotation talk')
+    // Enter opens the library on My graphs.
+    expect(within(libraryMenu()).getByRole('tab', { name: 'My graphs' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
 
     // The next save does not ask again, and stores the current revision.
     fireEvent.change(source(), { target: { value: 'vector(5, 6)' } })
@@ -5293,6 +5303,30 @@ describe('local library of named graphs (#212)', () => {
     expect(open.closest('li')!.querySelector('time')).toHaveAttribute('dateTime', expect.stringMatching(/^\d{4}-\d\d-\d\dT/))
     // Each graph shows its algebra, which the filter replaces as grouping (#266).
     expect(open.closest('li')!.querySelector('.library-algebra')).toHaveTextContent(/^VGA$/)
+  })
+
+  it('offers Untitled graph, then Untitled graph 1, 2…, and saves on a second Save as on Enter (#542)', () => {
+    render(<App />)
+    // A second Save saves under the name offered, and opens the library.
+    fireEvent.click(saveButton())
+    expect(nameField()).toHaveValue('Untitled graph')
+    fireEvent.click(saveButton())
+    expect(index()).toMatchObject([{ name: 'Untitled graph' }])
+    expect(nameField()).toHaveValue('Untitled graph')
+    expect(within(libraryMenu()).getByRole('button', { name: 'Open Untitled graph' })).toHaveAttribute('aria-current', 'true')
+
+    // The next graphs are numbered; a name typed is kept by the second Save.
+    fireEvent.click(within(libraryMenu()).getByRole('button', { name: 'New graph' }))
+    fireEvent.click(saveButton())
+    expect(nameField()).toHaveValue('Untitled graph 1')
+    fireEvent.keyDown(nameField(), { key: 'Enter' })
+    fireEvent.click(within(libraryMenu()).getByRole('button', { name: 'New graph' }))
+    fireEvent.click(saveButton())
+    expect(nameField()).toHaveValue('Untitled graph 2')
+    fireEvent.change(nameField(), { target: { value: 'Typed' } })
+    fireEvent.click(saveButton())
+    expect(index().map((entry: { name: string }) => entry.name).sort()).toEqual(['Typed', 'Untitled graph', 'Untitled graph 1'])
+    expect(nameField()).toHaveValue('Typed')
   })
 
   it('opens a new graph unlocked, whatever the lock of the graph that was open (#524)', () => {
@@ -5355,6 +5389,8 @@ describe('local library of named graphs (#212)', () => {
     fireEvent.click(within(menu).getByRole('button', { name: 'Delete First copy' }))
     const deletion = within(menu).getByRole('alertdialog', { name: 'Confirm' })
     expect(deletion).toHaveTextContent('Delete “First copy” from the library?')
+    // It is asked on the card of the graph, not at the top of the panel (#542).
+    expect(deletion.closest('li')).toBe(within(menu).getByRole('button', { name: 'Open First copy' }).closest('li'))
     fireEvent.click(within(deletion).getByRole('button', { name: 'Cancel' }))
     expect(within(menu).getByRole('button', { name: 'Open First copy' })).toBeInTheDocument()
     revealActions(menu, 'Actions for First copy')

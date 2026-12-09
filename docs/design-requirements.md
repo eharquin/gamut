@@ -516,14 +516,17 @@ requirement STORE-012, have **Milestone** commitment.
   document identity. The open graph remains the autosaved active document,
   and `gamut.library.v1.open` records which library graph it is, if any.
   **Save**, or Ctrl+S (⌘S on a Mac) anywhere in the editor instead of the
-  browser's own save, stores it in the library under its name, asking for a name in the
-  library menu the first time, and in a temporary scene-link session stores a copy under a new identity,
+  browser's own save, stores it in the library under its name. The first time, it asks for
+  a name in the header's name field, which takes the focus with the graph's title, or
+  “Untitled graph”, then “Untitled graph 1”, “Untitled graph 2”… while the library holds
+  that name; Enter or **Save** again saves it and opens the library, and Escape or
+  leaving the field saves nothing (#542). In a temporary scene-link session it stores a copy under a new identity,
   opens it, and ends the session (no banner is shown). Save shall never overwrite another graph: a document that
   is not the library graph of its identity (a default, imported, or recovery
   document) takes a fresh identity when the library already holds its own.
   The header shows the open graph's name left of **Save**, editable in place
   (Enter or leaving the field confirms it; naming a graph never saved saves
-  it), “Untitled” for a graph never saved and “Shared scene (temporary)” in a
+  it), “Untitled graph” for a graph never saved and “Shared scene (temporary)” in a
   temporary session; the browser tab reads `<name> · GAMUT`. A dot on **Save**,
   and the accessible name “Save (unsaved changes)”, show that the document
   differs from its last saved revision; the viewport centre and zoom and the

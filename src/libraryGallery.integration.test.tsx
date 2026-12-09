@@ -31,8 +31,9 @@ const openLibrary = () => {
 }
 const saveAs = (name: string) => {
   fireEvent.click(screen.getByRole('button', { name: /^Save( \(unsaved changes\))?$/ }))
-  fireEvent.change(within(panel()).getByRole('textbox', { name: 'Graph name' }), { target: { value: name } })
-  fireEvent.click(within(panel()).getByRole('button', { name: 'Save' }))
+  const field = screen.getByRole('textbox', { name: 'Open graph name' })
+  fireEvent.change(field, { target: { value: name } })
+  fireEvent.keyDown(field, { key: 'Enter' })
 }
 const width = () => panel().style.getPropertyValue('--library-width')
 const edge = () => within(panel()).getByRole('separator', { name: 'Resize library panel' })

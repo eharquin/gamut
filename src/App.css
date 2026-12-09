@@ -5389,6 +5389,28 @@ line.manipulation-focus-ring {
   margin: 0;
 }
 
+/* A question about one graph covers its card (#542). */
+.library-card > .library-confirm-placed {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--surface);
+  border: 0;
+  border-radius: inherit;
+  font-size: 0.8rem;
+}
+
+/* A question about a folder sits under its row. */
+.library-folder > .library-confirm-placed {
+  margin: 4px 0 6px;
+  font-size: 0.8rem;
+}
+
 .library-confirm label {
   display: grid;
   gap: 4px;

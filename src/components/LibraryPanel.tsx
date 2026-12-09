@@ -122,8 +122,6 @@ export type LibraryPanelProps = Readonly<{
   algebras: readonly Pick<AlgebraDefinition, 'algebraId' | 'badge'>[]
   /** Identity of the open graph, marked in the list when it is stored. */
   openId: string
-  /** Set when Save asks for a name before the first save; the draft starts with the title. */
-  naming: Readonly<{ initialName: string }> | null
   /** A library or storage problem to report in text. */
   diagnostic: string | null
   /**
@@ -135,7 +133,6 @@ export type LibraryPanelProps = Readonly<{
   temporarySession: boolean
   /** The open graph's name, the start of a Save as new graph name. */
   currentName: string
-  onSaveAs(name: string): void
   /** Saves the open graph as a new library graph, leaving its saved version untouched. */
   onSaveAsNew(name: string): void
   onNew(): void
@@ -311,9 +308,9 @@ const PROJECT_SECTION: Readonly<{ id: Section; label: string }> = { id: 'project
  * panel; Escape answers a confirmation before it closes the panel.
  */
 export function LibraryPanel({
-  returnFocusRef, overlayHost, entries, folders, folderActions, algebras, openId, naming, diagnostic,
+  returnFocusRef, overlayHost, entries, folders, folderActions, algebras, openId, diagnostic,
   unsavedChanges, temporarySession, currentName,
-  onSaveAs, onSaveAsNew, onNew, onOpen, onRename, onDuplicate, onDelete,
+  onSaveAsNew, onNew, onOpen, onRename, onDuplicate, onDelete,
   onOpenExample, onAddExample, onAddScene, graphThumbnail, exampleThumbnail, archiveReport, onDismissArchiveReport, onImportGraph, onExportGraph, onExportLibrary, onImportLibrary, project = null, onClose,
 }: LibraryPanelProps) {
   const SECTIONS = project ? [PROJECT_SECTION, ...LIBRARY_SECTIONS] : LIBRARY_SECTIONS
@@ -323,7 +320,7 @@ export function LibraryPanel({
   const archiveInputRef = useRef<HTMLInputElement>(null)
   const overlay = useMediaQuery(LIBRARY_OVERLAY_QUERY)
   // A shared project opens on its own section, where its other graphs are.
-  const [section, setSection] = useState<Section>(() => project && naming === null ? 'project' : 'mine')
+  const [section, setSection] = useState<Section>(() => project ? 'project' : 'mine')
   const [algebraId, setAlgebraId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [width, setWidth] = useState(() => restoredLibraryWidth(temporarySession))
@@ -333,10 +330,9 @@ export function LibraryPanel({
   pendingRef.current = pending
   const overlayRef = useRef(overlay)
   overlayRef.current = overlay
-  const [nameDraft, setNameDraft] = useState(naming?.initialName ?? '')
-  // Save as new graph asks for the copy's name in the same form as a first save.
+  const [nameDraft, setNameDraft] = useState('')
+  // Save as new graph asks for the copy's name; a first save asks in the header (#542).
   const [savingAsNew, setSavingAsNew] = useState(false)
-  const showNaming = naming !== null || savingAsNew
   const collapse = useLibraryFolderCollapse(temporarySession)
   const [renamingFolder, setRenamingFolder] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -352,9 +348,8 @@ export function LibraryPanel({
   // Focus moves into the panel on open and returns to the button that opened it.
   useEffect(() => {
     const returnFocusTarget = returnFocusRef.current
-    // The name asked for by Save first, else the selected section's tab.
-    const target = ref.current?.querySelector<HTMLElement>('.library-naming input') ??
-      ref.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    // The selected section's tab.
+    const target = ref.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
     target?.focus()
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
@@ -441,9 +436,7 @@ export function LibraryPanel({
   const submitName = (event: FormEvent) => {
     event.preventDefault()
     const name = nameDraft.trim()
-    if (!name) return
-    if (savingAsNew) onSaveAsNew(name)
-    else onSaveAs(name)
+    if (name) onSaveAsNew(name)
   }
   const submitRename = (event: FormEvent) => {
     event.preventDefault()
@@ -471,8 +464,41 @@ export function LibraryPanel({
     ref.current?.querySelector<HTMLElement>(`#library-tab-${SECTIONS[target].id}`)?.focus()
   }
 
+  /**
+   * A question about one graph or folder, asked on it rather than at the top
+   * of the panel (#542): deleting a graph, removing one from the gist, or
+   * deleting a folder with its graphs.
+   */
+  const placedConfirm = (question: string, confirmLabel: string, onConfirm: () => void) => (
+    <div className="library-confirm library-confirm-placed" role="alertdialog" aria-label="Confirm" aria-describedby="library-confirm-question">
+      <p id="library-confirm-question">{question}</p>
+      <div className="library-confirm-actions">
+        <button type="button" className="is-destructive" onClick={() => { setPending(null); onConfirm() }}>{confirmLabel}</button>
+        <button type="button" onClick={() => setPending(null)}>Cancel</button>
+      </div>
+    </div>
+  )
+  const deleteConfirm = (entry: LibraryEntry) => pending?.kind === 'delete' && pending.entry.id === entry.id
+    ? placedConfirm(`Delete “${entry.name}” from the library? This cannot be undone.`, 'Delete', () => onDelete(entry))
+    : null
+  const removeConfirm = (file: string) => pending?.kind === 'project-remove' && pending.file === file
+    ? placedConfirm(`Remove “${pending.name}” from the gist? Links pinned to an earlier revision still show it.`, 'Remove',
+      () => editing?.onRemove(file))
+    : null
+  const deleteFolderConfirm = (path: FolderPath) => {
+    if (pending?.kind !== 'delete-folder' || folderKey(pending.path) !== folderKey(path)) return null
+    const graphs = pending.count === 1 ? 'graph' : `${pending.count} graphs`
+    return placedConfirm(
+      `Delete the folder “${describeFolder(path)}” with its subfolders and the ${graphs} it contains? This cannot be undone.`,
+      `Delete folder and ${graphs}`,
+      () => deleteFolder(path),
+    )
+  }
+
   const confirmation = (() => {
     if (!pending) return null
+    // These are asked on their graph or folder.
+    if (pending.kind === 'delete' || pending.kind === 'delete-folder' || pending.kind === 'project-remove') return null
     if (pending.kind === 'project-rename' || pending.kind === 'project-title' || pending.kind === 'project-new') {
       const caption = pending.kind === 'project-rename' ? `Rename “${pending.name}” in the gist`
         : pending.kind === 'project-title' ? 'Rename the project'
@@ -493,17 +519,6 @@ export function LibraryPanel({
             <button type="button" onClick={() => setPending(null)}>Cancel</button>
           </div>
         </form>
-      )
-    }
-    if (pending.kind === 'project-remove') {
-      return (
-        <div className="library-confirm" role="alertdialog" aria-label="Confirm" aria-describedby="library-confirm-question">
-          <p id="library-confirm-question">Remove “{pending.name}” from the gist? Links pinned to an earlier revision still show it.</p>
-          <div className="library-confirm-actions">
-            <button type="button" className="is-destructive" onClick={() => { setPending(null); editing?.onRemove(pending.file) }}>Remove</button>
-            <button type="button" onClick={() => setPending(null)}>Cancel</button>
-          </div>
-        </div>
       )
     }
     if (pending.kind === 'rename') {
@@ -544,28 +559,7 @@ export function LibraryPanel({
         />
       )
     }
-    const question = pending.kind === 'delete'
-      ? `Delete “${pending.entry.name}” from the library? This cannot be undone.`
-      : `Delete the folder “${describeFolder(pending.path)}” with its subfolders and the ${pending.count === 1 ? 'graph' : `${pending.count} graphs`} it contains? This cannot be undone.`
-    const confirm = pending.kind === 'delete' ? 'Delete'
-      : `Delete folder and ${pending.count === 1 ? 'graph' : `${pending.count} graphs`}`
-    return (
-      <div className="library-confirm" role="alertdialog" aria-label="Confirm" aria-describedby="library-confirm-question">
-        <p id="library-confirm-question">{question}</p>
-        <div className="library-confirm-actions">
-          <button
-            type="button"
-            className="is-destructive"
-            onClick={() => {
-              setPending(null)
-              if (pending.kind === 'delete') onDelete(pending.entry)
-              else deleteFolder(pending.path)
-            }}
-          >{confirm}</button>
-          <button type="button" onClick={() => setPending(null)}>Cancel</button>
-        </div>
-      </div>
-    )
+    return null
   })()
 
   const searching = query.trim() !== ''
@@ -728,7 +722,7 @@ export function LibraryPanel({
           <button type="button" className="library-new" onClick={requestNew}>New graph</button>
           <button type="button" className="library-new-folder" onClick={() => createFolder([])}>Add folder</button>
           <ActionsDisclosure label="More library actions" title="Save as new graph, import or export a graph or the library">
-            {!naming && !savingAsNew && (
+            {!savingAsNew && (
               <button
                 type="button"
                 className="library-save-as"
@@ -764,12 +758,10 @@ export function LibraryPanel({
         </>}
       </div>
       <div className="library-body">
-        {showNaming && (
+        {savingAsNew && (
           <form className="library-confirm library-naming" onSubmit={submitName}>
             <label>
-              <span>{savingAsNew
-                ? 'Name the new graph; the saved version of this one stays as it is'
-                : 'Name this graph to save it in the library'}</span>
+              <span>Name the new graph; the saved version of this one stays as it is</span>
               <input
                 value={nameDraft}
                 aria-label="Graph name"
@@ -778,7 +770,7 @@ export function LibraryPanel({
             </label>
             <div className="library-confirm-actions">
               <button type="submit" disabled={!nameDraft.trim()}>Save</button>
-              <button type="button" onClick={() => { if (savingAsNew) setSavingAsNew(false); else onClose() }}>Cancel</button>
+              <button type="button" onClick={() => setSavingAsNew(false)}>Cancel</button>
             </div>
           </form>
         )}
@@ -942,6 +934,7 @@ export function LibraryPanel({
                       <span aria-hidden="true">+</span> Add to my library
                     </button>
                   )}
+                  {removeConfirm(graph.id)}
                 </>}
               />
             )}
@@ -997,6 +990,7 @@ export function LibraryPanel({
                 onRename: (name) => renameFolder(path, name),
                 onDelete: () => requestDeleteFolder(path),
                 deletesContents: true,
+                notice: deleteFolderConfirm(path),
                 actions: (
                   <button type="button" className="folder-action" aria-label={`Add folder in ${path[path.length - 1]}`}
                     title="Add folder inside" onClick={() => createFolder(path)}>
@@ -1052,6 +1046,7 @@ export function LibraryPanel({
                   <button type="button" className="is-destructive" aria-label={`Delete ${entry.name}`}
                     onClick={() => setPending({ kind: 'delete', entry })}>Delete</button>
                 </ActionsDisclosure>
+                {deleteConfirm(entry)}
               </>}
             />
           )}
