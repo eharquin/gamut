@@ -131,8 +131,8 @@ the mixing of symbols whose meanings do not conflict belongs to ALG-034:
   available simultaneously and may be mixed in one expression, as
   `n0 + 2e1 + 2.5ninf`.
 - **ALG-035:** If two profiles assign different values to the same source
-  symbol, the definition shall expose a validated `basisProfileId` parameter and the document shall
-  select one profile explicitly. Profile changes preserve source and item
+  symbol, the definition shall expose a validated `basisProfileId` parameter
+  and the document shall select one profile explicitly. Profile changes preserve source and item
   identities, then deterministically reevaluate without rewriting notation.
 - **ALG-036:** Resolving a registered basis symbol shall construct its canonical
   owned value before algebra operations begin. Changing the source or display
