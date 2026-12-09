@@ -2754,6 +2754,45 @@ span.object-kind {
 
 .settings-section:last-child { border-bottom: 0; }
 
+/* The version of the build and the link to the repository (#534). */
+.settings-about-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.settings-about-version {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-about-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* Its icon lines up with the text above, its hover ground reaches past it. */
+  margin-inline-start: -6px;
+  padding: 3px 6px;
+  color: var(--text);
+  border-radius: 5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.settings-about-link:hover {
+  background: var(--surface-active);
+}
+
+.settings-about-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .settings-section h3 {
   margin: 0 0 8px;
   color: var(--muted);
