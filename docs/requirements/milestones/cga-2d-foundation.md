@@ -56,8 +56,9 @@ A user, without developer tools, shall be able to:
 - save, reload, export, import and share the document, and reopen VGA(2) and
   PGA(2) documents unchanged.
 
-Round points, CGA(3), dragging lines and point pairs, user-defined display
-frames, and a choice of the orientation of the pseudoscalar are excluded.
+Round points, CGA(3), the logarithm and square root of versors, dragging
+lines and point pairs, user-defined display frames, and a choice of the
+orientation of the pseudoscalar are excluded.
 
 ## Completion criteria
 

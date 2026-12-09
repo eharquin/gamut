@@ -1,0 +1,191 @@
+# CGA(2) Convention Decisions
+
+**Status:** Draft for review
+**Issue:** #497
+**Date:** 2026-12-09
+**Decision owner:** Algebra-definition and interpretation architecture
+
+## 1. Purpose
+
+This record fixes the scientific conventions of the conformal algebra CGA(2)
+before its implementation. It is non-normative: the decisions become the
+normative [CGA convention specification](../specifications/cga-conventions.md)
+and refine the [CGA requirements](../requirements/algebras/cga.md). Every
+sign-sensitive formula is fixed by a reference fixture computed with Kingdon,
+independently of GAMUT and of ganja.js (D11).
+
+The VGA and PGA conventions are the models. Where a choice could differ from
+them, it is aligned with them unless a reason is recorded.
+
+## 2. Identity and configuration (D1)
+
+- Definition `org.multivector.cga`, `definitionVersion: 1`, parameterized as a
+  CGA(n) family with parameters `{ "dimension": 2 }`; only dimension 2 is
+  supported by this version, other values are invalid.
+- `conventionVersion: 1` for the choices in this record.
+- Interpretation `org.multivector.cga-2d`, version 1, declaring
+  `model: "direct-with-dual-vectors"` (D3). Visualizer
+  `org.multivector.cga-2d`, version 1.
+
+## 3. Generators, constants, and canonical basis (D2)
+
+Generators `e1, e2, e3, e4`, with `e1² = e2² = e3² = 1` and `e4² = -1`, mutually
+orthogonal; canonical blades ordered by grade, then by increasing indices, as
+VGA and PGA. `ps = e1234`, with `ps² = -1`.
+
+The null vectors are **named constants**, not generators or blade names:
+
+```text
+n0   = 0.5 * (e4 - e3)        ninf = e3 + e4
+n0² = ninf² = 0               n0 | ninf = -1
+```
+
+- **Why a diagonal basis in the language.** A blade name juxtaposes indices,
+  which is unambiguous only in an orthogonal basis, where the outer and
+  geometric products of distinct generators coincide. The literature writes
+  products of null vectors with an explicit operator (`o ∧ e1` in Dorst
+  *et al.*), and the libraries keep an orthonormal basis and expose the null
+  vectors as values (`eo`, `einf` in `clifford`; `no`, `ni` defined by the
+  user in ganja.js examples). Hence ALG-037: `e` followed by indices names only
+  canonical orthogonal blades, and `n0 ^ e1` is written with its operator.
+- **Why `n0` and `ninf`.** A prefix other than `e` marks a vector that is not
+  orthogonal to the others. `n0` and `ninf` do not collide with PGA's `e0`, so
+  no symbol changes meaning when a graph changes algebra (#502).
+- **Why this scaling.** `n0 | ninf = -1` makes the embedding of D5 null and
+  normalized. It is the scaling of Dorst *et al.*, Hildenbrand, and `clifford`,
+  so values compare with the literature and the fixtures without a change of
+  sign or scale. A scaling with `n0 | ninf = -0.5`, also considered, makes
+  `point(x, y)` non-null.
+
+## 4. Reading of values (D3)
+
+Values of grades 2 and 3 are read in their **direct** form: an object is the
+outer product of its points (`P ^ Q`, `P ^ Q ^ R`, `P ^ Q ^ ninf`). A grade-1
+value is a point when null; otherwise it is read in its **dual** form, as the
+circle or the line whose points satisfy `X | s = 0`, and drawn as such.
+
+- The direct form is the construction taught with CGA and the one of
+  MultiVector Studio.
+- Drawing a non-null vector as its dual circle lets a user write the common
+  form `c - 0.5 * r^2 * ninf` and see the circle. It is never ambiguous: a
+  grade-1 value cannot be a direct circle or line.
+- Grade 2 is read in direct form only. The outer product `s1 ^ s2` of two dual
+  circles is the dual of their intersection, and its direct reading describes
+  another pair; the user takes `!` of it, or intersects the direct objects with
+  the regressive product (D4).
+
+Each description states the form it read, so the reading is visible.
+
+## 5. Duality and regressive product (D4)
+
+`!A = A * ps` and `A & B = !((!A) ^ (!B))`, as VGA. The double dual negates,
+`!!A = -A`, as in VGA(2). The regressive product of direct objects is their
+intersection: two circles, or a circle and a line, meet in a point pair, real
+or imaginary; two lines meet in a flat point.
+
+## 6. Constructors (D5)
+
+```text
+point(x, y)     = n0 + x e1 + y e2 + 0.5 * (x^2 + y^2) * ninf
+circle(c, r)    = -((c' - 0.5 * r^2 * ninf) * ps)       c' = c divided by its weight
+line(a, b, c)   = -((a e1 + b e2 - c ninf) * ps)        the line a x + b y + c = 0
+(x, y)          = point(x, y)
+```
+
+- `point` is null and normalized: `-(ninf | point(x, y)) = 1`.
+- `circle(c, r)` is counter-clockwise, a positive multiple of the circle
+  through three of its points in counter-clockwise order.
+- `line(a, b, c)` keeps PGA's equation, so a graph switched between PGA(2) and
+  CGA(2) keeps its lines. It equals `P ^ Q ^ ninf` for a point `P` of the line
+  and `Q = P + (b, -a)`.
+- No constructor for point pairs, circles through three points, or lines
+  through two points: they are `P ^ Q`, `P ^ Q ^ R`, and `P ^ Q ^ ninf`, the
+  forms D3 reads. CGA-014 is amended accordingly.
+- No round point `point(x, y, r)`: round points are left for later.
+
+## 7. Versors and exponential (D6)
+
+- **`exp` only, as PGA.** Rotations, translations, and dilations are written
+  with `exp`; inversions and reflections with a circle or a line and `>>>`.
+  There are no `rotor`, `translator`, or `dilator` constructors; CGA-014 is
+  amended. The recipes are in the expression reference (#499).
+- **Closed form for every bivector.** The square of a bivector of `Cl(3, 1)` is
+  `a + b * ps`; with `ps` as imaginary unit, `exp(B) = cosh(q) +
+  (sinh(q)/q) B`, `q = sqrt(a + b ps)`. It covers the loxodromic combination of
+  a rotation and a dilation, whose square is not scalar, and reduces to the
+  VGA forms when `b = 0`. It is checked against the power series.
+- **Signs**, aligned with VGA and PGA: `exp(-(theta/2) e12)` rotates by
+  `theta`; `exp(-0.5 * t ^ ninf)` translates by `t`; `exp(0.5 * log(s) * n0 ^
+  ninf)` dilates by `s`.
+- **No logarithm or square root** of versors in version 1. They give a
+  capability diagnostic and are left to a later issue.
+
+## 8. Norms, weight, and normalization (D7)
+
+`norm` is the VGA Clifford norm; it is zero on points, so it does not
+normalize them. The scale of an object is its **weight** `w = -(ninf | s)`,
+read by the interpretation. Automatic normalization divides by `abs(w)` for
+points, circles, and pairs, and by `sqrt(a^2 + b^2)` for lines, preserving
+signs. The weight's sign carries the orientation of a circle
+(counter-clockwise positive) and the negation by odd versors. No `inorm`.
+
+## 9. Classification and tolerances (D8)
+
+The entities, read-outs, and tolerances are in section 10 of the
+specification. Two choices are recorded here:
+
+- **Line or circle** is decided by the weight of `!C`, as MultiVector Studio
+  did with its `e0` coefficient, not by grade alone (CGA-INT-003).
+- **Tolerances** follow PGA for grades, weights, and versors. The radius test
+  is scaled by the square of the value's largest coefficient relative to its
+  weight, `1E-10 + 1E-13 * s^2`: the `e3` and `e4` coefficients grow with the
+  squared distance from the origin, and the cancellation in `s * s` grows with
+  their square. MultiVector Studio's constants (`1E-5` relative grades,
+  `1E-6 * (1 + x² + y²)` for the null test) absorbed Float32 noise and are not
+  adopted.
+
+## 10. Imaginary objects and display (D9, D10)
+
+- **Imaginary circles and point pairs are drawn dashed** at the real radius
+  `sqrt(abs(r^2))` about their centre, and their rows say "imaginary".
+- **Display frames** (#557): the null frame `n0, e1, e2, ninf` is the default
+  and writes each blade as the outer product of its symbols (`n0^e1`,
+  `n0^e12^ninf`), so the text is valid source. The diagonal frame is canonical
+  inspection.
+
+## 11. Reference fixtures (D11)
+
+The fixtures are computed by `scripts/cga2-reference-fixtures.py` with Kingdon
+3.3.1, evaluating the formulas of the specification. `clifford` was
+considered; it did not build on the Python 3.15 of the review machine (its
+`h5py` dependency), and Kingdon is enough for CGA-006. The fixture test
+recomputes every operation with ganja.js products and compares the
+exponentials with the power series: three implementations agree on every
+fixture.
+
+A discrepancy between a library and the specification is resolved by a
+recorded decision, never by adopting the library's sign.
+
+## 12. Relation to MultiVector Studio
+
+Studio's `cga310` adapter uses the same basis, signature, embedding, null
+vectors (named `e0` and `einf`), direct reading, the dual's `e0` coefficient to
+tell lines from circles, and the same point-pair extraction. GAMUT renames the
+null vectors (D2), computes in Float64 with its own tolerances (D8), does not
+adopt round points or compound blade names such as `e0inf` or `e12inf` (D2,
+D5), and adopts VGA's duality `A * ps`, where Studio called ganja's `Dual`.
+Studio's ten example graphs are ported in #503 with these renamings.
+
+## 13. Review checklist
+
+- [ ] D1 identity and `model: "direct-with-dual-vectors"`
+- [ ] D2 basis `e1` to `e4`, constants `n0` and `ninf`, scaling
+- [ ] D3 direct reading, vectors as dual circles and lines
+- [ ] D4 duality and regressive product
+- [ ] D5 constructors `point`, `circle`, `line`, and the outer products
+- [ ] D6 `exp` only, closed form for every bivector, no logarithm
+- [ ] D7 norm, weight, normalization
+- [ ] D8 classification and tolerances
+- [ ] D9 imaginary objects dashed
+- [ ] D10 display frames
+- [ ] D11 fixtures with Kingdon, cross-checked with ganja.js

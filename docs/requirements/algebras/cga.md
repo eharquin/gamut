@@ -4,8 +4,9 @@
 **Date:** 2026-12-09
 **Initial supported dimension:** 2
 **Planned dimensions:** 3
-**Decision records:** CGA(2) Convention Decisions, to be written with the
-convention specification ([#497](https://github.com/eharquin/gamut/issues/497))
+**Decision records:** [CGA(2) Convention Decisions](../../architecture/cga-2d-convention-decisions.md)
+**Amended:** 2026-12-09, CGA-007, CGA-014, CGA-INT-001, CGA-INT-002 and
+CGA-VIZ-001 to CGA-VIZ-003 refined by convention version 1 (#497)
 **License:** MIT
 
 ## 1. Definition
@@ -59,11 +60,11 @@ translations, dilations and inversions are versors.
   multiplication, geometric, outer, inner, left-contraction, and regressive
   products; reverse, grade involution, and the dual of the convention; grade
   projection and coefficient access; integer powers; inverse and division
-  where mathematically defined; the sandwich action; the exponential of the
-  bivectors of rotors, translators, and dilators; and the norms of the
-  convention, each as an identified capability (ALG-028). An operation the
-  convention does not define, such as a logarithm of a versor it does not
-  cover, shall produce a capability diagnostic (ALG-012).
+  where mathematically defined; the sandwich action; the exponential of every
+  bivector; and the norm of the convention, each as an identified capability
+  (ALG-028). The logarithm and square root of versors are not part of
+  convention version 1: `log` and `sqrt` of a non-scalar value shall produce a
+  capability diagnostic (ALG-012).
 - **CGA-008:** Basis order, the formulas of `n0` and `ninf`, the embedding,
   duality, inner product, norms, exponential, display frames, and numerical
   tolerances shall follow the version selected by `conventionVersion`. The
@@ -94,11 +95,13 @@ milestone:
   parameters, definition and convention versions, and the interpretation and
   visualizer identifiers using the existing document format; no CGA-specific
   schema fork is permitted.
-- **CGA-014:** Besides `point`, the definition shall provide constructors for
-  a circle from its centre and radius, a circle through three points, a line,
-  and a point pair, and for the versors of the required workflow (rotation,
-  translation, dilation, inversion in a circle). Their names and argument
-  forms are fixed by the convention version before their implementation.
+- **CGA-014:** Besides `point`, the definition shall provide `circle(c, r)`,
+  the circle of centre `c` and radius `r`, and `line(a, b, c)`, the line
+  `a x + b y + c = 0` with the equation of PGA's `line`. Point pairs, circles
+  through three points, lines through two points, and flat points are written
+  with the outer product of points (`P ^ Q`, `P ^ Q ^ R`, `P ^ Q ^ ninf`,
+  `P ^ ninf`), and versors with `exp` and `>>>`; no other constructor is
+  registered.
 - **CGA-015:** The CGA definition shall declare `point` as the constructor a
   coordinate pair denotes ([language section 7](../../specifications/language.md#7-vectors-and-tuples)):
   `(x, y)` shall evaluate exactly as `point(x, y)`, with the component rules
@@ -139,14 +142,16 @@ to milestones that explicitly include the standard CGA interpretation.
 
 - **CGA-INT-001:** GAMUT shall provide one versioned standard CGA(2)
   interpretation, `org.multivector.cga-2d`, independently of the CGA algebra
-  definition, declaring in its descriptor whether it reads values in their
-  direct (outer product) or dual (inner product) form, as fixed by the
-  convention decisions.
+  definition, declaring `model: "direct-with-dual-vectors"`: values of grades 2
+  and 3 are read in their direct (outer product) form, and a non-null grade-1
+  value in its dual form, as the circle or line it represents. Each
+  description states the form it read.
 - **CGA-INT-002:** The interpretation shall use stable semantic entity
   identifiers for scalars (including the all-zero value), Euclidean points,
-  the point at infinity, point pairs, flat points, circles, lines, rotors,
-  translators, dilators, other even versors, odd versors (reflections and
-  inversions), and mixed multivectors, independently of user-facing names and
+  the point at infinity, point pairs, tangents, flat points, directions,
+  circles, lines, the line at infinity, rotors, translators, dilators, motors,
+  other even versors, odd versors (reflections and inversions), the
+  pseudoscalar, and mixed multivectors, independently of user-facing names and
   appearance. Imaginary circles and imaginary point pairs are identified as
   such, with their real centre and the squared radius whose sign makes them
   imaginary.
@@ -174,33 +179,26 @@ to milestones that explicitly include the standard CGA interpretation.
 ## 4. Visualization
 
 - **CGA-VIZ-001:** A 2D CGA visualizer shall render Euclidean points as point
-  markers, point pairs as their two point markers, circles as circles, and
-  lines as unbounded lines clipped to the viewport, reusing the common 2D
+  markers, point pairs as their two point markers, tangents and flat points as
+  point markers, circles as circles, and lines as unbounded lines clipped to
+  the viewport, whether read in direct or dual form, reusing the common 2D
   viewport, appearance, label, and display-settings requirements without
   CGA-specific viewport behavior.
-- **CGA-VIZ-002:** Imaginary circles and point pairs shall be drawn in a style
-  distinct from real ones, or reported textually only, as fixed by the
-  convention decisions; in both cases the row states that the object is
-  imaginary. Versors and mixed multivectors shall be reported textually and
-  shall not be drawn.
+- **CGA-VIZ-002:** Imaginary circles and point pairs shall be drawn dashed, at
+  the real radius `sqrt(abs(r^2))` about their centre, and the row shall state
+  that the object is imaginary. Directions, versors, the point at infinity, the
+  line at infinity, the pseudoscalar, and mixed multivectors shall be reported
+  textually and shall not be drawn.
 - **CGA-VIZ-003:** Direct manipulation shall move a point whose source is a
   literal `point(x, y)` or a coordinate pair, and a circle whose source is a
-  literal circle constructor from a centre and a radius, by its centre and by a
+  literal `circle(c, r)`, by its centre (when `c` is a literal point) and by a
   radius handle, rewriting those literals with the deterministic precision
-  rules of EDIT and INTERACT2D, one history entry per gesture. The handles of
-  lines and point pairs are fixed by the convention decisions; until then they
-  are not draggable.
+  rules of EDIT and INTERACT2D, one history entry per gesture. Lines and point
+  pairs are not draggable in this milestone; their points are.
 
-## 5. Open decisions
+## 5. Conventions
 
-The convention specification ([#497](https://github.com/eharquin/gamut/issues/497))
-fixes these choices before the requirements that depend on them are
-implemented:
-
-- the direct or dual form in which each object is stored and read (CGA-INT-001);
-- the names and argument forms of the constructors (CGA-014);
-- the dual, the norms, and the sign of an imaginary radius (CGA-007, CGA-INT-002);
-- the exponential and logarithm of the supported versors (CGA-007);
-- the tolerance terms (CGA-INT-004);
-- the drawing of imaginary objects (CGA-VIZ-002) and the handles of lines and
-  point pairs (CGA-VIZ-003).
+The formulas, read-outs, and tolerances behind these requirements are fixed by
+[CGA convention version 1](../../specifications/cga-conventions.md), and the
+reasons for each choice by the
+[decision record](../../architecture/cga-2d-convention-decisions.md).
