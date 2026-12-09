@@ -137,11 +137,9 @@ export function GraphTextPanel({ document, context, newId, rowErrors, onApply }:
           ))}
         </ul>
       )}
-      <p id={hintId} className="graph-text-hint">
-        One row per line, a note after <code>"</code>; under it, indented, one <code>key: value</code> for each
-        setting that differs from its default, its folder as <code>folder: A/B</code> (<code>\/</code> for a{' '}
-        <code>/</code> in a name). <code>@</code> lines set the algebra, the view and the folders. Applied on leaving
-        the field or with Ctrl+Enter; Escape restores the graph.
+      {/* For screen readers only: how the text is applied (#544). */}
+      <p id={hintId} className="visually-hidden">
+        Applied on leaving the field or with Ctrl+Enter; Escape restores the graph.
       </p>
     </div>
   )

@@ -53,6 +53,9 @@ describe('the Text style of the expression panel (#491)', () => {
     open()
     panelStyle('text')
     expect(field()).toHaveValue(TEXT)
+    // No help paragraph is shown; the field is still described (#544).
+    expect(field()).toHaveAccessibleDescription('Applied on leaving the field or with Ctrl+Enter; Escape restores the graph.')
+    expect(screen.queryByText(/One row per line/)).toBeNull()
 
     fireEvent.change(field(), { target: { value: TEXT.replace('  labelVisible: true', '  folder: Curves/G\\/H') + '\nU = V + W\n" A note' } })
     fireEvent.keyDown(field(), { key: 'Enter', ctrlKey: true })
