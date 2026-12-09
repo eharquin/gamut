@@ -95,9 +95,10 @@ milestone:
   parameters, definition and convention versions, and the interpretation and
   visualizer identifiers using the existing document format; no CGA-specific
   schema fork is permitted.
-- **CGA-014:** Besides `point`, the definition shall provide `circle(c, r)`,
-  the circle of centre `c` and radius `r`, and `line(a, b, c)`, the line
-  `a x + b y + c = 0` with the equation of PGA's `line`. Point pairs, circles
+- **CGA-014:** Besides `point`, the definition shall provide
+  `circle(x, y, r)`, the circle of centre `(x, y)` and radius `r`, and
+  `line(a, b, c)`, the line `a x + b y + c = 0`, with the name and equation of
+  PGA's `line`. Point pairs, circles
   through three points, lines through two points, and flat points are written
   with the outer product of points (`P ^ Q`, `P ^ Q ^ R`, `P ^ Q ^ ninf`,
   `P ^ ninf`), and versors with `exp` and `>>>`; no other constructor is
@@ -191,8 +192,7 @@ to milestones that explicitly include the standard CGA interpretation.
   textually and shall not be drawn.
 - **CGA-VIZ-003:** Direct manipulation shall move a point whose source is a
   literal `point(x, y)` or a coordinate pair, and a circle whose source is a
-  literal `circle(c, r)`, by its centre (when `c` is a literal point) and by a
-  radius handle, rewriting those literals with the deterministic precision
+  literal `circle(x, y, r)`, by its centre and by a radius handle, rewriting those literals with the deterministic precision
   rules of EDIT and INTERACT2D, one history entry per gesture. Lines and point
   pairs are not draggable in this milestone; their points are.
 

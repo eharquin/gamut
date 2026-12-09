@@ -128,9 +128,9 @@ A & B = !((!A) ^ (!B))
 It is the intersection of the direct objects of section 10:
 
 ```text
-circle((0, 0), 1) & line(0, 1, -0.5)      = -0.5e12 - e14   a real point pair
-circle((0, 0), 1) & line(0, 1, -2)        = -2e12 - e14     an imaginary point pair
-circle((0, 0), 1) & circle((1, 0), 1)     = -0.5e12 + e24   a real point pair
+circle(0, 0, 1) & line(0, 1, -0.5)      = -0.5e12 - e14   a real point pair
+circle(0, 0, 1) & line(0, 1, -2)        = -2e12 - e14     an imaginary point pair
+circle(0, 0, 1) & circle(1, 0, 1)     = -0.5e12 + e24   a real point pair
 line(1, 0, 0) & line(0, 1, -1)            = e23 + e24 - e34  the flat point (0, 1)
 ```
 
@@ -154,7 +154,7 @@ grade involution. A vector or a trivector acts as an odd versor:
 - a dual circle `s` (section 10) inverts in its circle: `(n0 - 0.5 * ninf) >>>
   point(2, 0)` is the point `(0.5, 0)` with weight `-4`;
 - a direct circle `C` gives the same inversion, since `C` is a multiple of
-  `!s`: `circle((0, 0), 1) >>> point(2, 0)` is the same value;
+  `!s`: `circle(0, 0, 1) >>> point(2, 0)` is the same value;
 - a dual line reflects in its line: `(e1 + ninf) >>> point(0, 0)` is the point
   `(2, 0)` with weight `-1`.
 
@@ -228,16 +228,17 @@ scalar boundary, and their results are owned values on the canonical basis:
 
 ```text
 point(x, y)     = n0 + x e1 + y e2 + 0.5 * (x^2 + y^2) * ninf
-circle(c, r)    = -((c' - 0.5 * r^2 * ninf) * ps)
+circle(x, y, r) = -((point(x, y) - 0.5 * r^2 * ninf) * ps)
 line(a, b, c)   = -((a e1 + b e2 - c ninf) * ps)
 ```
 
 - `point(x, y)` is null and normalized: `-(ninf | point(x, y)) = 1`.
-- `circle(c, r)` takes a centre `c`, a value classified as a point (a
-  coordinate pair, `point(x, y)`, or a name), and a radius `r`. `c'` is `c`
-  divided by its weight. The result is the direct circle of centre `c` and
-  radius `abs(r)`, oriented counter-clockwise (positive weight, section 10). A
-  centre that is not a point is a domain diagnostic.
+- `circle(x, y, r)` is the direct circle of centre `(x, y)` and radius
+  `abs(r)`, oriented counter-clockwise (positive weight, section 10), with the
+  same three numbers that a drag rewrites (CGA-VIZ-003). `circle(x, y, 0)` is
+  the point `(x, y)` read through its dual. A circle about a computed centre
+  `C`, a normalized point, is written in dual form, `C - 0.5 * r^2 * ninf`, or
+  as `!` of it for the direct form.
 - `line(a, b, c)` is the direct line `a x + b y + c = 0`, the same equation as
   PGA's `line(a, b, c)`. `(a, b) = (0, 0)` is a domain diagnostic. It is
   exactly the line through two of its points: `line(a, b, c) = P ^ Q ^ ninf`

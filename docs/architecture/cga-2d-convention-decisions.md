@@ -87,15 +87,18 @@ or imaginary; two lines meet in a flat point.
 
 ```text
 point(x, y)     = n0 + x e1 + y e2 + 0.5 * (x^2 + y^2) * ninf
-circle(c, r)    = -((c' - 0.5 * r^2 * ninf) * ps)       c' = c divided by its weight
+circle(x, y, r) = -((point(x, y) - 0.5 * r^2 * ninf) * ps)
 line(a, b, c)   = -((a e1 + b e2 - c ninf) * ps)        the line a x + b y + c = 0
 (x, y)          = point(x, y)
 ```
 
 - `point` is null and normalized: `-(ninf | point(x, y)) = 1`.
-- `circle(c, r)` is counter-clockwise, a positive multiple of the circle
-  through three of its points in counter-clockwise order.
-- `line(a, b, c)` keeps PGA's equation, so a graph switched between PGA(2) and
+- `circle(x, y, r)` takes numbers, like `point(x, y)` and `line(a, b, c)`, so
+  that a drag rewrites three literals. It is counter-clockwise, a positive
+  multiple of the circle through three of its points in counter-clockwise
+  order. A circle about a computed centre `C` is the dual form
+  `C - 0.5 * r^2 * ninf`, which D3 draws as a circle.
+- `line(a, b, c)` keeps the name and the equation of PGA's constructor, so a graph switched between PGA(2) and
   CGA(2) keeps its lines. It equals `P ^ Q ^ ninf` for a point `P` of the line
   and `Q = P + (b, -a)`.
 - No constructor for point pairs, circles through three points, or lines

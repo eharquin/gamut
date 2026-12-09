@@ -280,7 +280,7 @@ op('point-distance', 'point(1, 2) | point(4, 6)', grade(point(1, 2) * point(4, 6
 P0, P20, P02 = point(0, 0), point(2, 0), point(0, 2)
 op('pair', 'point(0, 0) ^ point(1, 0)', point(0, 0) ^ point(1, 0))
 op('circle-three-points', 'point(0, 0) ^ point(2, 0) ^ point(0, 2)', P0 ^ P20 ^ P02)
-op('circle-centre-radius', 'circle((1, 1), sqrt(2))', circle(1, 1, math.sqrt(2)),
+op('circle-centre-radius', 'circle(1, 1, sqrt(2))', circle(1, 1, math.sqrt(2)),
    'a positive multiple (1/4) of circle-three-points: same circle, same orientation')
 op('circle-dual', '!(point(0, 0) ^ point(2, 0) ^ point(0, 2))', dual(P0 ^ P20 ^ P02))
 op('line-two-points', 'point(0, 0) ^ point(1, 0) ^ ninf', point(0, 0) ^ point(1, 0) ^ ninf)
@@ -290,14 +290,14 @@ op('line-dual', '!line(1, 1, -2)', dual(line(1, 1, -2)))
 op('line-through-points', 'point(2, 0) ^ point(3, -1) ^ ninf', point(2, 0) ^ point(3, -1) ^ ninf,
    'equal to line-equation-general: line(a, b, c) = P ^ Q ^ ninf with Q = P + (b, -a)')
 op('flat-point', 'point(3, -1) ^ ninf', point(3, -1) ^ ninf)
-op('incidence-on-circle', 'point(2, 2) ^ circle((1, 1), sqrt(2))', point(2, 2) ^ circle(1, 1, math.sqrt(2)))
-op('incidence-off-circle', 'point(0, 1) ^ circle((1, 1), sqrt(2))', point(0, 1) ^ circle(1, 1, math.sqrt(2)))
+op('incidence-on-circle', 'point(2, 2) ^ circle(1, 1, sqrt(2))', point(2, 2) ^ circle(1, 1, math.sqrt(2)))
+op('incidence-off-circle', 'point(0, 1) ^ circle(1, 1, sqrt(2))', point(0, 1) ^ circle(1, 1, math.sqrt(2)))
 
 # Section 5: meets by the regressive product.
 C1 = circle(0, 0, 1)
-op('meet-circle-line-real', 'circle((0, 0), 1) & line(0, 1, -0.5)', regressive(C1, line(0, 1, -0.5)))
-op('meet-circle-line-imaginary', 'circle((0, 0), 1) & line(0, 1, -2)', regressive(C1, line(0, 1, -2)))
-op('meet-circles', 'circle((0, 0), 1) & circle((1, 0), 1)', regressive(C1, circle(1, 0, 1)))
+op('meet-circle-line-real', 'circle(0, 0, 1) & line(0, 1, -0.5)', regressive(C1, line(0, 1, -0.5)))
+op('meet-circle-line-imaginary', 'circle(0, 0, 1) & line(0, 1, -2)', regressive(C1, line(0, 1, -2)))
+op('meet-circles', 'circle(0, 0, 1) & circle(1, 0, 1)', regressive(C1, circle(1, 0, 1)))
 op('meet-lines', 'line(1, 0, 0) & line(0, 1, -1)', regressive(line(1, 0, 0), line(0, 1, -1)),
    'two lines meet in a flat point and the point at infinity')
 
@@ -320,8 +320,8 @@ op('exp-general-bivector', 'exp(0.7e12 + 0.3 * n0 ^ ninf + 0.2 * (e1 + 2e2) ^ ni
    'the square is -0.4 - 0.42e1234: the closed form with ps as the imaginary unit')
 op('inversion-dual-circle', '(n0 - 0.5 * ninf) >>> point(2, 0)', sandwich(n0 - 0.5 * ninf, point(2, 0)),
    'inversion in the unit circle: the point (0.5, 0) with weight -4')
-op('inversion-direct-circle', 'circle((0, 0), 1) >>> point(2, 0)', sandwich(C1, point(2, 0)),
-   'the same value: circle((0, 0), 1) is the dual of n0 - 0.5 * ninf, with ~C = -C')
+op('inversion-direct-circle', 'circle(0, 0, 1) >>> point(2, 0)', sandwich(C1, point(2, 0)),
+   'the same value: circle(0, 0, 1) is the dual of n0 - 0.5 * ninf, with ~C = -C')
 op('reflection-dual-line', '(e1 + ninf) >>> point(0, 0)', sandwich(e1 + ninf, point(0, 0)),
    'reflection in the line x = 1: the point (2, 0) with weight -1')
 
@@ -372,9 +372,9 @@ interp('line', 'line(1, 1, -2)', v, 'line', form='direct', equation=[dl[1], dl[2
 v = point(0, 0) ^ point(1, 0)
 interp('point-pair', 'point(0, 0) ^ point(1, 0)', v, 'point-pair', **pair_readout(v))
 v = regressive(C1, line(0, 1, -2))
-interp('imaginary-point-pair', 'circle((0, 0), 1) & line(0, 1, -2)', v, 'imaginary-point-pair', **pair_readout(v))
+interp('imaginary-point-pair', 'circle(0, 0, 1) & line(0, 1, -2)', v, 'imaginary-point-pair', **pair_readout(v))
 v = regressive(C1, circle(2, 0, 1))
-interp('tangent', 'circle((0, 0), 1) & circle((2, 0), 1)', v, 'tangent', **{k: x for k, x in pair_readout(v).items() if k != 'points'})
+interp('tangent', 'circle(0, 0, 1) & circle(2, 0, 1)', v, 'tangent', **{k: x for k, x in pair_readout(v).items() if k != 'points'})
 interp('line-at-infinity', 'ninf * ps', ninf * PS, 'line-at-infinity')
 v = point(3, -1) ^ ninf
 interp('flat-point', 'point(3, -1) ^ ninf', v, 'flat-point', position=flat_point_position(v))
