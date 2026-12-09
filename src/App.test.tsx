@@ -55,6 +55,13 @@ function openCanvasOptions(): HTMLElement {
   return trigger
 }
 
+/** Unlocks the view from the canvas options, the only place the lock is set (#553). */
+function unlockViewport(): void {
+  openCanvasOptions()
+  fireEvent.click(screen.getByRole('switch', { name: 'Lock viewport' }))
+  fireEvent.keyDown(document, { key: 'Escape' })
+}
+
 /** Locks the view from the canvas options, and closes them. */
 function lockViewport(): void {
   openCanvasOptions()
@@ -760,7 +767,7 @@ describe('VGA 2D vertical slice', () => {
 
     lockViewport()
     expect(zoom).toHaveAttribute('readonly')
-    fireEvent.click(screen.getByRole('button', { name: 'Unlock viewport' }))
+    unlockViewport()
     expect(zoom).not.toHaveAttribute('readonly')
   })
 
@@ -770,10 +777,12 @@ describe('VGA 2D vertical slice', () => {
     sizeViewportCanvas(canvas)
     const vector = screen.getByLabelText('Vector 1')
     lockViewport()
-    expect(screen.getByRole('button', { name: 'Unlock viewport' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Viewport locked' })).toBeInTheDocument()
     expect(screen.getByText('Viewport locked.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled()
+    // The padlock is not a button, and the zoom buttons are not shown (#553).
+    expect(screen.queryByRole('button', { name: /Unlock viewport/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Zoom in' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Zoom out' })).toBeNull()
     // At the home view the house is not shown; away from it, it is disabled too.
     expect(screen.queryByRole('button', { name: 'Home view' })).toBeNull()
 
@@ -785,7 +794,7 @@ describe('VGA 2D vertical slice', () => {
     expect(vector).toHaveAttribute('x1', '320')
     expect(screen.getByText('100%', { selector: 'output' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Unlock viewport' }))
+    unlockViewport()
     expect(screen.getByText('Viewport unlocked.')).toBeInTheDocument()
     fireEvent.keyDown(canvas, { key: 'ArrowLeft' })
     expect(vector).toHaveAttribute('x1', '360')
@@ -819,7 +828,7 @@ describe('VGA 2D vertical slice', () => {
 
       // The working copy comes back locked.
       render(<App />)
-      expect(screen.getByRole('button', { name: 'Unlock viewport' })).toBeInTheDocument()
+      expect(screen.getByRole('img', { name: 'Viewport locked' })).toBeInTheDocument()
 
       // A graph saved unlocked opens unlocked, and one saved locked opens locked.
       const graph = (viewportLocked: boolean, id: string) => {
@@ -827,9 +836,9 @@ describe('VGA 2D vertical slice', () => {
         return new File([serializeCanonicalDocument({ ...stored, view: { ...stored.view, viewportLocked } })], `${id}.gamut.json`, { type: 'application/json' })
       }
       fireEvent.change(screen.getByLabelText('Import document file'), { target: { files: [graph(false, 'open')] } })
-      await waitFor(() => expect(screen.queryByRole('button', { name: 'Unlock viewport' })).toBeNull())
+      await waitFor(() => expect(screen.queryByRole('img', { name: 'Viewport locked' })).toBeNull())
       fireEvent.change(screen.getByLabelText('Import document file'), { target: { files: [graph(true, 'locked')] } })
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Unlock viewport' })).toBeInTheDocument())
+      await waitFor(() => expect(screen.getByRole('img', { name: 'Viewport locked' })).toBeInTheDocument())
     } finally {
       vi.unstubAllEnvs()
     }
@@ -5346,16 +5355,16 @@ describe('local library of named graphs (#212)', () => {
     fireEvent.change(source(), { target: { value: 'A = vector(1, 0)' } })
     lockViewport()
     saveAs('Locked')
-    expect(screen.getByRole('button', { name: 'Unlock viewport' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Viewport locked' })).toBeInTheDocument()
 
     fireEvent.click(within(openLibrary()).getByRole('button', { name: 'New graph' }))
     expect(source()).toHaveValue('')
-    expect(screen.queryByRole('button', { name: 'Unlock viewport' })).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Viewport locked' })).toBeNull()
     expect(saveButton()).toHaveAccessibleName('Save')
 
     // The saved graph keeps its own lock.
     fireEvent.click(within(openLibrary()).getByRole('button', { name: 'Open Locked' }))
-    expect(screen.getByRole('button', { name: 'Unlock viewport' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Viewport locked' })).toBeInTheDocument()
   })
 
   it('creates, opens, renames, duplicates, and deletes graphs, which survive a reload', () => {
