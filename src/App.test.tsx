@@ -70,8 +70,15 @@ function openPanelOptions(): HTMLElement {
 }
 
 /** Runs a document command from its header button, as a user would. */
+/** Copy link from the header; Import and Export from the library's More actions (#541). */
 function runDocumentCommand(name: 'Import' | 'Export' | 'Copy link'): void {
-  fireEvent.click(screen.getByRole('button', { name: name === 'Copy link' ? name : `${name} document` }))
+  if (name === 'Copy link') {
+    fireEvent.click(screen.getByRole('button', { name }))
+    return
+  }
+  if (!screen.queryByRole('region', { name: 'Library' })) fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+  fireEvent.click(screen.getByRole('button', { name: 'More library actions' }))
+  fireEvent.click(screen.getByRole('button', { name: name === 'Import' ? 'Import graph file…' : 'Export open graph' }))
 }
 
 function viewportCanvas(): SVGSVGElement {
@@ -235,31 +242,30 @@ describe('VGA 2D vertical slice', () => {
     expect(clickedLinks[0].download).toBe('Untitled-document.gamut.json')
   })
 
-  it('offers Import, Export, and Copy link as header buttons left of the theme button (#249)', () => {
+  it('keeps Copy link in the header and offers Import and Export in the library (#541)', () => {
     const fileDialogs = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined)
     render(<App />)
     const header = document.querySelector('header.app-header') as HTMLElement
     const group = header.querySelector('.header-actions') as HTMLElement
     expect(within(group).getAllByRole('button').map((button) => button.getAttribute('aria-label')))
-      .toEqual(['Save (unsaved changes)', 'Library', 'Import document', 'Export document', 'Copy link', 'Settings'])
-    for (const name of ['Import document', 'Export document', 'Copy link'])
-      expect(within(group).getByRole('button', { name })).toHaveAttribute('title', name)
+      .toEqual(['Save (unsaved changes)', 'Library', 'Copy link', 'Settings'])
+    expect(within(group).getByRole('button', { name: 'Copy link' })).toHaveAttribute('title', 'Copy link')
 
-    // The settings menu no longer lists the document commands.
+    // The settings menu does not list the document commands.
     openSettings()
     const menu = screen.getByRole('dialog', { name: 'Settings' })
-    expect(within(menu).queryByRole('region', { name: 'Document' })).not.toBeInTheDocument()
     for (const name of ['Import', 'Export', 'Copy link', 'Copy iframe code'])
       expect(within(menu).queryByRole('button', { name })).not.toBeInTheDocument()
     fireEvent.keyDown(menu, { key: 'Escape' })
 
-    // Import opens the existing file input and keeps focus on its button.
-    const importButton = within(group).getByRole('button', { name: 'Import document' })
-    importButton.focus()
-    fireEvent.click(importButton)
+    // Import graph file, in the library's More actions, opens the file input of the header.
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More library actions' }))
+    const more = screen.getByRole('group', { name: 'More library actions' })
+    expect(within(more).getByRole('button', { name: 'Export open graph' })).toBeInTheDocument()
+    fireEvent.click(within(more).getByRole('button', { name: 'Import graph file…' }))
     expect(fileDialogs).toHaveBeenCalledOnce()
     expect(fileDialogs.mock.contexts[0]).toBe(screen.getByLabelText('Import document file'))
-    expect(importButton).toHaveFocus()
   })
 
   it('imports a version 0.1 document with the historical filename suffix', async () => {
@@ -5146,7 +5152,7 @@ describe('local library of named graphs (#212)', () => {
     })
   })
 
-  it('groups the header: graph name, Save, and Library; the document file; the display', () => {
+  it('groups the header: graph name, Save, Library and Copy link; the display', () => {
     render(<App />)
     const groups = within(document.querySelector('.header-actions') as HTMLElement).getAllByRole('group')
     expect(groups.map((group) => [
@@ -5154,8 +5160,7 @@ describe('local library of named graphs (#212)', () => {
       within(group).queryAllByRole('textbox').map((field) => field.getAttribute('aria-label')),
       within(group).getAllByRole('button').map((button) => button.getAttribute('aria-label')),
     ])).toEqual([
-      ['Graph', ['Open graph name'], ['Save (unsaved changes)', 'Library']],
-      ['Document file', [], ['Import document', 'Export document', 'Copy link']],
+      ['Graph', ['Open graph name'], ['Save (unsaved changes)', 'Library', 'Copy link']],
       ['Display', [], ['Settings']],
     ])
   })
