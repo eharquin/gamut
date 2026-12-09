@@ -379,6 +379,9 @@ describe('interface scenarios', () => {
     expect(monitor.closest('.canvas-frame')).not.toBeNull()
     const reading = (name: string) => within(monitor).getByText(name).nextElementSibling?.textContent
     expect(reading('Expressions')).toBe('2')
+    // The build and the browser the figures come from (#532).
+    expect(reading('GAMUT')).toMatch(/^\d+\.\d+\.\d+ · ([0-9a-f]{7,}|unknown)$/)
+    expect(reading('Browser')).toBeTruthy()
     // The document was evaluated and the app rendered before the monitor read them.
     expect(reading('Evaluate')).toMatch(/^\d+\.\d ms$/)
     expect(reading('Render')).toMatch(/^\d+\.\d ms$/)
