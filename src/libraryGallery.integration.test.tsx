@@ -136,7 +136,9 @@ describe('library gallery (STORE-014)', () => {
     const library = openLibrary()
     const open = within(library).getByRole('button', { name: 'Open Rotation talk' })
     expect(open).toHaveAttribute('aria-current', 'true')
-    expect(open.querySelector('.library-open-badge')).toHaveTextContent('Open')
+    // The outline of its card marks it; no Open badge (#542).
+    expect(open.closest('li')).toHaveClass('is-open')
+    expect(open).not.toHaveTextContent('Open')
 
     fireEvent.click(within(library).getByRole('tab', { name: 'Examples' }))
     fireEvent.click(within(library).getByRole('button', { name: 'Add Points and lines to my library' }))

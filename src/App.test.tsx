@@ -5292,7 +5292,7 @@ describe('local library of named graphs (#212)', () => {
     expect(open).toHaveAttribute('aria-current', 'true')
     expect(open.closest('li')!.querySelector('time')).toHaveAttribute('dateTime', expect.stringMatching(/^\d{4}-\d\d-\d\dT/))
     // Each graph shows its algebra, which the filter replaces as grouping (#266).
-    expect(open.closest('li')!.querySelector('.library-algebra')).toHaveTextContent('VGA · 2D')
+    expect(open.closest('li')!.querySelector('.library-algebra')).toHaveTextContent(/^VGA$/)
   })
 
   it('opens a new graph unlocked, whatever the lock of the graph that was open (#524)', () => {
@@ -5430,7 +5430,7 @@ describe('local library of named graphs (#212)', () => {
     expect(window.localStorage.getItem('gamut.library.v1')).toBeNull()
     expect(within(menu).getByRole('button', { name: 'Open Former scene' })).toHaveAttribute('aria-current', 'true')
     expect(within(menu).getByRole('button', { name: 'Open Points' }).closest('li')!.querySelector('.library-algebra'))
-      .toHaveTextContent('PGA · 2D')
+      .toHaveTextContent(/^PGA$/)
     // The algebra filter replaces the grouping by algebra.
     fireEvent.click(within(menu).getByRole('button', { name: 'PGA' }))
     expect(within(menu).getAllByRole('button', { name: /^Open / }).map((button) => button.getAttribute('aria-label')))

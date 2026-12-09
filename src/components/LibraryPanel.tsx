@@ -11,6 +11,7 @@ import { readExamples, type LibraryExample } from '../examples'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { GIST_TOKEN_HELP_URL } from '../document/gistWrite'
 import { GamutIcon } from './icons/GamutIcon'
+import { algebraShortName } from '../presentation/algebraName'
 
 /**
  * Below this window width the panel opens over the viewport instead of beside
@@ -390,7 +391,11 @@ export function LibraryPanel({
     { algebraId: null, label: 'All' },
     ...algebras.map((algebra) => ({ algebraId: algebra.algebraId, label: algebra.badge.split(' · ')[0] })),
   ]
-  const label = (id: string) => algebras.find((algebra) => algebra.algebraId === id)?.badge ?? (id || 'Unknown algebra')
+  // A card names its algebra as the algebra selector does, PGA or VGA (#542).
+  const label = (id: string) => {
+    const badge = algebras.find((algebra) => algebra.algebraId === id)?.badge
+    return badge ? algebraShortName(badge) : (id || 'Unknown algebra')
+  }
   const requestOpen = (entry: LibraryEntry) => {
     if (entry.id !== openId && unsavedChanges) setPending({ kind: 'discard', then: 'open', entry })
     else onOpen(entry)
@@ -896,7 +901,6 @@ export function LibraryPanel({
                   >
                     <span className="library-thumbnail">
                       {exampleThumbnail?.(graph)}
-                      {graph.id === project.openId && <span className="library-open-badge" aria-hidden="true">Open</span>}
                     </span>
                     <span className="library-name">{graph.name}</span>
                     {graph.description && <span className="library-description">{graph.description}</span>}
@@ -1012,7 +1016,6 @@ export function LibraryPanel({
                 >
                   <span className="library-thumbnail">
                     {graphThumbnail?.(entry)}
-                    {entry.id === openId && <span className="library-open-badge" aria-hidden="true">Open</span>}
                   </span>
                   <span className="library-name">{entry.name}</span>
                   <span className="library-meta">

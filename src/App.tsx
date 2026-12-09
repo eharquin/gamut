@@ -1805,6 +1805,13 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onAddComment={() => insertExpression(undefined, 'after', { source: '', kind: 'annotation' })}
               onAddFolder={folders.createFolder}
             />
+            {/* The panel's own options, beside the add button (#542). */}
+            <PanelOptionsMenu
+              display={expressionDoc.view.display}
+              onDisplayChange={updateDisplay}
+              panelStyle={panelStyle}
+              onPanelStyleChange={changePanelStyle}
+            />
             {/* The algebra the rows are read in, centred; undo and redo, in the header, can change it too. */}
             <div className="expression-toolbar-algebra">
               <AlgebraMenu
@@ -1814,13 +1821,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 onSelect={selectAlgebra}
               />
             </div>
-            {/* The panel's own options, at the right, before the button that hides it. */}
-            <PanelOptionsMenu
-              display={expressionDoc.view.display}
-              onDisplayChange={updateDisplay}
-              panelStyle={panelStyle}
-              onPanelStyleChange={changePanelStyle}
-            />
             {noViz && <>
               <span className="workspace-mode" role="status">NoViz calculator</span>
               <button
