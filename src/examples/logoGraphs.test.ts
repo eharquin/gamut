@@ -16,7 +16,21 @@ describe('the logo graphs', () => {
         axisLabelsVisible: true,
         graduationsVisible: true,
         valuesVisible: true,
+        // The size of the drawing is a variable of the graph, not a view setting (#528).
+        objectScale: 1,
       })
+    })
+
+    it(`sizes the ${scheme} one with object_size, which draws it at the former object scale 2 (#528)`, () => {
+      const { document } = fromCanonicalDocument(logoExample(scheme)!.document, { visualizerAvailable: () => true })
+      expect(document.items.map((item) => item.source)).toContain('object_size = 2')
+      const sizes = Object.values(document.appearance).flatMap((appearance) => [
+        appearance?.pointSizeSource, appearance?.strokeWidthSource,
+        appearance?.primitiveStyles?.points?.pointSizeSource, appearance?.primitiveStyles?.points?.strokeWidthSource,
+        appearance?.primitiveStyles?.lines?.strokeWidthSource,
+      ]).filter((source): source is string => !!source)
+      expect(sizes.length).toBeGreaterThan(0)
+      expect(sizes.filter((source) => !source.endsWith(' * object_size'))).toEqual([])
     })
 
     it(`explains the ${scheme} one: a title, comments, and every row evaluated`, () => {
