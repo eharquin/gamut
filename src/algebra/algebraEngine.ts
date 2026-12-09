@@ -21,6 +21,11 @@ export type AlgebraEngine = Readonly<{
    * every tuple. Each accepted arity is an arity of that constructor.
    */
   tuple?: TupleConstructor
+  /**
+   * Named constants the definition registers besides blades and `ps`, such
+   * as `n0` and `ninf` in CGA, as canonical owned values (ALG-032, ALG-036).
+   */
+  constants?: ReadonlyMap<string, OwnedMultivector>
   /** Applies a registered function; the caller has checked name and arity. */
   call(name: string, args: readonly OwnedMultivector[]): OwnedMultivector
   scalar(value: number): OwnedMultivector

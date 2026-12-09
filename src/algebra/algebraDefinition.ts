@@ -16,6 +16,24 @@ export type AlgebraInfo = Readonly<{
 
 export type AlgebraParameters = Readonly<Record<string, unknown>>
 
+/**
+ * A display frame (ALG-038): the basis in which values may be written for
+ * reading, as linear combinations of the canonical generators. Each blade
+ * of the frame is the outer product of its vectors, and its text is source
+ * of the algebra that evaluates to it. A frame changes only how a value is
+ * written, never the value.
+ */
+export type DisplayFrame = Readonly<{
+  id: string
+  label: string
+  /** The frame's vectors, in order, as canonical coefficients. */
+  vectors: ReadonlyArray<Readonly<{ symbol: string; value: readonly number[] }>>
+  /** Every blade of the frame, in display order, with its text and canonical coefficients. */
+  blades: ReadonlyArray<Readonly<{ text: string; value: readonly number[] }>>
+}>
+
+export type DisplayFrames = Readonly<{ frames: readonly DisplayFrame[]; defaultId: string }>
+
 /** The `document.algebra` record: what a document says about its algebra (ALG-004). */
 export type AlgebraReference = Readonly<{
   algebraId: string
@@ -44,6 +62,8 @@ export type AlgebraDefinition = Readonly<{
   validateParameters(parameters: AlgebraParameters): ParameterValidation
   createEngine(parameters: AlgebraParameters, conventionVersion: number): AlgebraEngine
   info(parameters: AlgebraParameters): AlgebraInfo
+  /** The display frames of an algebra that declares more than its canonical basis (ALG-038). */
+  displayFrames?: DisplayFrames
   standardInterpretationId: string
   standardVisualizerId: string
   /**

@@ -8,6 +8,7 @@ import {
   gradeProjection,
   gradeSigned,
   integerPower,
+  inverseBySolve,
   involutionSign,
   requireBladeIndex,
   pureScalar,
@@ -87,43 +88,8 @@ function dualOwned(value: OwnedMultivector): OwnedMultivector {
   return finiteOwned(result)
 }
 
-/** Left-multiplication matrix column `k`: the coefficients of `A * e_k`. */
-function inverseOwned(value: OwnedMultivector): OwnedMultivector {
-  // A scalar's inverse is its reciprocal: no 8 × 8 solve (#383).
-  const scalar = pureScalar(value)
-  if (scalar !== null) return finiteOwned([scalarReciprocal(scalar), 0, 0, 0, 0, 0, 0, 0])
-  // Solve A * X = 1 on the 8 coefficients; a structurally singular value
-  // (every blade containing e0, for instance) hits an exact zero pivot.
-  const columns = PGA_2D_BASIS.blades.map((_, k) =>
-    multiplyOwned(value, finiteOwned(unitCoefficients(PGA_2D_BASIS, k))).coefficients)
-  const matrix = PGA_2D_BASIS.blades.map((_, row) => [
-    ...columns.map((column) => column[row]),
-    row === 0 ? 1 : 0,
-  ])
-  for (let pivot = 0; pivot < DIMENSION; pivot += 1) {
-    let best = pivot
-    for (let row = pivot + 1; row < DIMENSION; row += 1) {
-      if (Math.abs(matrix[row][pivot]) > Math.abs(matrix[best][pivot])) best = row
-    }
-    if (matrix[best][pivot] === 0) {
-      throw new AlgebraOperationError('ALG_SINGULAR', 'This multivector is not invertible.')
-    }
-    ;[matrix[pivot], matrix[best]] = [matrix[best], matrix[pivot]]
-    for (let row = 0; row < DIMENSION; row += 1) {
-      if (row === pivot) continue
-      const factor = matrix[row][pivot] / matrix[pivot][pivot]
-      if (factor === 0) continue
-      for (let column = pivot; column <= DIMENSION; column += 1) {
-        matrix[row][column] -= factor * matrix[pivot][column]
-      }
-    }
-  }
-  const solution = matrix.map((row, index) => row[DIMENSION] / row[index])
-  if (solution.some((coefficient) => !Number.isFinite(coefficient))) {
-    throw new AlgebraOperationError('ALG_NON_FINITE', 'The inverse calculation produced a non-finite intermediate value.')
-  }
-  return finiteOwned(solution)
-}
+const inverseOwned = (value: OwnedMultivector): OwnedMultivector =>
+  inverseBySolve(PGA_2D_BASIS, value, multiplyOwned, finiteOwned)
 
 function normScalar(value: OwnedMultivector): number {
   const conjugate = gradeSigned(PGA_2D_BASIS, value, conjugateSign, finiteOwned)

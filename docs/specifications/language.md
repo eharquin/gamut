@@ -304,7 +304,7 @@ constant, identifier, or parenthesized expression, including `2pi` and
 language defines their names and values independently of the active algebra.
 
 All algebraic constants and basis symbols are provided by the active algebra
-definition. Examples include `e1` in VGA, `e0` in PGA and CGA, and `einf` in CGA.
+definition. Examples include `e1` in VGA, `e0` in PGA, and `n0` and `ninf` in CGA.
 The common parser resolves these registered symbols without assigning them
 algebra-independent values.
 
@@ -323,7 +323,7 @@ are not hard-coded in the common parser.
 
 `e` names the scalar blade. All non-scalar basis symbols and their values are
 registered by the active algebra definition. A registered symbol such as `e0`,
-`e1`, or `einf` is resolved as one token before ordinary identifier lookup.
+`e1`, or `ninf` is resolved as one token before ordinary identifier lookup.
 
 The initial compact blade syntax supports definition-registered, single-digit
 generator indices `0` through `9`. A compact blade may use only generators for
@@ -337,7 +337,7 @@ e12  == e1 * e2
 e139 == e1 * e3 * e9
 ```
 
-Non-numeric generator aliases such as `einf` are complete registered symbols;
+Named vectors such as `n0` and `ninf` are complete registered symbols;
 they are not segments in compact concatenated blades and shall be combined
 explicitly with an operator. Multi-digit generator indices are not supported by
 the current language. The
