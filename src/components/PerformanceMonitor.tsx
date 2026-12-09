@@ -1,4 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { GAMUT_COMMIT, GAMUT_VERSION } from '../buildInfo'
+import { browserSignals, describeBrowser } from '../presentation/browserInfo'
 import {
   framesPerSecond,
   longestFrame,
@@ -35,15 +37,29 @@ function usedHeapMegabytes(): number | null {
 
 const milliseconds = (value: number | null) => value === null ? '–' : `${value.toFixed(1)} ms`
 
+/** The browser, as it says of itself, then with its full version when it answers. */
+function useBrowser(): string {
+  const [signals] = useState(browserSignals)
+  const [name, setName] = useState(() => describeBrowser(signals.now))
+  useEffect(() => {
+    let live = true
+    void signals.full.then((full) => { if (live && full) setName(describeBrowser(full)) })
+    return () => { live = false }
+  }, [signals])
+  return name
+}
+
 /**
  * A frame in the bottom-right corner of the canvas with the app's performance:
  * the frame rate and the longest frame of the last second, the time the
  * document takes to evaluate and the app to render, and the size of the
  * drawing. Shown on request only (a per-browser setting); it measures frames
- * only while it is shown.
+ * only while it is shown. Its first lines say which build of GAMUT and which
+ * browser the figures come from (#532).
  */
 export function PerformanceMonitor({ probe, canvasRef, expressionCount }: PerformanceMonitorProps) {
   const [readings, setReadings] = useState<Readings | null>(null)
+  const browser = useBrowser()
 
   useEffect(() => {
     let timestamps: number[] = []
@@ -72,6 +88,8 @@ export function PerformanceMonitor({ probe, canvasRef, expressionCount }: Perfor
   if (readings === null) return null
   // Evaluation and render show the mean of their recent measures.
   const rows: [string, string][] = [
+    ['GAMUT', `${GAMUT_VERSION} · ${GAMUT_COMMIT}`],
+    ['Browser', browser],
     ['FPS', readings.fps === null ? '–' : readings.fps.toFixed(0)],
     ['Frame max', milliseconds(readings.longestFrame)],
     ['Evaluate', milliseconds(readings.evaluation.average)],
