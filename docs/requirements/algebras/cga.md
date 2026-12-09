@@ -1,0 +1,206 @@
+# CGA Requirements
+
+**Status:** Draft for review
+**Date:** 2026-12-09
+**Initial supported dimension:** 2
+**Planned dimensions:** 3
+**Decision records:** CGA(2) Convention Decisions, to be written with the
+convention specification ([#497](https://github.com/eharquin/gamut/issues/497))
+**License:** MIT
+
+## 1. Definition
+
+CGA shall be implemented as the parameterized conformal family CGA(n), whose
+first activated member is CGA(2): the conformal model of the Euclidean plane,
+in which points, point pairs, circles and lines are blades, and rotations,
+translations, dilations and inversions are versors.
+
+- **CGA-001:** The initial definition shall accept geometric dimension 2 and
+  use signature `(3, 1, 0)`, so four generators for a two-dimensional geometry
+  (ALG-026, ALG-027). Its architecture and serialized configuration shall
+  remain dimension-parameterized; a dimension other than 2 is an invalid
+  parameter of `definitionVersion: 1`, not an unsupported preview.
+- **CGA-002:** It shall expose the generators `e1, e2, e3, e4`, with
+  `e1² = e2² = e3² = 1` and `e4² = -1`, mutually orthogonal (ALG-037), in the
+  canonical order defined by its convention version. `e1` and `e2` span the
+  Euclidean plane. Source shall accept permuted blade names with the induced
+  sign (`e43 = -e34`); repeated indices are errors, as in every algebra.
+- **CGA-003:** It shall register the named constants `n0` and `ninf`
+  (ALG-032), a partial frame of derived constants (ALG-034) resolved to their
+  canonical owned values before any operation (ALG-036):
+
+  ```text
+  n0   = 0.5(e4 - e3)
+  ninf = e3 + e4
+  ```
+
+  so that `n0² = ninf² = 0` and `n0 · ninf = -1`. This is the standard
+  scaling of the literature and of the independent implementations used for
+  the fixtures (Dorst *et al.*, Hildenbrand, `clifford`'s `eo` and `einf`).
+  `n0` is the origin and `ninf` the point at infinity. They are reserved
+  against document declarations and are not blade names: they are combined
+  with operators (ALG-037), and `n0 ^ ninf` differs from
+  `n0 * ninf = -1 + n0 ^ ninf`.
+- **CGA-004:** The point constructor shall be the conformal embedding
+
+  ```text
+  point(x, y) = n0 + x e1 + y e2 + 0.5(x² + y²) ninf
+  ```
+
+  which is null for every `(x, y)` and normalized: `-ninf · point(x, y) = 1`.
+- **CGA-005:** Evaluation support shall be independent of the availability of a
+  geometry interpretation or visualizer.
+- **CGA-006:** The conformance suite shall replay the reference fixtures of the
+  convention specification and shall include parameterization cases that
+  detect assumptions tied to dimension 2. The fixtures shall be computed by an
+  implementation independent of GAMUT and of its engine backend (ALG-021):
+  `clifford` or Kingdon, not ganja.js. Their source and version are recorded.
+- **CGA-007:** The definition shall provide addition, subtraction, scalar
+  multiplication, geometric, outer, inner, left-contraction, and regressive
+  products; reverse, grade involution, and the dual of the convention; grade
+  projection and coefficient access; integer powers; inverse and division
+  where mathematically defined; the sandwich action; the exponential of the
+  bivectors of rotors, translators, and dilators; and the norms of the
+  convention, each as an identified capability (ALG-028). An operation the
+  convention does not define, such as a logarithm of a versor it does not
+  cover, shall produce a capability diagnostic (ALG-012).
+- **CGA-008:** Basis order, the formulas of `n0` and `ninf`, the embedding,
+  duality, inner product, norms, exponential, display frames, and numerical
+  tolerances shall follow the version selected by `conventionVersion`. The
+  initial behavior is defined by the CGA convention version 1 specification,
+  `docs/specifications/cga-conventions.md` (#497), and shall be tested under
+  ALG-013 and ALG-031.
+- **CGA-009:** `ps` shall be registered as the pseudoscalar named constant and
+  evaluate to `e1234`, whose square is `-1`.
+
+The following requirement is **Planned** and does not block the first CGA
+milestone:
+
+- **CGA-010:** CGA(3), signature `(4, 1, 0)`, shall become a fully supported
+  configuration with its own convention section, interpretation, and reference
+  fixtures before any 3D conformal visualizer is claimed.
+
+## 2. Registration and language exposure
+
+- **CGA-011:** The CGA definition shall be resolved through the common algebra
+  registry from `document.algebra` (ALG-004); no application component shall
+  construct a CGA engine directly or branch on `algebraId`.
+- **CGA-012:** Constructors, `n0`, and `ninf` shall be exposed to the language
+  only through their capability identifiers (ALG-029): a document evaluated
+  under another algebra shall receive the common capability or unknown-symbol
+  diagnostic, and VGA and PGA documents shall be unaffected by CGA
+  registration.
+- **CGA-013:** A canonical document shall identify the CGA definition,
+  parameters, definition and convention versions, and the interpretation and
+  visualizer identifiers using the existing document format; no CGA-specific
+  schema fork is permitted.
+- **CGA-014:** Besides `point`, the definition shall provide constructors for
+  a circle from its centre and radius, a circle through three points, a line,
+  and a point pair, and for the versors of the required workflow (rotation,
+  translation, dilation, inversion in a circle). Their names and argument
+  forms are fixed by the convention version before their implementation.
+- **CGA-015:** The CGA definition shall declare `point` as the constructor a
+  coordinate pair denotes ([language section 7](../../specifications/language.md#7-vectors-and-tuples)):
+  `(x, y)` shall evaluate exactly as `point(x, y)`, with the component rules
+  of PGA-015. Any other number of components shall receive the tuple arity
+  diagnostic in `definitionVersion: 1`.
+- **CGA-016:** A compound identifier made of `n0`, `ninf`, and generator
+  indices, such as `n0e1`, `e1ninf`, or `n0ninf`, is not a blade name
+  (ALG-037). Its diagnostic shall say so and suggest the operator form, such
+  as `n0 ^ e1`.
+- **CGA-017:** The definition shall declare two display frames (ALG-038):
+  - **null** (the default): `n0, e1, e2, ninf`, in that order, each blade
+    written as the outer product of these symbols, the Euclidean part as its
+    blade name (`n0^e12`, `n0^e1^ninf`);
+  - **diagonal**: the canonical `e1, e2, e3, e4`.
+
+  For example:
+
+  | Value | Diagonal | Null |
+  | --- | --- | --- |
+  | `point(1, 2)` | `e1 + 2e2 + 2e3 + 3e4` | `n0 + e1 + 2e2 + 2.5ninf` |
+  | `point(0, 0) ^ point(1, 0)` | `0.5e13 - 0.5e14 - 0.5e34` | `n0^e1 + 0.5n0^ninf` |
+  | `point(0, 0) ^ point(1, 0) ^ point(0, 1)` | `-0.5e123 + 0.5e124 + 0.5e134 - 0.5e234` | `n0^e12 + 0.5n0^e1^ninf - 0.5n0^e2^ninf` |
+  | `point(0, 0) ^ point(1, 0) ^ ninf` | `e134` | `n0^e1^ninf` |
+  | `n0 * ninf` | `-1 - e34` | `-1 + n0^ninf` |
+
+- **CGA-018:** Reading a document again in another algebra (#483) shall keep
+  the meaning of coordinate pairs and of `point(x, y)`, and shall give a
+  diagnostic that names each symbol absent from the target algebra: `e0` of
+  PGA(2) in CGA(2), whose origin is `n0`, so that no symbol changes meaning
+  silently; `e3`, `e4`, `n0`, and `ninf` in VGA(2) or PGA(2). A declaration
+  named `n0` or `ninf`, read in CGA(2), shall receive a diagnostic that names
+  the reserved constant.
+
+## 3. Conformal geometry interpretation
+
+The requirements in this section have **Milestone** commitment and apply only
+to milestones that explicitly include the standard CGA interpretation.
+
+- **CGA-INT-001:** GAMUT shall provide one versioned standard CGA(2)
+  interpretation, `org.multivector.cga-2d`, independently of the CGA algebra
+  definition, declaring in its descriptor whether it reads values in their
+  direct (outer product) or dual (inner product) form, as fixed by the
+  convention decisions.
+- **CGA-INT-002:** The interpretation shall use stable semantic entity
+  identifiers for scalars (including the all-zero value), Euclidean points,
+  the point at infinity, point pairs, flat points, circles, lines, rotors,
+  translators, dilators, other even versors, odd versors (reflections and
+  inversions), and mixed multivectors, independently of user-facing names and
+  appearance. Imaginary circles and imaginary point pairs are identified as
+  such, with their real centre and the squared radius whose sign makes them
+  imaginary.
+- **CGA-INT-003:** A line and a circle, both of the same grade, shall be told
+  apart by the geometric test of the convention (whether the blade contains
+  `ninf`), not by grade alone.
+- **CGA-INT-004:** Classification shall use a declared tolerance policy of the
+  form `epsilon = absoluteFloor + relativeTerm * scale`. The null test of a
+  point, the flat test of a line, and the sign of a squared radius shall be
+  scaled by the squared distance from the origin, which the `ninf`
+  coefficient carries, so that a far point is not reported as an imaginary
+  round point and a far circle not as a line. The tolerance governs
+  classification only: it shall not alter owned coefficients, dependent
+  evaluation, or the exact zero used for algebra-level grade membership.
+- **CGA-INT-005:** The interpretation shall describe a point by its Euclidean
+  position and weight, a circle by its centre, radius and weight, a line by
+  its equation, and a point pair by its two points or, when imaginary, by its
+  centre and squared radius. It shall never make `==` mean projective
+  equivalence.
+- **CGA-INT-006:** Normalization shall divide only by a strictly positive
+  weight of the classified kind and shall preserve its sign, so the
+  orientation produced by odd versors survives normalization and is visible in
+  the description.
+
+## 4. Visualization
+
+- **CGA-VIZ-001:** A 2D CGA visualizer shall render Euclidean points as point
+  markers, point pairs as their two point markers, circles as circles, and
+  lines as unbounded lines clipped to the viewport, reusing the common 2D
+  viewport, appearance, label, and display-settings requirements without
+  CGA-specific viewport behavior.
+- **CGA-VIZ-002:** Imaginary circles and point pairs shall be drawn in a style
+  distinct from real ones, or reported textually only, as fixed by the
+  convention decisions; in both cases the row states that the object is
+  imaginary. Versors and mixed multivectors shall be reported textually and
+  shall not be drawn.
+- **CGA-VIZ-003:** Direct manipulation shall move a point whose source is a
+  literal `point(x, y)` or a coordinate pair, and a circle whose source is a
+  literal circle constructor from a centre and a radius, by its centre and by a
+  radius handle, rewriting those literals with the deterministic precision
+  rules of EDIT and INTERACT2D, one history entry per gesture. The handles of
+  lines and point pairs are fixed by the convention decisions; until then they
+  are not draggable.
+
+## 5. Open decisions
+
+The convention specification ([#497](https://github.com/eharquin/gamut/issues/497))
+fixes these choices before the requirements that depend on them are
+implemented:
+
+- the direct or dual form in which each object is stored and read (CGA-INT-001);
+- the names and argument forms of the constructors (CGA-014);
+- the dual, the norms, and the sign of an imaginary radius (CGA-007, CGA-INT-002);
+- the exponential and logarithm of the supported versors (CGA-007);
+- the tolerance terms (CGA-INT-004);
+- the drawing of imaginary objects (CGA-VIZ-002) and the handles of lines and
+  point pairs (CGA-VIZ-003).

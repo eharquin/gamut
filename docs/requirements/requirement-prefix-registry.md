@@ -46,6 +46,9 @@ available for reuse.
 | `PGA` | PGA-family definition, registration, and mathematical behavior | `docs/requirements/algebras/pga.md` |
 | `PGA-INT` | Standard plane-based PGA geometry interpretation | `docs/requirements/algebras/pga.md` |
 | `PGA-VIZ` | Two-dimensional PGA visualization and manipulation scope | `docs/requirements/algebras/pga.md` |
+| `CGA` | CGA-family definition, registration, and mathematical behavior | `docs/requirements/algebras/cga.md` |
+| `CGA-INT` | Standard conformal CGA geometry interpretation | `docs/requirements/algebras/cga.md` |
+| `CGA-VIZ` | Two-dimensional CGA visualization and manipulation scope | `docs/requirements/algebras/cga.md` |
 | `VIZ2D` | Rendering shared by two-dimensional visualizers | `docs/requirements/visualization/2d.md` |
 | `VIEW2D` | Two-dimensional viewport behavior | `docs/requirements/visualization/2d.md` |
 | `INTERACT2D` | Two-dimensional selection and manipulation | `docs/requirements/visualization/2d.md` |
@@ -58,3 +61,4 @@ available for reuse.
 | `LFE` | Acceptance criteria for the Language Functions and Editing milestone | `docs/requirements/milestones/language-functions-and-editing.md` |
 | `PAC` | Acceptance criteria for the Performance and Corrections milestone | `docs/requirements/milestones/performance-and-corrections.md` |
 | `IEC` | Acceptance criteria for the Incremental Evaluation and Color milestone | `docs/requirements/milestones/incremental-evaluation-and-color.md` |
+| `C2D` | Acceptance criteria for the CGA 2D Foundation milestone | `docs/requirements/milestones/cga-2d-foundation.md` |
