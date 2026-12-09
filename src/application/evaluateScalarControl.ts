@@ -1,5 +1,5 @@
 import type { OwnedColor, OwnedColorList } from '../domain/color'
-import type { AlgebraEngine } from '../algebra/algebraEngine'
+import { registeredSymbols, type AlgebraEngine } from '../algebra/algebraEngine'
 import type { ExpressionControl } from '../document/expressionDocument'
 import type { Diagnostic, SourceSpan } from '../domain/diagnostic'
 import type { LanguageValue } from '../domain/languageValue'
@@ -146,7 +146,7 @@ export function valueSourceEvaluator(
   }
 
   return (source) => {
-    const parsed = parseExpression(source)
+    const parsed = parseExpression(source, registeredSymbols(engine))
     if (!parsed.ok) return { status: 'invalid', diagnostic: parsed.diagnostic }
     // A color row named alone, as in a label `${C}`, gives its color, or its colors (#381, #415).
     if (parsed.expression.kind === 'reference') {

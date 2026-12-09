@@ -165,6 +165,18 @@ function evaluateExpressionUnchecked(
     }
     case 'pseudoscalar':
       return engine.pseudoscalar()
+    case 'symbol': {
+      const constant = engine.constants?.get(expression.name)
+      if (!constant) {
+        throw new ExpressionEvaluationError(
+          'LANG_UNDEFINED_NAME',
+          `“${expression.name}” is not a constant of the active algebra.`,
+          expression.origin,
+        )
+      }
+      // A copy, so that no row takes over the identity of the registered value.
+      return ownedMultivector(constant.coefficients, constant.basis)
+    }
     case 'reference':
       if (!resolveReference) {
         throw new Error(`No value is available for “${expression.name}”.`)

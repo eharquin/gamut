@@ -1,4 +1,4 @@
-import type { AlgebraEngine } from '../algebra/algebraEngine'
+import { registeredSymbols, type AlgebraEngine } from '../algebra/algebraEngine'
 import type { OwnedColor, OwnedColorList } from '../domain/color'
 import type { Diagnostic } from '../domain/diagnostic'
 import {
@@ -140,6 +140,7 @@ function firstReference(
     case 'scalar-literal':
     case 'basis-blade':
     case 'pseudoscalar':
+    case 'symbol':
       return null
   }
 }
@@ -230,7 +231,7 @@ export function evaluateSource(
   context: EvaluationContext,
   accessibleName?: string,
 ): EvaluationState {
-  const parsed = parseExpression(source)
+  const parsed = parseExpression(source, registeredSymbols(context.engine))
   if (!parsed.ok) {
     return { status: 'invalid', diagnostic: parsed.diagnostic }
   }

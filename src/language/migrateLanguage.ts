@@ -18,6 +18,7 @@ function children(node: SurfaceExpressionNode): readonly SurfaceExpressionNode[]
     case 'scalar-literal':
     case 'basis-blade':
     case 'pseudoscalar':
+    case 'symbol':
     case 'reference':
       return []
     case 'property-expression':

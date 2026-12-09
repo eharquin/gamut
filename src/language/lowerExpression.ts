@@ -74,6 +74,8 @@ export function lowerExpression(
       return lowerBlade(expression.name, expression.span)
     case 'pseudoscalar':
       return { kind: 'pseudoscalar', origin: expression.span }
+    case 'symbol':
+      return { kind: 'symbol', name: expression.name, origin: expression.span }
     case 'reference':
       return {
         kind: 'reference',
