@@ -80,6 +80,12 @@ export function PanelOptionsMenu({ display, onDisplayChange, panelStyle, onPanel
             <option value="text">Text</option>
           </select>
         </label>
+        {/* The labels of the graph: off, the rows have no label line and the canvas draws none (#551). */}
+        <SwitchRow
+          label="Enable labels"
+          checked={display.labelsVisible}
+          onChange={(labelsVisible) => onDisplayChange({ labelsVisible })}
+        />
       </section>
     </OptionsPopover>
   )
