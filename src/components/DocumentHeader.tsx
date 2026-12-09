@@ -197,7 +197,6 @@ export function DocumentHeader({
         </button>
         {discardConfirm && (
           <DiscardConfirm
-            className="logo-confirm"
             question={discardConfirm.question}
             confirmLabel="Discard and open"
             onConfirm={discardConfirm.onConfirm}
