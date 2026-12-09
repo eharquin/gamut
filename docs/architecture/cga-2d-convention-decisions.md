@@ -208,10 +208,14 @@ specification. Two choices are recorded here:
 The fixtures are computed by `scripts/cga2-reference-fixtures.py` with Kingdon
 3.3.1, evaluating the formulas of the specification. `clifford` was
 considered; it did not build on the Python 3.15 of the review machine (its
-`h5py` dependency), and Kingdon is enough for CGA-006. The fixture test
-recomputes every operation with ganja.js products and compares the
-exponentials with the power series: three implementations agree on every
-fixture.
+`h5py` dependency), and Kingdon is enough for CGA-006. The script also
+writes out the classification of section 10 and asserts the kind each
+interpretation fixture is meant to show. The fixture test recomputes every
+value with ganja.js products, compares the exponentials with the power
+series, classifies and reads every interpretation fixture with a second,
+separately written implementation of section 10, and reads every display
+text back as a value. Kingdon and ganja.js agree on every value; the two
+classifiers agree on every kind and read-out.
 
 A discrepancy between a library and the specification is resolved by a
 recorded decision, never by adopting the library's sign.
