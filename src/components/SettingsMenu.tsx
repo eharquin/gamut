@@ -25,17 +25,12 @@ export const MAX_OBJECT_SCALE = 4
 export type PanelStyle = 'lines' | 'cards' | 'text'
 
 type SettingsMenuProps = Readonly<{
-  display: DisplaySettings
   theme: ThemeMode
-  onDisplayChange(change: Partial<DisplaySettings>): void
   onThemeChange(theme: ThemeMode): void
   /** The accent of the interface: ink (`none`) or a hue of the palette. */
   accent?: InterfaceAccent
   onAccentChange?(accent: InterfaceAccent): void
-  /**
-   * Whether the settings that only affect rendering (grid, axes,
-   * graduations, object size) are shown; false in NoViz, where nothing is drawn.
-   */
+  /** Whether a canvas is shown, for the performance monitor; false in NoViz. */
   renderingSettings?: boolean
   /** Whether the performance monitor is shown over the canvas, a per-browser preference. */
   performanceMonitor?: boolean
@@ -96,16 +91,14 @@ function capitalized(word: string): string {
 }
 
 /**
- * The settings of the canvas (APP-006) and of the interface, gathered behind
- * one header control: what is drawn, the theme and the accent. The options of
- * the expression panel are in its own menu (`PanelOptionsMenu`). Every change
- * is reported to the caller, which owns the view command; this component never
- * mutates a document. The document commands are header buttons of their own (#249).
+ * The settings of the interface behind one header control: the theme, the
+ * accent, diagnostics and what GAMUT is. Those of the canvas are behind the
+ * wrench of its toolbar (`CanvasMenu`, #540), those of the expression panel in
+ * its own menu (`PanelOptionsMenu`). Every change is reported to the caller;
+ * this component never mutates a document.
  */
 export function SettingsMenu({
-  display,
   theme,
-  onDisplayChange,
   onThemeChange,
   accent = 'none',
   onAccentChange,
@@ -113,12 +106,11 @@ export function SettingsMenu({
   performanceMonitor = false,
   onPerformanceMonitorChange,
 }: SettingsMenuProps) {
-  const gridRef = useRef<HTMLInputElement>(null)
   const themeRef = useRef<HTMLSelectElement>(null)
   return (
     <OptionsPopover
       label="Settings"
-      firstControlRef={renderingSettings ? gridRef : themeRef}
+      firstControlRef={themeRef}
       icon={
         // A cogwheel with eight teeth.
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -131,56 +123,6 @@ export function SettingsMenu({
         </svg>
       }
     >
-      {/* Without a canvas (NoViz) nothing is drawn, so the section is left out. */}
-      {renderingSettings && (
-        <section className="settings-section">
-          <h3>Canvas</h3>
-          <SwitchRow
-            label="Grid"
-            checked={display.gridVisible}
-            inputRef={gridRef}
-            onChange={(gridVisible) => onDisplayChange({ gridVisible })}
-          />
-          <SwitchRow
-            label="Axes and axis names"
-            checked={display.axisLabelsVisible}
-            onChange={(axisLabelsVisible) => onDisplayChange({ axisLabelsVisible })}
-          />
-          <SwitchRow
-            label="Graduations"
-            checked={display.graduationsVisible}
-            onChange={(graduationsVisible) => onDisplayChange({ graduationsVisible })}
-          />
-          {/* Every label of the graph; each object keeps its own label setting. */}
-          <SwitchRow
-            label="Expression labels"
-            checked={display.labelsVisible}
-            onChange={(labelsVisible) => onDisplayChange({ labelsVisible })}
-          />
-          <label className="settings-row settings-row-slider">
-            <span className="settings-row-label">Object size</span>
-            <input
-              type="range"
-              aria-label="Object scale"
-              min={MIN_OBJECT_SCALE}
-              max={MAX_OBJECT_SCALE}
-              step="0.25"
-              value={display.objectScale}
-              onChange={(event) =>
-                onDisplayChange({
-                  objectScale: Math.max(
-                    MIN_OBJECT_SCALE,
-                    Math.min(MAX_OBJECT_SCALE, Number(event.target.value) || 1),
-                  ),
-                })
-              }
-            />
-            <output className="settings-slider-value">
-              {display.objectScale.toFixed(2)}×
-            </output>
-          </label>
-        </section>
-      )}
       <section className="settings-section">
         <h3>Theme</h3>
         <label className="settings-row">

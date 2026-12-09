@@ -3879,6 +3879,39 @@ code {
   transition: opacity 120ms ease;
 }
 
+/* The wrench of the canvas options, and under it the padlock while the view is locked (#540). */
+.viewport-options {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.canvas-options .settings-menu-button {
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+}
+
+.canvas-options .settings-menu-button:hover,
+.canvas-options .settings-menu-button.is-open {
+  color: var(--accent);
+  background: var(--surface-active);
+}
+
+.canvas-options .settings-menu-button:focus-visible {
+  outline-offset: 2px;
+}
+
+/* An open menu is read at full strength. */
+.viewport-toolbar:has(.settings-menu-button.is-open) {
+  opacity: 1;
+}
+
+.viewport-unlock {
+  color: var(--accent);
+}
+
 .viewport-navigation {
   display: flex;
   flex-direction: column;

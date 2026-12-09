@@ -48,6 +48,20 @@ function openSettings(): HTMLElement {
   return trigger
 }
 
+/** Opens the wrench menu of the canvas (#540). */
+function openCanvasOptions(): HTMLElement {
+  const trigger = screen.getByRole('button', { name: 'Canvas options' })
+  fireEvent.click(trigger)
+  return trigger
+}
+
+/** Locks the view from the canvas options, and closes them. */
+function lockViewport(): void {
+  openCanvasOptions()
+  fireEvent.click(screen.getByRole('switch', { name: 'Lock viewport' }))
+  fireEvent.keyDown(document, { key: 'Escape' })
+}
+
 /** Opens, or closes, the options of the expression panel, in its toolbar. */
 function openPanelOptions(): HTMLElement {
   const trigger = screen.getByRole('button', { name: 'Panel options' })
@@ -612,7 +626,7 @@ describe('VGA 2D vertical slice', () => {
       .toBe(false)
     expect(screen.queryByText('100%', { selector: 'output' })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lock viewport' }))
+    lockViewport()
     expect(fireEvent.wheel(canvas, { deltaY: -200, clientX: 320, clientY: 240 }))
       .toBe(false)
   })
@@ -640,7 +654,7 @@ describe('VGA 2D vertical slice', () => {
     expect(vector).toHaveAttribute('x1', '320')
     expect(screen.getByText('100%', { selector: 'output' })).toBeInTheDocument()
 
-    openSettings()
+    openCanvasOptions()
     const grid = screen.getByRole('switch', { name: 'Grid' })
     expect(grid).toBeChecked()
     expect(container.querySelectorAll('.grid-line').length).toBeGreaterThan(0)
@@ -738,7 +752,7 @@ describe('VGA 2D vertical slice', () => {
     render(<App />)
     const zoom = screen.getByRole('textbox', { name: 'Zoom level' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lock viewport' }))
+    lockViewport()
     expect(zoom).toHaveAttribute('readonly')
     fireEvent.click(screen.getByRole('button', { name: 'Unlock viewport' }))
     expect(zoom).not.toHaveAttribute('readonly')
@@ -749,11 +763,8 @@ describe('VGA 2D vertical slice', () => {
     const canvas = viewportCanvas()
     sizeViewportCanvas(canvas)
     const vector = screen.getByLabelText('Vector 1')
-    const lock = screen.getByRole('button', { name: 'Lock viewport' })
-
-    fireEvent.click(lock)
-    expect(screen.getByRole('button', { name: 'Unlock viewport' }))
-      .toHaveAttribute('aria-pressed', 'true')
+    lockViewport()
+    expect(screen.getByRole('button', { name: 'Unlock viewport' })).toBeInTheDocument()
     expect(screen.getByText('Viewport locked.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled()
@@ -780,7 +791,7 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.change(source, { target: { value: 'V = vector(2, 1)' } })
     const canvas = viewportCanvas()
     sizeViewportCanvas(canvas)
-    fireEvent.click(screen.getByRole('button', { name: 'Lock viewport' }))
+    lockViewport()
 
     const head = screen.getByRole('button', { name: 'Move head of V' })
     fireEvent.pointerDown(head, { button: 0, pointerId: 12 })
@@ -795,14 +806,14 @@ describe('VGA 2D vertical slice', () => {
     vi.stubEnv('MODE', 'development')
     try {
       const first = render(<App />)
-      fireEvent.click(screen.getByRole('button', { name: 'Lock viewport' }))
+      lockViewport()
       expect(screen.getByRole('button', { name: 'Undo document change' })).toBeDisabled()
       expect(window.localStorage.getItem('multivector.viewportLocked')).toBeNull()
       first.unmount()
 
       // The working copy comes back locked.
       render(<App />)
-      expect(screen.getByRole('button', { name: 'Unlock viewport' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('button', { name: 'Unlock viewport' })).toBeInTheDocument()
 
       // A graph saved unlocked opens unlocked, and one saved locked opens locked.
       const graph = (viewportLocked: boolean, id: string) => {
@@ -810,9 +821,9 @@ describe('VGA 2D vertical slice', () => {
         return new File([serializeCanonicalDocument({ ...stored, view: { ...stored.view, viewportLocked } })], `${id}.gamut.json`, { type: 'application/json' })
       }
       fireEvent.change(screen.getByLabelText('Import document file'), { target: { files: [graph(false, 'open')] } })
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Lock viewport' })).toHaveAttribute('aria-pressed', 'false'))
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Unlock viewport' })).toBeNull())
       fireEvent.change(screen.getByLabelText('Import document file'), { target: { files: [graph(true, 'locked')] } })
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Unlock viewport' })).toHaveAttribute('aria-pressed', 'true'))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Unlock viewport' })).toBeInTheDocument())
     } finally {
       vi.unstubAllEnvs()
     }
@@ -1418,7 +1429,7 @@ describe('VGA 2D vertical slice', () => {
     const { container } = render(<App />)
     expect(container.querySelectorAll('.axis')).toHaveLength(2)
     expect(container.querySelectorAll('.graduation').length).toBeGreaterThan(0)
-    openSettings()
+    openCanvasOptions()
     expect(screen.getByText('1.00×')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('switch', { name: 'Axes and axis names' }))
@@ -2200,14 +2211,21 @@ describe('VGA 2D vertical slice', () => {
     })).toBeInTheDocument()
   })
 
-  it('opens display settings, restores focus on close, and records no history', () => {
+  it('opens the canvas options from the wrench, restores focus on close, and records no history (#540)', () => {
     render(<App />)
     const undo = screen.getByRole('button', { name: 'Undo document change' })
     expect(screen.queryByRole('switch', { name: 'Grid' })).not.toBeInTheDocument()
+    // The wrench is in the toolbar of the canvas, where the padlock was.
+    const toolbar = screen.getByRole('toolbar', { name: 'Viewport controls' })
+    expect(within(toolbar).getByRole('button', { name: 'Canvas options' })).toBeInTheDocument()
+    expect(within(toolbar).queryByRole('button', { name: /Lock viewport/ })).toBeNull()
 
-    const trigger = openSettings()
+    const trigger = openCanvasOptions()
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('switch', { name: 'Grid' })).toHaveFocus()
+    const options = screen.getByRole('dialog', { name: 'Canvas options' })
+    expect(within(options).getByRole('switch', { name: 'Grid' })).toHaveFocus()
+    expect(within(options).getByRole('slider', { name: 'Object scale' })).toBeInTheDocument()
+    expect(within(options).getByRole('switch', { name: 'Lock viewport' })).not.toBeChecked()
     // The options of the expression panel are in its own menu.
     expect(screen.queryByRole('spinbutton', { name: 'Decimal places' })).not.toBeInTheDocument()
 
@@ -2219,18 +2237,24 @@ describe('VGA 2D vertical slice', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(trigger).toHaveFocus()
 
-    openSettings()
+    openCanvasOptions()
     const outsideControl = screen.getByRole('button', { name: 'Add' })
     fireEvent.pointerDown(outsideControl)
     expect(screen.queryByRole('switch', { name: 'Grid' })).not.toBeInTheDocument()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+    // The general settings keep those of the interface only.
+    openSettings()
+    const settings = screen.getByRole('dialog', { name: 'Settings' })
+    expect(within(settings).queryByRole('switch', { name: 'Grid' })).toBeNull()
+    expect(within(settings).getByRole('combobox', { name: 'Theme' })).toHaveFocus()
   })
 
   it('keeps the size of the origin when the object size changes', () => {
     render(<App />)
     const origin = () => document.querySelector('circle.origin')!
     expect(origin()).toHaveAttribute('r', '3')
-    openSettings()
+    openCanvasOptions()
     fireEvent.change(screen.getByRole('slider', { name: 'Object scale' }), { target: { value: '3' } })
     expect(origin()).toHaveAttribute('r', '3')
   })
@@ -4457,7 +4481,7 @@ describe('labels switched under the expression and for the whole graph', () => {
     render(<App />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'V = vector(2, 1)' } })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Show label of V' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    openCanvasOptions()
     const labels = screen.getByRole('switch', { name: 'Expression labels' })
     expect(labels).toBeChecked()
     fireEvent.click(labels)
@@ -4471,12 +4495,12 @@ describe('labels switched under the expression and for the whole graph', () => {
     const menuSwitch = within(dialog).getByRole('switch', { name: 'Show label' })
     expect(menuSwitch).toBeDisabled()
     expect(menuSwitch).toBeChecked()
-    expect(within(dialog).getByText('Expression labels are off for the whole graph in Settings.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Expression labels are off for the whole graph in the canvas options.')).toBeInTheDocument()
     expect(within(dialog).queryByRole('textbox', { name: 'Angle' })).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close Vector menu' }))
 
     // Turned back on, each object has its own setting again.
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    openCanvasOptions()
     fireEvent.click(screen.getByRole('switch', { name: 'Expression labels' }))
     expect(screen.getByText('V', { selector: 'text' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Show label of V' })).toBeChecked()
@@ -5311,18 +5335,18 @@ describe('local library of named graphs (#212)', () => {
   it('opens a new graph unlocked, whatever the lock of the graph that was open (#524)', () => {
     render(<App />)
     fireEvent.change(source(), { target: { value: 'A = vector(1, 0)' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Lock viewport' }))
+    lockViewport()
     saveAs('Locked')
-    expect(screen.getByRole('button', { name: 'Unlock viewport' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Unlock viewport' })).toBeInTheDocument()
 
     fireEvent.click(within(openLibrary()).getByRole('button', { name: 'New graph' }))
     expect(source()).toHaveValue('')
-    expect(screen.getByRole('button', { name: 'Lock viewport' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('button', { name: 'Unlock viewport' })).toBeNull()
     expect(saveButton()).toHaveAccessibleName('Save')
 
     // The saved graph keeps its own lock.
     fireEvent.click(within(openLibrary()).getByRole('button', { name: 'Open Locked' }))
-    expect(screen.getByRole('button', { name: 'Unlock viewport' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Unlock viewport' })).toBeInTheDocument()
   })
 
   it('creates, opens, renames, duplicates, and deletes graphs, which survive a reload', () => {

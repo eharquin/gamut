@@ -796,7 +796,7 @@ export function AppearancePopover({
       })}
       {/* A list has no label. The text is edited under the expression (#226). */}
       {!colorOnly && !list && !folder && section('Label', labelsDisabled ? (
-        <p className="appearance-note">Expression labels are off for the whole graph in Settings.</p>
+        <p className="appearance-note">Expression labels are off for the whole graph in the canvas options.</p>
       ) : labelVisible && onAppearanceChange ? <>
         <SourceFields fields={[{
           setting: 'labelAngle',

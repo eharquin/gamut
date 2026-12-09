@@ -3,7 +3,7 @@ import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
 import type { ThemeMode } from '../document/canonicalDocument'
 import type { InterfaceAccent } from '../presentation/interfaceAccent'
 import { DocumentCommands, GraphNameField, LibraryCommands } from './DocumentCommands'
-import { SettingsMenu, type DisplaySettings } from './SettingsMenu'
+import { SettingsMenu } from './SettingsMenu'
 import { GamutLogo } from './GamutLogo'
 import { DiscardConfirm } from './DiscardConfirm'
 
@@ -27,7 +27,6 @@ export type DocumentHeaderActions = Readonly<{
   exportDocument(): void
   copyLink(): void
   changeTheme(theme: ThemeMode): void
-  changeDisplay(change: Partial<DisplaySettings>): void
   changeAccent(accent: InterfaceAccent): void
   changePerformanceMonitor(shown: boolean): void
   /** Shows the graphs of the open project, in the Project section of the library. */
@@ -69,12 +68,11 @@ export type DocumentHeaderProps = Readonly<{
   /** Set while a scene link is being created. */
   sharing: boolean
   theme: ThemeMode
-  display: DisplaySettings
   /** The accent of the interface, a per-browser preference. */
   accent: InterfaceAccent
   /** Whether the performance monitor is shown over the canvas, a per-browser preference. */
   performanceMonitor: boolean
-  /** Whether the display settings that only affect the canvas are offered. */
+  /** Whether a canvas is shown (false in NoViz), for the performance monitor. */
   renderingSettings: boolean
   /** The gist project of the open graph, or null outside project mode. */
   project?: HeaderProject | null
@@ -99,7 +97,6 @@ export function DocumentHeader({
   libraryOpen,
   sharing,
   theme,
-  display,
   accent,
   performanceMonitor,
   renderingSettings,
@@ -238,9 +235,7 @@ export function DocumentHeader({
           </div>
           <div className="header-group" role="group" aria-label="Display">
             <SettingsMenu
-              display={display}
               theme={theme}
-              onDisplayChange={actions.changeDisplay}
               onThemeChange={actions.changeTheme}
               accent={accent}
               onAccentChange={actions.changeAccent}
