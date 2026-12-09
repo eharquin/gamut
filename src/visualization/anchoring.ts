@@ -65,8 +65,13 @@ export function anchorPoints(
           },
         },
       ]
+    case 'circle':
+      // An imaginary circle has no point at its centre either way: its centre
+      // is where a base anchors to, as the centre of a real circle.
+      return [{ property: 'position', mathematical: primitive.centre }]
     case 'unbounded-line':
     case 'line-at-infinity':
+    case 'point-pair':
       return []
   }
 }

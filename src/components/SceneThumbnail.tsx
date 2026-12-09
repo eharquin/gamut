@@ -78,6 +78,12 @@ export const SceneThumbnail = memo(function SceneThumbnail({ document, registry 
             return <line key={`line-${entry.id}`} x1={layout.start.x} y1={layout.start.y} x2={layout.end.x} y2={layout.end.y}
               stroke={entry.color} strokeOpacity={opacity} strokeWidth={1.5} strokeDasharray={dash(entry.strokeStyle)} />
           }
+          if (entry.primitive.kind === 'circle') {
+            const center = toScreen(viewport, entry.primitive.centre)
+            const style = entry.primitive.imaginary && entry.strokeStyle === 'solid' ? 'dashed' : entry.strokeStyle
+            return <circle key={`circle-${entry.id}`} cx={center.x} cy={center.y} r={entry.primitive.radius * viewport.pixelsPerUnit}
+              fill="none" stroke={entry.color} strokeOpacity={opacity} strokeWidth={1.5} strokeDasharray={dash(style)} />
+          }
           if (entry.primitive.kind === 'oriented-segment') {
             const layout = layoutOrientedSegment(entry.primitive, viewport, OBJECT_SCALE)
             return (
@@ -91,7 +97,17 @@ export const SceneThumbnail = memo(function SceneThumbnail({ document, registry 
           return null
         })}
         {drawing.rendered.rendered.map((entry) => {
-          if (entry.primitive.kind !== 'point-marker' || !entry.markerVisible) return null
+          if (!entry.markerVisible) return null
+          if (entry.primitive.kind === 'point-pair') {
+            const imaginary = entry.primitive.imaginary
+            return <g key={`pair-${entry.id}`}>{entry.primitive.points.map((at, index) => {
+              const point = toScreen(viewport, at)
+              return <circle key={index} cx={point.x} cy={point.y} r={2.6}
+                fill={imaginary ? 'none' : entry.color} stroke={imaginary ? entry.color : 'none'}
+                fillOpacity={entry.opacity ?? 1} strokeOpacity={entry.opacity ?? 1} />
+            })}</g>
+          }
+          if (entry.primitive.kind !== 'point-marker') return null
           const point = toScreen(viewport, entry.primitive.point)
           return <circle key={`point-${entry.id}`} cx={point.x} cy={point.y} r={2.6}
             fill={entry.color} fillOpacity={entry.opacity ?? 1} />

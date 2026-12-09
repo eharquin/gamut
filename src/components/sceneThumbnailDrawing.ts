@@ -4,6 +4,7 @@ import { evaluateDocument } from '../application/evaluateDocument'
 import { fromCanonicalDocument, type CanonicalDocument } from '../document/canonicalDocument'
 import { drawnAppearances } from '../document/expressionFolders'
 import { declaredName } from '../language/declaredName'
+import { appearanceKind } from '../geometry/interpretation'
 import { collectRenderedPrimitives } from '../visualization/layout'
 import type { Viewport2d } from '../visualization/viewport'
 
@@ -28,7 +29,7 @@ function draw(document: CanonicalDocument, registry: AlgebraRegistry): Drawing {
   if (resolution.status !== 'resolved' || interpretation.status !== 'resolved') return null
   const evaluated = evaluateDocument(restored, { engine: resolution.engine, interpretation: interpretation.interpretation })
   const kinds = new Map(evaluated.flatMap(({ item, evaluation }) => evaluation?.status === 'valid' && evaluation.valueType === 'single'
-    ? [[item.id, interpretation.interpretation.describe(evaluation.entity)] as const]
+    ? [[item.id, appearanceKind(interpretation.interpretation, evaluation.entity)] as const]
     : []))
   const drawn = { ...restored, appearance: drawnAppearances(restored, kinds) }
   const sources = evaluateAppearanceSources(drawn, evaluated, resolution.engine, interpretation.interpretation)
@@ -64,6 +65,11 @@ function fitted(rendered: ReturnType<typeof collectRenderedPrimitives>): Viewpor
   }
   for (const { primitive } of rendered.rendered) {
     if (primitive.kind === 'point-marker') add(primitive.point)
+    else if (primitive.kind === 'point-pair') primitive.points.forEach(add)
+    else if (primitive.kind === 'circle') {
+      add({ x: primitive.centre.x - primitive.radius, y: primitive.centre.y - primitive.radius })
+      add({ x: primitive.centre.x + primitive.radius, y: primitive.centre.y + primitive.radius })
+    }
     else if (primitive.kind === 'oriented-segment') { add(primitive.start); add(primitive.end) }
     else if (primitive.kind === 'oriented-area') {
       if (primitive.shape.kind === 'parallelogram') primitive.shape.vertices.forEach(add)

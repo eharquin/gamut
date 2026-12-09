@@ -71,6 +71,30 @@ export type LineAtInfinityPrimitive = Readonly<{
   accessibleName: string
 }>
 
+/**
+ * A circle of centre `centre` and radius `radius`, drawn dashed when it is
+ * imaginary, at the real radius `sqrt(abs(r**2))` (CGA-VIZ-002).
+ */
+export type CirclePrimitive = Readonly<{
+  kind: 'circle'
+  centre: Point2d
+  radius: number
+  imaginary: boolean
+  accessibleName: string
+}>
+
+/**
+ * The two points of a point pair, drawn as two markers; an imaginary pair is
+ * drawn dashed, its points at the real radius from its centre along the line
+ * that carries it (CGA-VIZ-001, CGA-VIZ-002).
+ */
+export type PointPairPrimitive = Readonly<{
+  kind: 'point-pair'
+  points: readonly [Point2d, Point2d]
+  imaginary: boolean
+  accessibleName: string
+}>
+
 export type VisualizationPrimitive =
   | OrientedSegmentPrimitive
   | OrientedAreaPrimitive
@@ -78,6 +102,8 @@ export type VisualizationPrimitive =
   | UnboundedLinePrimitive
   | IdealPointPrimitive
   | LineAtInfinityPrimitive
+  | CirclePrimitive
+  | PointPairPrimitive
 
 export const MAX_RENDERED_LIST_ELEMENTS = 1_000
 

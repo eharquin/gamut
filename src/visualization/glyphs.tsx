@@ -10,9 +10,11 @@ import { PointShape } from './PointShape'
 import { pointShapePath, pointShapeStrokeWidth, STROKED_POINT_STYLES } from './pointShapePath'
 import { DEFAULT_POINT_SIZE, DEFAULT_STROKE_WIDTHS, POINT_OUTER_SCALE, segmentSizeFactor, strokePattern } from './stroke'
 import type { Point2d } from '../geometry/interpretation'
-import type { AreaLayout, DirectionLayout, InfinityLayout, LineLayout, SegmentLayout } from './layout'
+import type { AreaLayout, CircleLayout, DirectionLayout, InfinityLayout, LineLayout, SegmentLayout } from './layout'
 import type {
+  CirclePrimitive,
   OrientedAreaPrimitive,
+  PointPairPrimitive,
   OrientedSegmentPrimitive,
   PointMarkerPrimitive,
   UnboundedLinePrimitive,
@@ -726,5 +728,90 @@ export function LineAtInfinityGlyph({ accessibleName, layout, color, label, scal
     />
     </Marks>
     <Marks opacity={labelOpacity}><ObjectLabel label={label} /></Marks>
+  </g>
+}
+
+/** A stroke an imaginary object draws dashed, unless its style already breaks it (CGA-VIZ-002). */
+const imaginaryStroke = (style: StrokeStyle, imaginary: boolean): StrokeStyle =>
+  imaginary && style === 'solid' ? 'dashed' : style
+
+export type CircleGlyphProps = Readonly<{
+  primitive: CirclePrimitive
+  layout: CircleLayout
+  color: string
+  label: PlacedLabel | null
+  scale: number
+  strokeStyle?: StrokeStyle
+  /** Stroke width in reference pixels; `null` keeps the default of a line. */
+  strokeWidth?: number | null
+  opacity?: number | null
+  /** The label's opacity; the object's when not given. */
+  labelOpacity?: number | null
+}>
+
+/** A circle, with the stroke of a line; an imaginary one dashed, at its real radius. */
+export function CircleGlyph({
+  primitive, layout, color, label, scale, strokeStyle = 'solid', strokeWidth = null, opacity, labelOpacity = opacity,
+}: CircleGlyphProps) {
+  const width = (strokeWidth ?? DEFAULT_STROKE_WIDTHS.line) * scale
+  const style = imaginaryStroke(strokeStyle, primitive.imaginary)
+  return <g style={{ color }}>
+    <Marks opacity={opacity}>
+    <circle
+      className={`circle-glyph${primitive.imaginary ? ' is-imaginary' : ''}`}
+      cx={layout.center.x} cy={layout.center.y} r={layout.radius}
+      strokeWidth={width}
+      style={style === 'solid' ? undefined : strokePattern(style, width)}
+      aria-label={primitive.accessibleName}
+    />
+    </Marks>
+    {label && <Marks opacity={labelOpacity}><ObjectLabel label={label} /></Marks>}
+  </g>
+}
+
+export type PointPairGlyphProps = Readonly<{
+  primitive: PointPairPrimitive
+  points: readonly [Point2d, Point2d]
+  color: string
+  label: PlacedLabel | null
+  scale: number
+  markerVisible?: boolean
+  opacity?: number | null
+  labelOpacity?: number | null
+  pointStyle?: PointStyle
+  /** Core radius in reference pixels; `null` keeps the default 4.5. */
+  pointSize?: number | null
+}>
+
+/**
+ * The two points of a pair, as point markers; those of an imaginary pair as
+ * dashed rings of the same size, which no point style fills (CGA-VIZ-002).
+ */
+export function PointPairGlyph({
+  primitive, points, color, label, scale, markerVisible = true, opacity, labelOpacity = opacity,
+  pointStyle = 'dot', pointSize = null,
+}: PointPairGlyphProps) {
+  const radius = pointSize === null ? DEFAULT_POINT_SIZE * scale : pointSize * scale
+  const ring = Math.max(radius * 0.25, 1.2 * scale)
+  return <g style={{ color }} role="img" aria-label={primitive.accessibleName}>
+    <Marks opacity={opacity}>
+    {markerVisible && points.map((point, index) => primitive.imaginary
+      ? <circle
+          key={index}
+          className="point-pair-imaginary"
+          cx={point.x} cy={point.y} r={Math.max(radius - ring / 2, ring)}
+          strokeWidth={ring}
+          style={strokePattern('dashed', ring)}
+          aria-hidden="true"
+        />
+      : <PointShape
+          key={index}
+          className="point-marker"
+          pointStyle={pointStyle}
+          x={point.x} y={point.y} radius={radius}
+          aria-hidden="true"
+        />)}
+    </Marks>
+    {label && <Marks opacity={labelOpacity}><ObjectLabel label={label} /></Marks>}
   </g>
 }

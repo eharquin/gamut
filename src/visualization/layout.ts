@@ -3,10 +3,11 @@ import type { EvaluatedDocumentItem } from '../application/evaluateDocument'
 import type { ExpressionAppearance, PointListDisplay, PointStyle, StrokeStyle } from '../document/expressionDocument'
 import { DEFAULT_APPEARANCE_SOURCES, type ItemAppearanceSources } from '../application/evaluateAppearanceSources'
 import { resolveItemAppearance } from '../components/appearancePalette'
-import type { AnyInterpretation, InterpretedEntity } from '../geometry/interpretation'
+import { appearanceKind, type AnyInterpretation, type InterpretedEntity } from '../geometry/interpretation'
 import type { Point2d } from '../geometry/interpretation'
 import {
   limitRenderedListElements,
+  type CirclePrimitive,
   type IdealPointPrimitive,
   type OrientedAreaPrimitive,
   type OrientedSegmentPrimitive,
@@ -88,8 +89,8 @@ const finitePoint = (point: Point2d) => Number.isFinite(point.x) && Number.isFin
  * point, or holds any other entity. Only such lists offer connected displays.
  */
 /** Primitive kinds a list styles as points, and as lines. */
-const POINT_PRIMITIVES: ReadonlySet<string> = new Set(['point-marker', 'ideal-point'])
-const LINE_PRIMITIVES: ReadonlySet<string> = new Set(['unbounded-line', 'line-at-infinity'])
+const POINT_PRIMITIVES: ReadonlySet<string> = new Set(['point-marker', 'ideal-point', 'point-pair'])
+const LINE_PRIMITIVES: ReadonlySet<string> = new Set(['unbounded-line', 'line-at-infinity', 'circle'])
 
 /** Which primitive types a list holds, so that each gets its own appearance section. */
 export function listPrimitiveTypes(
@@ -271,7 +272,7 @@ export function collectRenderedPrimitives(
         evaluated.evaluation.valueType === 'colors') return []
     const kind = evaluated.evaluation.valueType === 'list'
       ? `List (${evaluated.evaluation.value.elements.length})`
-      : interpretation.describe(evaluated.evaluation.entity)
+      : appearanceKind(interpretation, evaluated.evaluation.entity)
     const {
       visible, color, elementColors, labelVisible: ownLabelVisible, displayLabel, borderVisible, orientationVisible, bivectorShape,
       idealPointDisplay, pointListDisplay, pointMarkersVisible, pointListFilled, linesVisible, strokeStyle,
@@ -553,6 +554,39 @@ export function layoutUnboundedLine(
     labelPoint: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 },
     foot,
   }
+}
+
+export type CircleLayout = Readonly<{
+  center: Point2d
+  radius: number
+  /** Where the label of the circle attaches: a point of it inside the viewport. */
+  labelPoint: Point2d
+}>
+
+/**
+ * A circle in screen space, or `null` when none of it shows: it lies outside
+ * the viewport, or the viewport lies inside it.
+ */
+export function layoutCircle(primitive: CirclePrimitive, viewport: Viewport2d): CircleLayout | null {
+  const center = toScreen(viewport, primitive.centre)
+  const radius = primitive.radius * viewport.pixelsPerUnit
+  if (!Number.isFinite(center.x) || !Number.isFinite(center.y) || !Number.isFinite(radius)) return null
+  const nearX = Math.min(Math.max(center.x, 0), viewport.width)
+  const nearY = Math.min(Math.max(center.y, 0), viewport.height)
+  const farX = Math.max(center.x, viewport.width - center.x)
+  const farY = Math.max(center.y, viewport.height - center.y)
+  if (Math.hypot(center.x - nearX, center.y - nearY) > radius || Math.hypot(farX, farY) < radius) return null
+  const inside = (point: Point2d) =>
+    point.x >= 0 && point.x <= viewport.width && point.y >= 0 && point.y <= viewport.height
+  // At the top right, as other labels are, when that point shows; else the
+  // point of the circle nearest the middle of the viewport.
+  const topRight = { x: center.x + radius * Math.SQRT1_2, y: center.y - radius * Math.SQRT1_2 }
+  const middle = { x: viewport.width / 2, y: viewport.height / 2 }
+  const away = Math.hypot(middle.x - center.x, middle.y - center.y)
+  const nearest = away === 0
+    ? topRight
+    : { x: center.x + radius * (middle.x - center.x) / away, y: center.y + radius * (middle.y - center.y) / away }
+  return { center, radius, labelPoint: inside(topRight) ? topRight : nearest }
 }
 
 export type InfinityLayout = Readonly<{ center: Point2d; radiusX: number; radiusY: number }>

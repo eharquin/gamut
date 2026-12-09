@@ -47,7 +47,7 @@ import { ZoomLevelField } from './components/ZoomLevelField'
 import type { DisplaySettings } from './components/SettingsMenu'
 import { colorRowChoices, colorRowLookup } from './application/colorRows'
 import { defaultStyleForKind, resolveItemAppearance, STUDIO_COLORS } from './components/appearancePalette'
-import { OPAQUE_INTERPRETATION } from './geometry/interpretation'
+import { appearanceKind, OPAQUE_INTERPRETATION } from './geometry/interpretation'
 import {
   expressionDocument,
   MAX_EXPRESSION_ITEMS,
@@ -856,7 +856,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   // The kind of each row with one value decides which sections of a folder overwrite it (#376).
   const rowKinds = useMemo(() => new Map(evaluatedItems.flatMap(({ item, evaluation }) =>
     evaluation?.status === 'valid' && evaluation.valueType === 'single'
-      ? [[item.id, interpretation.describe(evaluation.entity)] as const]
+      ? [[item.id, appearanceKind(interpretation, evaluation.entity)] as const]
       : [])), [evaluatedItems, interpretation])
   const drawnDocument = useMemo(() => {
     const appearance = drawnAppearances(expressionDoc, rowKinds)
@@ -882,7 +882,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
           ? 'List'
           : evaluation.valueType === 'color' || evaluation.valueType === 'colors'
             ? 'Color'
-            : interpretation.describe(evaluation.entity)
+            : appearanceKind(interpretation, evaluation.entity)
         : 'Object'
       return [item.id, resolveItemAppearance(expressionDoc.appearance[item.id], kind, declaredName(item.source))] as const
     }),
@@ -1526,7 +1526,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     const kinds = new Set<string>()
     for (const { item, evaluation } of evaluatedItems) {
       if (!isWithin(itemFolder(item), path) || evaluation?.status !== 'valid' || evaluation.valueType !== 'single') continue
-      kinds.add(interpretation.describe(evaluation.entity))
+      kinds.add(appearanceKind(interpretation, evaluation.entity))
     }
     return FOLDER_STYLE_KINDS.filter((kind) => kinds.has(kind))
   }

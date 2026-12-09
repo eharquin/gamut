@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import type { InterpretedEntity, Point2d } from '../geometry/interpretation'
 import {
+  CircleGlyph,
   DirectionMarkerGlyph,
   LineAtInfinityGlyph,
   OrientedAreaGlyph,
@@ -8,6 +9,7 @@ import {
   PointListConnectionGlyph,
   PointListMarkersGlyph,
   PointMarkerGlyph,
+  PointPairGlyph,
   UnboundedLineGlyph,
   type HandleController,
 } from './glyphs'
@@ -127,6 +129,20 @@ export function SceneGlyphs({
             labelOpacity={labelOpacity}
           />
         }),
+        ...scene.circles.map(({ id, primitive, layout, color, strokeStyle, strokeWidth, opacity, labelOpacity }) => (
+          <CircleGlyph
+            key={id}
+            primitive={primitive}
+            layout={layout}
+            color={color}
+            label={placedLabel(id)}
+            scale={scale}
+            strokeStyle={strokeStyle}
+            strokeWidth={strokeWidth}
+            opacity={opacity}
+            labelOpacity={labelOpacity}
+          />
+        )),
         ...scene.infinity.map(({ id, primitive, layout, color, opacity, labelOpacity }) => (
           <LineAtInfinityGlyph key={id} accessibleName={primitive.accessibleName} layout={layout} color={color} label={placedLabel(id)} scale={scale} opacity={opacity} labelOpacity={labelOpacity} />
         )),
@@ -175,6 +191,21 @@ export function SceneGlyphs({
             opacity={opacity}
             strokeStyle={strokeStyle}
             strokeWidth={strokeWidth}
+          />
+        )),
+        ...scene.pointPairs.map(({ id, primitive, points, color, markerVisible, opacity, labelOpacity, pointStyle, pointSize }) => (
+          <PointPairGlyph
+            key={id}
+            primitive={primitive}
+            points={points}
+            color={color}
+            label={placedLabel(id)}
+            scale={scale}
+            markerVisible={markerVisible}
+            opacity={opacity}
+            labelOpacity={labelOpacity}
+            pointStyle={pointStyle}
+            pointSize={pointSize}
           />
         )),
         ...scene.points.flatMap((entry, index) => {
