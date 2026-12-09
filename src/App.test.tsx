@@ -4483,12 +4483,16 @@ describe('labels switched under the expression and for the whole graph', () => {
     expect(screen.queryByText('V', { selector: 'text' })).not.toBeInTheDocument()
   })
 
-  it('draws no label while the Labels setting is off, and gives each its own setting back', () => {
+  it('enables the labels from the panel options: off, no label line and none drawn; on, each its own setting back (#551)', () => {
     render(<App />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'V = vector(2, 1)' } })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Show label of V' }))
+    // The canvas options no longer hold the labels.
     openCanvasOptions()
-    const labels = screen.getByRole('switch', { name: 'Expression labels' })
+    expect(screen.queryByRole('switch', { name: /labels/i })).toBeNull()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    openPanelOptions()
+    const labels = screen.getByRole('switch', { name: 'Enable labels' })
     expect(labels).toBeChecked()
     fireEvent.click(labels)
     expect(screen.queryByText('V', { selector: 'text' })).not.toBeInTheDocument()
@@ -4501,13 +4505,13 @@ describe('labels switched under the expression and for the whole graph', () => {
     const menuSwitch = within(dialog).getByRole('switch', { name: 'Show label' })
     expect(menuSwitch).toBeDisabled()
     expect(menuSwitch).toBeChecked()
-    expect(within(dialog).getByText('Expression labels are off for the whole graph in the canvas options.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Labels are disabled for the whole graph in the panel options.')).toBeInTheDocument()
     expect(within(dialog).queryByRole('textbox', { name: 'Angle' })).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close Vector menu' }))
 
     // Turned back on, each object has its own setting again.
-    openCanvasOptions()
-    fireEvent.click(screen.getByRole('switch', { name: 'Expression labels' }))
+    openPanelOptions()
+    fireEvent.click(screen.getByRole('switch', { name: 'Enable labels' }))
     expect(screen.getByText('V', { selector: 'text' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Show label of V' })).toBeChecked()
   })

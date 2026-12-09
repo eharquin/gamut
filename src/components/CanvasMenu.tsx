@@ -50,12 +50,6 @@ export function CanvasMenu({ display, onDisplayChange, viewportLocked, onViewpor
           checked={display.graduationsVisible}
           onChange={(graduationsVisible) => onDisplayChange({ graduationsVisible })}
         />
-        {/* Every label of the graph; each object keeps its own label setting. */}
-        <SwitchRow
-          label="Expression labels"
-          checked={display.labelsVisible}
-          onChange={(labelsVisible) => onDisplayChange({ labelsVisible })}
-        />
         <label className="settings-row settings-row-slider">
           <span className="settings-row-label">Object size</span>
           <input
