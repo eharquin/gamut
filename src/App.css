@@ -1622,8 +1622,8 @@ body.reordering-items .reorder-handle {
   position: relative;
 }
 
-/* The right end of the row: the eye in its top right corner, on the line of
-   the expression, and the delete cross centred in the height left under it. */
+/* The right end of the row: the delete cross in its top right corner, at the
+   same place in every row, and the eye under it. */
 .expression-end-actions {
   position: relative;
   flex: 0 0 24px;
@@ -1632,22 +1632,12 @@ body.reordering-items .reorder-handle {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  margin: 0 5px;
+  /* The × as far from the right edge of the row as from its top edge (#555). */
+  margin: 0 7px 0 5px;
 }
 
-/* The delete button sits at the middle of the row's height, whatever the eye
-   above it takes; in a row too short for both, it stays just under the eye
-   (24px and the 2px gap, plus half its own 24px). Without an eye, as in an
-   empty or invalid row, it simply sits at the middle. */
 .expression-end-actions .delete-expression {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  transform: translateY(-50%);
-}
-
-.expression-end-actions:has(.visibility-toggle) .delete-expression {
-  top: max(50%, 38px);
+  margin-top: -2px;
 }
 
 .delete-expression {
