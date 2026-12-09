@@ -3789,9 +3789,10 @@ code {
   opacity: 1;
 }
 
+/* No ground on hover, as the × of an expression row and the other buttons of the canvas (#529). */
 .canvas-slider-remove:hover {
   color: var(--text);
-  background: var(--surface-hover);
+  background: transparent;
 }
 
 @media (hover: none) {
