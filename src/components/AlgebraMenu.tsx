@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { algebraShortName } from '../presentation/algebraName'
+import { GamutIcon } from './icons/GamutIcon'
 
 export type AlgebraChoice = Readonly<{ algebraId: string; badge: string; name: string }>
 
@@ -99,10 +100,7 @@ export function AlgebraMenu({
         aria-label="Algebra information"
         onClick={onInfo}
       >
-        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.4" />
-          <path d="M8 7.25v4M8 4.9v.1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
+        <GamutIcon name="algebra-info" size={15} />
       </button>
       {open && (
         <div

@@ -130,6 +130,7 @@ import {
 import { algebraShortName } from './presentation/algebraName'
 import { AlgebraMenu } from './components/AlgebraMenu'
 import './App.css'
+import { GamutIcon } from './components/icons/GamutIcon'
 
 // Composition root: the runtime's registered definitions. A document's
 // algebra record is resolved against it whenever a document is restored,
@@ -1544,11 +1545,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         title={visible ? 'Hide the rows of the folder' : 'Show the rows of the folder'}
         onClick={() => executeCommand({ kind: 'update-folder-appearance', path, appearance: { visible: !visible } })}
       >
-        <svg className="visibility-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z" />
-          <circle cx="8" cy="8" r="2" />
-          {!visible && <path className="visibility-icon-slash" d="M2.5 13.5 13.5 2.5" />}
-        </svg>
+        <GamutIcon name={visible ? 'visible' : 'hidden'} className="visibility-icon" />
       </button>
       {!noViz && (
         <button
@@ -1840,10 +1837,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 title="Show canvas"
                 onClick={leaveNoViz}
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  {/* « : the divider moves left (#538). */}
-                  <path d="M7.75 4.5 4.25 8l3.5 3.5M11.75 4.5 8.25 8l3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                {/* « : the divider moves left (#538). */}
+                  <GamutIcon name="collapse-panel" />
               </button>
             </>}
             {visualizerActive && <button
@@ -1856,10 +1851,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               aria-controls="expression-panel"
               onClick={togglePanelCollapsed}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                {/* « : the divider moves left (#538). */}
-                <path d="M7.75 4.5 4.25 8l3.5 3.5M11.75 4.5 8.25 8l3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              {/* « : the divider moves left (#538). */}
+                <GamutIcon name="collapse-panel" />
             </button>}
           </div>
 
@@ -2014,10 +2007,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               aria-controls="expression-panel"
               onClick={togglePanelCollapsed}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                {/* » : the divider moves right (#538). */}
-                <path d="M4.25 4.5 7.75 8l-3.5 3.5M8.25 4.5 11.75 8l-3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              {/* » : the divider moves right (#538). */}
+                <GamutIcon name="hide-canvas" />
             </button>}
             {/* One chevron on each side: with the panel collapsed, » expands it first (#538). */}
             {!panelHidden && <button
@@ -2028,19 +2019,14 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               title="Hide canvas (NoViz calculator)"
               onClick={enterNoViz}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                {/* » : the divider moves right (#538). */}
-                <path d="M4.25 4.5 7.75 8l-3.5 3.5M8.25 4.5 11.75 8l-3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              {/* » : the divider moves right (#538). */}
+                <GamutIcon name="hide-canvas" />
             </button>}
             {projectReadOnly && <span
               className="canvas-read-only"
               title="You are in read-only mode for this project. Save the project to your library to keep your changes locally."
             >
-              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="3.25" y="7.25" width="9.5" height="6.5" rx="1.25" fill="none" />
-                <path d="M5.5 7.25V5a2.5 2.5 0 0 1 5 0v2.25" fill="none" strokeLinecap="round" />
-              </svg>
+              <GamutIcon name="view-locked" size={13} />
               Read-only
             </span>}
             </>}
@@ -2065,10 +2051,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                   aria-label="Viewport locked"
                   title="The view is locked: unlock it in the canvas options"
                 >
-                  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
-                    <rect x="3.25" y="7" width="9.5" height="7" rx="1.25" fill="none" />
-                    <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" fill="none" strokeLinecap="round" />
-                  </svg>
+                  <GamutIcon name="view-locked" size={12} />
                 </span>}
               </div>}
               <div className="viewport-navigation">
@@ -2080,10 +2063,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 onClick={() => navigation.zoom(1.25)}
                 aria-label="Zoom in"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <line x1="8" y1="3" x2="8" y2="13" strokeLinecap="round" />
-                  <line x1="3" y1="8" x2="13" y2="8" strokeLinecap="round" />
-                </svg>
+                <GamutIcon name="zoom-in" />
               </button>
               <button
                 type="button"
@@ -2091,9 +2071,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 onClick={() => navigation.zoom(0.8)}
                 aria-label="Zoom out"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <line x1="3" y1="8" x2="13" y2="8" strokeLinecap="round" />
-                </svg>
+                <GamutIcon name="zoom-out" />
               </button>
               </>}
               {!embed && <>
@@ -2117,10 +2095,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 aria-label="Home view"
                 title="Home view: the origin at 100 % (Home)"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M2.5 7.5 8 2.75l5.5 4.75M4 6.25v7h8v-7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M6.75 13.25v-3.5h2.5v3.5" fill="none" strokeLinejoin="round" />
-                </svg>
+                <GamutIcon name="home-view" />
               </button>}
               </div>
             </div>}

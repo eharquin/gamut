@@ -404,18 +404,6 @@
   position: relative;
 }
 
-/* Unsaved changes: a small dot in the text color, in the free top-right corner of the floppy disk. */
-.unsaved-dot {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text);
-  pointer-events: none;
-}
-
 .settings-menu-button:disabled,
 .settings-menu-button:disabled:hover {
   color: var(--muted);
@@ -5617,7 +5605,7 @@ html.has-embed-background .canvas-frame {
 }
 
 .folder-chevron {
-  width: 12px;
+  flex: none;
   color: var(--muted);
 }
 

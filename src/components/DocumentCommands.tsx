@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { GamutIcon } from './icons/GamutIcon'
 
 export type GraphNameFieldProps = Readonly<{
   /** The open graph's name, or `''` for a graph never saved, shown as “Untitled”. */
@@ -108,12 +109,8 @@ export function LibraryCommands({ onSave, unsavedChanges, onLibrary, libraryOpen
         aria-keyshortcuts="Control+S Meta+S"
         onClick={onSave}
       >
-        {/* A floppy disk. */}
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2.75 3.5c0-.41.34-.75.75-.75h7.19l2.56 2.56v7.19c0 .41-.34.75-.75.75h-9c-.41 0-.75-.34-.75-.75z" fill="none" strokeLinejoin="round" />
-          <path d="M5.25 2.75v3h4.5v-3M5 13.25v-4h6v4" fill="none" strokeLinejoin="round" />
-        </svg>
-        {unsavedChanges && <span className="unsaved-dot" aria-hidden="true" />}
+        {/* A floppy disk; with unsaved changes, a point where its corner was cut (#542). */}
+        <GamutIcon name={unsavedChanges ? 'save-unsaved' : 'save'} />
       </button>
       <button
         ref={libraryRef}
@@ -125,10 +122,7 @@ export function LibraryCommands({ onSave, unsavedChanges, onLibrary, libraryOpen
         aria-controls={libraryOpen ? 'library-panel' : undefined}
         onClick={onLibrary}
       >
-        {/* Three books on a shelf. */}
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2.5 13.5h11M3.5 13.5v-10h2.5v10M6 13.5v-8h2.5v8M9.25 13.35l-1.1-7.6 2.45-.35 1.1 7.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <GamutIcon name="library" />
       </button>
     </>
   )
@@ -155,11 +149,7 @@ export function CopyLinkButton({ onCopyLink, sharing }: CopyLinkButtonProps) {
       disabled={sharing}
       onClick={onCopyLink}
     >
-      {/* A chain link. */}
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M6.9 9.1a2.6 2.6 0 0 0 3.68 0l2.45-2.45a2.6 2.6 0 0 0-3.68-3.68l-.85.85" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M9.1 6.9a2.6 2.6 0 0 0-3.68 0L2.97 9.35a2.6 2.6 0 0 0 3.68 3.68l.85-.85" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <GamutIcon name="copy-link" />
     </button>
   )
 }

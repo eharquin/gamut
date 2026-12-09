@@ -6,6 +6,7 @@ import { CopyLinkButton, GraphNameField, LibraryCommands } from './DocumentComma
 import { SettingsMenu } from './SettingsMenu'
 import { GamutLogo } from './GamutLogo'
 import { DiscardConfirm } from './DiscardConfirm'
+import { GamutIcon } from './icons/GamutIcon'
 
 /** How long the logo is held before it opens as a graph; its G closes meanwhile. */
 export const LOGO_HOLD_MS = 1_000
@@ -135,10 +136,7 @@ export function DocumentHeader({
             title="Undo (Ctrl/Cmd+Z)"
             onClick={history.onUndo}
           >
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-              <path d="M6.5 3.5L3 7l3.5 3.5" />
-              <path d="M3.5 7h7.25a4.25 4.25 0 0 1 0 8.5H8" />
-            </svg>
+            <GamutIcon name="undo" />
           </button>
           <button
             type="button"
@@ -148,10 +146,7 @@ export function DocumentHeader({
             title="Redo (Ctrl/Cmd+Shift+Z)"
             onClick={history.onRedo}
           >
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-              <path d="M11.5 3.5L15 7l-3.5 3.5" />
-              <path d="M14.5 7H7.25a4.25 4.25 0 0 0 0 8.5H10" />
-            </svg>
+            <GamutIcon name="redo" />
           </button>
         </div>
         {project && (

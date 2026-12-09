@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { folderKey, type FolderPath } from '../document/folderModel'
 import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
+import { GamutIcon } from './icons/GamutIcon'
 
 type FolderRowProps = Readonly<{
   path: FolderPath
@@ -180,7 +181,7 @@ export function FolderRow({
         onClick={onToggle}
         onKeyDown={toggleKeys}
       >
-        <span className="folder-chevron" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+        <GamutIcon name={expanded ? 'folder-open' : 'folder-closed'} size={14} className="folder-chevron" />
         {/* A read-only folder has no name button: its whole header toggles it. */}
         {!onRename && <span className="folder-name">{shown}</span>}
       </button>
@@ -262,9 +263,7 @@ function DeleteContentsButton({ name, contents, onConfirm }: Readonly<{ name: st
       title="Hold to delete the folder and its rows"
       {...hold.props}
     >
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5" />
-      </svg>
+      <GamutIcon name="delete" />
     </button>
   )
 }

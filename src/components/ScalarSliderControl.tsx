@@ -8,6 +8,7 @@ import type { ExpressionControl, ExpressionItem } from '../document/expressionDo
 import { declaredName } from '../language/declaredName'
 import type { DirectScalarEdit } from '../language/directScalarEdit'
 import { formatDisplayNumber } from '../presentation/formatNumber'
+import { GamutIcon } from './icons/GamutIcon'
 
 type ScalarSliderControlProps = Readonly<{
   item: ExpressionItem
@@ -99,13 +100,8 @@ export function ScalarSliderControl({
           ? playback.stop(item.id)
           : playback.start(item, playbackParameters!, scalarEdit!.value)}
       >{isPlaying
-        ? <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <rect x="1.5" y="1" width="2.5" height="8" />
-            <rect x="6" y="1" width="2.5" height="8" />
-          </svg>
-        : <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path d="M2.5 1.2 8.5 5 2.5 8.8z" />
-          </svg>}</button>
+        ? <GamutIcon name="pause" size={12} />
+        : <GamutIcon name="play" size={12} />}</button>
         <span title={bounds.minimum == null ? undefined : displayedNumber(bounds.minimum)}>{bounds.minimum == null
           ? '—'
           : displayedNumber(bounds.minimum)}</span>

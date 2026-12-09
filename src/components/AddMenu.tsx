@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { GamutIcon } from './icons/GamutIcon'
 
 type AddMenuProps = Readonly<{
   /** The + button, which opens the menu and takes focus back after an action. */
@@ -9,8 +10,6 @@ type AddMenuProps = Readonly<{
   onAddComment(): void
   onAddFolder(): void
 }>
-
-const PLUS = <path d="M9 3.5v11M3.5 9h11" strokeLinecap="round" />
 
 /** Two quotation marks, the character that makes a row a note. */
 function QuoteIcon({ size }: Readonly<{ size: number }>) {
@@ -23,11 +22,7 @@ function QuoteIcon({ size }: Readonly<{ size: number }>) {
 }
 
 function FolderIcon({ size }: Readonly<{ size: number }>) {
-  return (
-    <svg className="add-menu-icon" width={size + 1} height={size} viewBox="0 0 20 18" aria-hidden="true">
-      <path d="M1.5 15.5v-13h5.5l1.6 2h9.9v11z" strokeLinejoin="round" />
-    </svg>
-  )
+  return <GamutIcon name="folder-closed" size={size} className="add-menu-icon" />
 }
 
 /**
@@ -99,12 +94,12 @@ export function AddMenu({ addButtonRef, full, onAddExpression, onAddComment, onA
           }
         }}
       >
-        <svg className="add-menu-icon" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">{PLUS}</svg>
+        <GamutIcon name="add" />
       </button>
       {open && (
         <div ref={menuRef} id="add-menu" className="add-menu-list" role="menu" aria-label="Add" onKeyDown={onMenuKeyDown}>
           <button type="button" role="menuitem" aria-label="Add expression" disabled={full} onClick={() => choose(onAddExpression)}>
-            <svg className="add-menu-icon" width="15" height="15" viewBox="0 0 18 18" aria-hidden="true">{PLUS}</svg>
+            <GamutIcon name="add" size={15} className="add-menu-icon" />
             <span className="add-menu-label">Expression</span>
             <kbd aria-hidden="true">Enter</kbd>
           </button>

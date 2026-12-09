@@ -2559,15 +2559,14 @@ describe('VGA 2D vertical slice', () => {
     render(<App />)
     const hide = screen.getByRole('button', { name: 'Hide Vector' })
     expect(hide).toHaveAttribute('aria-pressed', 'true')
-    expect(hide.querySelector('svg.visibility-icon')).not.toBeNull()
-    expect(hide.querySelector('.visibility-icon-slash')).toBeNull()
+    expect(hide.querySelector('svg.visibility-icon')).toHaveAttribute('data-icon', 'visible')
     hide.focus()
     expect(hide).toHaveFocus()
 
     fireEvent.click(hide)
     const show = screen.getByRole('button', { name: 'Show Vector' })
     expect(show).toHaveAttribute('aria-pressed', 'false')
-    expect(show.querySelector('.visibility-icon-slash')).not.toBeNull()
+    expect(show.querySelector('svg.visibility-icon')).toHaveAttribute('data-icon', 'hidden')
     expect(show.closest('.expression-item')).toHaveClass('is-hidden')
 
     // jsdom does not evaluate :hover, :focus-within, or media queries, so the
@@ -5182,14 +5181,14 @@ describe('local library of named graphs (#212)', () => {
     expect(nameField()).toHaveAttribute('placeholder', 'Untitled')
     expect(document.title).toBe('Untitled · GAMUT')
     expect(saveButton()).toHaveAttribute('title', 'Save (unsaved changes) (Ctrl/Cmd+S)')
-    expect(saveButton().querySelector('.unsaved-dot')).not.toBeNull()
+    expect(saveButton().querySelector('svg')).toHaveAttribute('data-icon', 'save-unsaved')
 
     saveAs('Rotation talk')
     expect(nameField()).toHaveValue('Rotation talk')
     expect(document.title).toBe('Rotation talk · GAMUT')
     expect(saveButton()).toHaveAccessibleName('Save')
     expect(saveButton()).toHaveAttribute('title', 'Save (Ctrl/Cmd+S)')
-    expect(saveButton().querySelector('.unsaved-dot')).toBeNull()
+    expect(saveButton().querySelector('svg')).toHaveAttribute('data-icon', 'save')
 
     // Zooming and panning are view settings, not changes to save.
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))

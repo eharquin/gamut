@@ -10,6 +10,7 @@ import type { AlgebraDefinition } from '../algebra/algebraDefinition'
 import { readExamples, type LibraryExample } from '../examples'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { GIST_TOKEN_HELP_URL } from '../document/gistWrite'
+import { GamutIcon } from './icons/GamutIcon'
 
 /**
  * Below this window width the panel opens over the viewport instead of beside
@@ -226,11 +227,7 @@ function persistLibraryWidth(width: number): void {
 }
 
 /** Three dots: the button of a group of further actions. */
-const moreIcon = (
-  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-    <circle cx="3.5" cy="8" r="1.3" /><circle cx="8" cy="8" r="1.3" /><circle cx="12.5" cy="8" r="1.3" />
-  </svg>
-)
+const moreIcon = <GamutIcon name="more" />
 
 /**
  * A button that shows a group of further actions below it, and hides it on a
