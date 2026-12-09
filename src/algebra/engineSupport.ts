@@ -152,3 +152,46 @@ export function exponentialFromScalarSquare(
   const factor = (s < 0 ? Math.sin(magnitude) : Math.sinh(magnitude)) / magnitude
   return owned([cosine + scalarPart * factor, ...rest.map((coefficient) => coefficient * factor)])
 }
+
+/**
+ * The general inverse: solves `A * X = 1` on the coefficients by Gaussian
+ * elimination with partial pivoting. A scalar's inverse is its reciprocal,
+ * with no solve (#383); a structurally singular value, such as a null vector
+ * or any blade containing a degenerate generator, hits an exact zero pivot.
+ */
+export function inverseBySolve(
+  basis: AlgebraBasis,
+  value: OwnedMultivector,
+  multiply: (left: OwnedMultivector, right: OwnedMultivector) => OwnedMultivector,
+  owned: OwnedFactory,
+): OwnedMultivector {
+  const size = basis.blades.length
+  const scalar = pureScalar(value)
+  if (scalar !== null) return owned(unitCoefficients(basis, 0).map((one) => one * scalarReciprocal(scalar)))
+  // Column `k` of the left-multiplication matrix: the coefficients of `A * e_k`.
+  const columns = basis.blades.map((_, k) => multiply(value, owned(unitCoefficients(basis, k))).coefficients)
+  const matrix = basis.blades.map((_, row) => [...columns.map((column) => column[row]), row === 0 ? 1 : 0])
+  for (let pivot = 0; pivot < size; pivot += 1) {
+    let best = pivot
+    for (let row = pivot + 1; row < size; row += 1) {
+      if (Math.abs(matrix[row][pivot]) > Math.abs(matrix[best][pivot])) best = row
+    }
+    if (matrix[best][pivot] === 0) {
+      throw new AlgebraOperationError('ALG_SINGULAR', 'This multivector is not invertible.')
+    }
+    ;[matrix[pivot], matrix[best]] = [matrix[best], matrix[pivot]]
+    for (let row = 0; row < size; row += 1) {
+      if (row === pivot) continue
+      const factor = matrix[row][pivot] / matrix[pivot][pivot]
+      if (factor === 0) continue
+      for (let column = pivot; column <= size; column += 1) {
+        matrix[row][column] -= factor * matrix[pivot][column]
+      }
+    }
+  }
+  const solution = matrix.map((row, index) => row[size] / row[index])
+  if (solution.some((coefficient) => !Number.isFinite(coefficient))) {
+    throw new AlgebraOperationError('ALG_NON_FINITE', 'The inverse calculation produced a non-finite intermediate value.')
+  }
+  return owned(solution)
+}
