@@ -4,8 +4,9 @@
 **Date:** 2026-12-09
 **Convention version:** 1
 **Applies to:** CGA geometric dimension 2
-**Refines:** CGA-002 through CGA-009, CGA-014, CGA-017, CGA-INT-001 through
-CGA-INT-006, ALG-013, ALG-031, and ALG-038
+**Refines:** CGA-002 through CGA-004, CGA-007 through CGA-009, CGA-014,
+CGA-015, CGA-017, CGA-018, CGA-INT-001 through CGA-INT-006, CGA-VIZ-002,
+ALG-013, ALG-031, and ALG-038
 **Decision record:** [CGA(2) Convention Decisions](../architecture/cga-2d-convention-decisions.md)
 **License:** MIT
 
@@ -50,7 +51,7 @@ the permutation, so `e43` denotes `-e34`. Repeated indices are errors.
 The pseudoscalar named constant `ps` evaluates to `e1234`. It is invertible:
 
 ```text
-ps * ps = -1        ps^-1 = -ps
+ps * ps = -1        ps**-1 = -ps
 ```
 
 It commutes with even values and anticommutes with odd ones.
@@ -73,8 +74,9 @@ n0 * ninf = -1 + n0 ^ ninf
 n0 ^ ninf = -e34
 ```
 
-This is the standard scaling (Dorst *et al.*, Hildenbrand, `clifford`'s `eo`
-and `einf`). The constants are values, not blade names: they are combined with
+This is the standard scaling, `n0 | ninf = -1`, of Dorst *et al.* and
+Hildenbrand; with `e3` as `e+` and `e4` as `e-`, the formulas are those of
+`clifford`'s `eo` and `einf`. The constants are values, not blade names: they are combined with
 operators (`n0 ^ e1`, never `n0e1`, ALG-037), they are reserved against
 document declarations, and they are resolved to their canonical owned values
 before any operation (ALG-036).
@@ -99,7 +101,7 @@ product `A | B` are defined by the same grade formulas as
 applied with the metric of section 2. For two points of section 9,
 
 ```text
-point(x1, y1) | point(x2, y2) = -0.5 * ((x1 - x2)^2 + (y1 - y2)^2)
+point(x1, y1) | point(x2, y2) = -0.5 * ((x1 - x2)**2 + (y1 - y2)**2)
 ```
 
 so `point(1, 2) | point(4, 6) = -12.5`.
@@ -128,10 +130,10 @@ A & B = !((!A) ^ (!B))
 It is the intersection of the direct objects of section 10:
 
 ```text
-circle(0, 0, 1) & line(0, 1, -0.5)      = -0.5e12 - e14   a real point pair
-circle(0, 0, 1) & line(0, 1, -2)        = -2e12 - e14     an imaginary point pair
-circle(0, 0, 1) & circle(1, 0, 1)     = -0.5e12 + e24   a real point pair
-line(1, 0, 0) & line(0, 1, -1)            = e23 + e24 - e34  the flat point (0, 1)
+circle(0, 0, 1) & line(0, 1, -0.5)   = -0.5e12 - e14     a real point pair
+circle(0, 0, 1) & line(0, 1, -2)     = -2e12 - e14       an imaginary point pair
+circle(0, 0, 1) & circle(1, 0, 1)    = -0.5e12 + e24     a real point pair
+line(1, 0, 0) & line(0, 1, -1)       = e23 + e24 - e34   the flat point (0, 1)
 ```
 
 ## 6. Inverse, division, powers, and sandwich action
@@ -141,7 +143,7 @@ Invertibility, division, integer powers, and the sandwich action follow
 verbatim:
 
 ```text
-A / B   = A * B^-1, only when B is invertible
+A / B   = A * B**-1, only when B is invertible
 V >>> A = V * A * ~V
 ```
 
@@ -154,7 +156,9 @@ grade involution. A vector or a trivector acts as an odd versor:
 - a dual circle `s` (section 10) inverts in its circle: `(n0 - 0.5 * ninf) >>>
   point(2, 0)` is the point `(0.5, 0)` with weight `-4`;
 - a direct circle `C` gives the same inversion, since `C` is a multiple of
-  `!s`: `circle(0, 0, 1) >>> point(2, 0)` is the same value;
+  `!s`: `circle(0, 0, 1) >>> point(2, 0)` is the same value. On an even
+  argument, such as a point pair, the two results are opposite: the same
+  object with the opposite weight;
 - a dual line reflects in its line: `(e1 + ninf) >>> point(0, 0)` is the point
   `(2, 0)` with weight `-1`.
 
@@ -170,19 +174,23 @@ norm(A) = sqrt(abs(<A * cliffordConjugate(A)>0))
 ```
 
 Points are null, so the norm of a point is zero; the norm of a dual circle
-`w * (c - 0.5 * r^2 * ninf)` is `abs(w * r)`. No `inorm` is advertised. The
+`w * (c - 0.5 * r**2 * ninf)` is `abs(w * r)`. No `inorm` is advertised. The
 language function `normalize(A)` divides by this norm and reports a zero norm
 as a domain diagnostic, as in VGA.
 
 The geometric scale of an object is its **weight**, read by the interpretation
-(section 10). When an item's normalization is automatic, a value classified as
-a point, a circle, or a point pair is divided by the absolute value of its
-weight, and a line by the norm `sqrt(a^2 + b^2)` of its equation. The divisor
-is positive, so normalization preserves the sign of the weight, including the
-sign produced by odd versors and the orientation of a circle. A value whose
-divisor is zero, or that has no such divisor, is left unchanged with the
-normalization-unavailable state. The `euclidean` and `ideal` modes of the
-[document format](document-format.md) are not offered for CGA(2).
+(section 10). When an item's normalization is `natural`, a value classified
+as a point, a circle, a flat point, or a pair at infinity is divided by the
+absolute value of its weight, and a line by the norm `sqrt(a**2 + b**2)` of its
+equation. The divisor is positive, so normalization preserves the sign of the
+weight, including the sign produced by odd versors and the orientation of a
+circle. A point pair has no weight (section 10.1) and is not normalized. A
+value whose divisor is zero, or that has no such divisor, is left unchanged
+with the normalization-unavailable state. In the
+[document format](document-format.md), `euclidean` divides by `norm`, which is
+zero on points, and `ideal` needs `inorm`, which CGA(2) does not advertise:
+an item carried over from PGA(2) with either mode keeps it and, where it does
+not apply, shows the normalization-unavailable state.
 
 ## 8. Exponential
 
@@ -209,8 +217,8 @@ Consequences, each fixed by a reference fixture:
 
 - `exp(-(theta/2) * e12)` is the rotation by `theta` about the origin:
   `exp(-pi/4 * e12) >>> point(1, 0)` is `point(0, 1)`;
-- `exp(-0.5 * (tx e1 + ty e2) ^ ninf) = 1 - 0.5 * (tx e1 + ty e2) ^ ninf` is the
-  translation by `(tx, ty)`;
+- `exp(-0.5 * (tx * e1 + ty * e2) ^ ninf) = 1 - 0.5 * (tx * e1 + ty * e2) ^ ninf`
+  is the translation by `(tx, ty)`;
 - `exp(0.5 * log(s) * n0 ^ ninf)` is the dilation by `s > 0` about the origin;
   it leaves the image of `point(x, y)` with weight `1/s`;
 - a rotation about a point `c` is the exponential of the rotation bivector
@@ -227,9 +235,9 @@ The following constructors are CGA capabilities. Their arguments use the common
 scalar boundary, and their results are owned values on the canonical basis:
 
 ```text
-point(x, y)     = n0 + x e1 + y e2 + 0.5 * (x^2 + y^2) * ninf
-circle(x, y, r) = -((point(x, y) - 0.5 * r^2 * ninf) * ps)
-line(a, b, c)   = -((a e1 + b e2 - c ninf) * ps)
+point(x, y)     = n0 + x * e1 + y * e2 + 0.5 * (x**2 + y**2) * ninf
+circle(x, y, r) = -((point(x, y) - 0.5 * r**2 * ninf) * ps)
+line(a, b, c)   = -((a * e1 + b * e2 - c * ninf) * ps)
 ```
 
 - `point(x, y)` is null and normalized: `-(ninf | point(x, y)) = 1`.
@@ -237,8 +245,10 @@ line(a, b, c)   = -((a e1 + b e2 - c ninf) * ps)
   `abs(r)`, oriented counter-clockwise (positive weight, section 10), with the
   same three numbers that a drag rewrites (CGA-VIZ-003). `circle(x, y, 0)` is
   the point `(x, y)` read through its dual. A circle about a computed centre
-  `C`, a normalized point, is written in dual form, `C - 0.5 * r^2 * ninf`, or
-  as `!` of it for the direct form.
+  `C`, a normalized point, is written in dual form, `C - 0.5 * r**2 * ninf`,
+  or in direct form as `-!(C - 0.5 * r**2 * ninf)`; `!` of the dual form,
+  without the minus sign, is the same circle clockwise. `r^2` would be the
+  outer product `2 * r`, not a square.
 - `line(a, b, c)` is the direct line `a x + b y + c = 0`, the same equation as
   PGA's `line(a, b, c)`. `(a, b) = (0, 0)` is a domain diagnostic. It is
   exactly the line through two of its points: `line(a, b, c) = P ^ Q ^ ninf`
@@ -274,6 +284,11 @@ declares `model: "direct-with-dual-vectors"`:
   `X | s = 0`. A grade-1 value cannot be a direct circle or line, so this
   reading is never ambiguous. Each description states the form it read.
 
+Grade 2 is read in direct form only. The outer product `s1 ^ s2` of two dual
+circles is the dual of their intersection, so its direct reading describes
+another pair: the intersection is `!(s1 ^ s2)` or, of the direct circles,
+`C1 & C2`.
+
 A point is therefore of grade 1 and objects are built by joining points. This
 is the reverse of the plane-based PGA(2) interpretation, and `^` and `&` swap
 their geometric roles between the two algebras:
@@ -286,8 +301,9 @@ their geometric roles between the two algebras:
 
 The expression reference and the confirmation of an algebra switch say so
 (CGA-018). A reading in which circles and lines are vectors, `^` intersects,
-and a point is of grade 3, the counterpart of plane-based PGA, is a distinct
-interpretation with its own constructors; it is not part of convention
+and a point is of grade 3, the counterpart of plane-based PGA, is planned
+with its own constructors (#561), which decides whether it is another
+interpretation or another version of CGA; it is not part of convention
 version 1.
 
 ### 10.1 Weight and read-outs
@@ -302,7 +318,7 @@ For a grade-1 value with `w != 0`, the centre and squared radius are
 
 ```text
 centre = (s_e1 / w, s_e2 / w)
-r^2    = (s * s) / w^2
+r**2   = (s * s) / w**2
 ```
 
 and for `w = 0` the value is `a e1 + b e2 + d ninf`, the dual line
@@ -311,37 +327,53 @@ centre, squared radius, weight, and line equation. A counter-clockwise circle
 has a positive weight: `point(0, 0) ^ point(2, 0) ^ point(0, 2)` has weight `4`
 and the reversed order `-4`.
 
-A grade-2 value `B` that is not flat is a point pair, with
+A grade-2 point pair `B` is read with
 
 ```text
 m       = ninf << B              (a vector)
-r^2     = (B * B) / (m * m)      the squared half-distance
+r**2    = (B * B) / (m * m)      the squared half-distance
 centre  = the point <B * ninf * B>1, read as above
 points  = <(B - sqrt(B * B)) * m>1 and <(B + sqrt(B * B)) * m>1, when B * B > 0
 ```
 
-so `point(0, 0) ^ point(1, 0)` has centre `(0.5, 0)`, `r^2 = 0.25`, and the
-points `(0, 0)` and `(1, 0)`, in that order. A flat point `F` (with
-`F ^ ninf = 0`) is at the point `<n0 * F>1`, read as above.
+so `point(0, 0) ^ point(1, 0)` has centre `(0.5, 0)`, `r**2 = 0.25`, and the
+points `(0, 0)` and `(1, 0)`, in that order; `point(1, 0) ^ point(0, 0)` gives
+them in the other order. A point pair has no weight: `P ^ Q` scales with the
+distance of its points, so no scale of it is canonical.
+
+A flat point `F` (with `F ^ ninf = 0`) is read through `s = <n0 * F>1`, which
+is not a point: its position is the centre `(s_e1 / w, s_e2 / w)` of `s`, and
+its weight is `w(s)`. For `F = k * (P ^ ninf)`, with `P` a normalized point,
+the weight is `k`, so `ninf ^ P` has weight `-1`.
+
+A grade-2 blade with `ninf << B = 0` that is not flat is `a e12 + (p e1 + q e2)
+^ ninf` with `a != 0`: the **pair at infinity** about `(x, y) = (-q / a, p / a)`,
+in which two circles centred at `(x, y)` meet. Its weight is `a`. As in PGA,
+where the half-turn about a point is that point, the half-turn
+`exp(-pi/2 * e12) = -e12` reads as the pair at infinity about the origin with
+weight `-1`.
 
 ### 10.2 Classification
 
-Classification is by the grades present (section 10.3), then:
+Classification is by the grades present (section 10.3); then the first
+matching row of the value's grade applies:
 
 | Grade | Condition | Entity |
 | --- | --- | --- |
 | 0 | — | scalar (including zero) |
-| 1 | `w != 0`, `r^2 = 0` | point |
-| 1 | `w != 0`, `r^2 > 0` | circle (dual form) |
-| 1 | `w != 0`, `r^2 < 0` | imaginary circle (dual form) |
+| 1 | `w != 0`, `r**2 = 0` | point |
+| 1 | `w != 0`, `r**2 > 0` | circle (dual form) |
+| 1 | `w != 0`, `r**2 < 0` | imaginary circle (dual form) |
 | 1 | `w = 0`, `(a, b) != 0` | line (dual form) |
 | 1 | `w = 0`, `(a, b) = 0` | point at infinity |
+| 2 | `B ^ B != 0` | not a blade: the versor rule below |
 | 2 | `B ^ ninf = 0`, flat point weight `!= 0` | flat point |
 | 2 | `B ^ ninf = 0`, flat point weight `= 0` | direction `(x, y)` of `(x e1 + y e2) ^ ninf` |
-| 2 | `ninf << B != 0`, `B * B > 0` | point pair |
-| 2 | `ninf << B != 0`, `B * B < 0` | imaginary point pair |
-| 2 | `ninf << B != 0`, `B * B = 0` | tangent, at its centre |
-| 3 | `!C` with `w != 0` | circle, imaginary circle, or point (`r^2 = 0`) |
+| 2 | `ninf << B = 0` | pair at infinity |
+| 2 | `B * B > 0` | point pair |
+| 2 | `B * B < 0` | imaginary point pair |
+| 2 | `B * B = 0` | tangent, at its centre |
+| 3 | `!C` with `w != 0` | circle, imaginary circle, or point (`r**2 = 0`) |
 | 3 | `!C` with `w = 0`, `(a, b) != 0` | line |
 | 3 | `!C` with `w = 0`, `(a, b) = 0` | line at infinity |
 | 4 | — | pseudoscalar |
@@ -352,39 +384,48 @@ within the tolerance of section 10.3:
 - an even versor is a *rotor* when its grade-2 part lies on `e12`, a
   *translator* when it lies on `e1 ^ ninf` and `e2 ^ ninf`, a *dilator* when it
   lies on `n0 ^ ninf`, a *motor* when it lies on `e12`, `e1 ^ ninf`, and
-  `e2 ^ ninf`, and an *even versor* otherwise; `e12` is the half-turn rotor;
+  `e2 ^ ninf`, and an *even versor* otherwise;
 - an odd value is an *odd versor*;
 
-and otherwise as a *multivector*.
+and otherwise as a *multivector*. A blade is always read as its entity, at any
+scale: `e12` and `1.5e12` are both pairs at infinity.
 
 Two values that differ by a non-zero scalar factor denote the same object.
 This projective equivalence is reported by the interpretation through the
 weight; it is never the meaning of `==`.
 
 Imaginary circles and point pairs are drawn dashed, at the real radius
-`sqrt(abs(r^2))` about their centre, and their rows say that they are
-imaginary (CGA-VIZ-002). Directions, versors, the point at infinity, the line
-at infinity, the pseudoscalar, and multivectors are reported textually.
+`sqrt(abs(r**2))` about their centre, and their rows say that they are
+imaginary (CGA-VIZ-002). Directions, pairs at infinity, versors, the point at
+infinity, the line at infinity, the pseudoscalar, and multivectors are
+reported textually.
 
 ### 10.3 Tolerances
 
 Classification uses the tolerance policy of CGA-INT-004. `scale` is the
-largest magnitude among the value's coefficients.
+largest magnitude among the value's coefficients, and `k` the largest
+magnitude among the coefficients of the value divided by its weight (of `B`
+divided by `sqrt(abs(m * m))` for a point pair).
 
 ```text
-epsilon_grade  = 1E-10 + 1E-6 * scale     a grade is present above it
-epsilon_weight = 1E-10 + 1E-9 * scale     a weight, or (a, b), is zero below it
-epsilon_radius = 1E-10 + 1E-13 * s^2      r^2, or B * B / (m * m), is zero below it
-epsilon_versor = 1E-10 + 1E-6             V * ~V against 1 or -1
+epsilon_grade  = 1E-10 + 1E-12 * scale      a grade is present above it
+epsilon_weight = 1E-10 + 1E-12 * scale      w, (a, b), B ^ ninf, ninf << B are zero below it
+epsilon_blade  = 1E-10 + 1E-12 * scale**2   B ^ B is zero below it
+epsilon_radius = 1E-10 + 1E-13 * k**2       r**2, or B * B / (m * m), is zero below it
+epsilon_versor = 1E-10 + 1E-6               V * ~V against 1 or -1
 ```
 
-The grade and versor terms are those of PGA; the weight term is that of
-PGA-INT-005 (#68). For `epsilon_radius`, `s` is the largest magnitude among the
-coefficients of the value divided by its weight. The coefficients on `e3` and
-`e4` grow with the squared distance of the centre from the origin, so the
-cancellation in `s * s` is about `2.2E-16 * s^2`: with this term, a point
-1000 units from the origin is not read as an imaginary circle, and a
-circle of radius `0.01` at 100 units is still a circle. The tolerances govern
+The floors and the versor term are those of PGA(2). The relative terms are
+smaller than PGA's `1E-9` because CGA coefficients grow with the squared
+distance from the origin while their rounding error stays a few units of
+`2.2E-16` times the largest one: with these terms a normalized point is read
+as a point up to about 1.4 million units from the origin, where PGA's term
+would read a point 45 000 units away as a line. The radius test is scaled by
+`k**2` because the cancellation in `s * s` is about `2.2E-16 * k**2` (up to a
+few times that after several operations). With it, a point 1000 units from
+the origin is not read as an imaginary circle, and a circle of radius `0.01`
+at 100 units is still a circle; a circle smaller than about `0.16` at 1000
+units, or `0.0016` at 100 units, is read as a point. The tolerances govern
 classification only; they never alter owned coefficients.
 
 ## 11. Owned values, canonical inspection, and display frames
@@ -410,7 +451,8 @@ n0^e12^ninf
 ```
 
 Every text is valid source; a value written in the null frame at full
-precision and read again gives the same value. For example:
+precision and read again gives the same value up to the rounding of the
+frame conversion, within the fixture tolerance of section 12. For example:
 
 | Source | Diagonal | Null |
 | --- | --- | --- |

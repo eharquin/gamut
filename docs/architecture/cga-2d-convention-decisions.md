@@ -49,13 +49,17 @@ n0² = ninf² = 0               n0 | ninf = -1
   user in ganja.js examples). Hence ALG-037: `e` followed by indices names only
   canonical orthogonal blades, and `n0 ^ e1` is written with its operator.
 - **Why `n0` and `ninf`.** A prefix other than `e` marks a vector that is not
-  orthogonal to the others. `n0` and `ninf` do not collide with PGA's `e0`, so
-  no symbol changes meaning when a graph changes algebra (#502).
+  a generator of the orthogonal basis. `n0` and `ninf` do not collide with
+  PGA's `e0`: a PGA(2) origin `e0` gets a diagnostic in CGA(2) instead of
+  silently becoming another vector. The symbols the algebras share, such as
+  `ps` and `e12`, keep their names with other values; CGA-018 lists them and
+  the switch confirmation says so (#502).
 - **Why this scaling.** `n0 | ninf = -1` makes the embedding of D5 null and
   normalized. It is the scaling of Dorst *et al.*, Hildenbrand, and `clifford`,
   so values compare with the literature and the fixtures without a change of
-  sign or scale. A scaling with `n0 | ninf = -0.5`, also considered, makes
-  `point(x, y)` non-null.
+  sign or scale. A scaling with `n0 | ninf = -0.5`, also considered, keeps
+  the embedding null only if it becomes `n0 + x + x² ninf`, unlike every
+  reference.
 
 ## 4. Reading of values (D3)
 
@@ -67,12 +71,13 @@ circle or the line whose points satisfy `X | s = 0`, and drawn as such.
 - The direct form is the construction taught with CGA and the one of
   MultiVector Studio.
 - Drawing a non-null vector as its dual circle lets a user write the common
-  form `c - 0.5 * r^2 * ninf` and see the circle. It is never ambiguous: a
+  form `c - 0.5 * r**2 * ninf` and see the circle. It is never ambiguous: a
   grade-1 value cannot be a direct circle or line.
 - Grade 2 is read in direct form only. The outer product `s1 ^ s2` of two dual
   circles is the dual of their intersection, and its direct reading describes
   another pair; the user takes `!` of it, or intersects the direct objects with
-  the regressive product (D4).
+  the regressive product (D4). The specification states this caveat in its
+  section 10.
 
 Each description states the form it read, so the reading is visible.
 
@@ -95,23 +100,24 @@ writes. The swap is made visible instead: in the expression reference (#499)
 and in the confirmation of an algebra switch (#502, CGA-018).
 
 The "upside-down" reading of CGA, with circles and lines as vectors, `^` as
-intersection, and points of grade 3, is planned as a separate version of CGA
-with its own interpretation and constructors (#561). It does not change this
-convention.
+intersection, and points of grade 3, is planned with its own constructors
+(#561), which decides whether it is another interpretation or another
+version of CGA. It does not change this convention.
 
 ## 5. Duality and regressive product (D4)
 
 `!A = A * ps` and `A & B = !((!A) ^ (!B))`, as VGA. The double dual negates,
 `!!A = -A`, as in VGA(2). The regressive product of direct objects is their
 intersection: two circles, or a circle and a line, meet in a point pair, real
-or imaginary; two lines meet in a flat point.
+or imaginary, or in a tangent; two concentric circles in a pair at infinity;
+two lines in a flat point, or in a direction when they are parallel.
 
 ## 6. Constructors (D5)
 
 ```text
-point(x, y)     = n0 + x e1 + y e2 + 0.5 * (x^2 + y^2) * ninf
-circle(x, y, r) = -((point(x, y) - 0.5 * r^2 * ninf) * ps)
-line(a, b, c)   = -((a e1 + b e2 - c ninf) * ps)        the line a x + b y + c = 0
+point(x, y)     = n0 + x * e1 + y * e2 + 0.5 * (x**2 + y**2) * ninf
+circle(x, y, r) = -((point(x, y) - 0.5 * r**2 * ninf) * ps)
+line(a, b, c)   = -((a * e1 + b * e2 - c * ninf) * ps)   the line a x + b y + c = 0
 (x, y)          = point(x, y)
 ```
 
@@ -120,9 +126,12 @@ line(a, b, c)   = -((a e1 + b e2 - c ninf) * ps)        the line a x + b y + c =
   that a drag rewrites three literals. It is counter-clockwise, a positive
   multiple of the circle through three of its points in counter-clockwise
   order. A circle about a computed centre `C` is the dual form
-  `C - 0.5 * r^2 * ninf`, which D3 draws as a circle.
-- `line(a, b, c)` keeps the name and the equation of PGA's constructor, so a graph switched between PGA(2) and
-  CGA(2) keeps its lines. It equals `P ^ Q ^ ninf` for a point `P` of the line
+  `C - 0.5 * r**2 * ninf`, which D3 draws as a circle; its direct form is
+  `-!(C - 0.5 * r**2 * ninf)`, since `circle` is defined with that sign.
+- **Squares are written `**2`.** `^` is the outer product, so `r^2` is
+  `2 * r`; the documents write `r**2`.
+- `line(a, b, c)` keeps the name and the equation of PGA's constructor, so a
+  graph switched between PGA(2) and CGA(2) keeps its lines. It equals `P ^ Q ^ ninf` for a point `P` of the line
   and `Q = P + (b, -a)`.
 - No constructor for point pairs, circles through three points, or lines
   through two points: they are `P ^ Q`, `P ^ Q ^ R`, and `P ^ Q ^ ninf`, the
@@ -150,9 +159,12 @@ line(a, b, c)   = -((a e1 + b e2 - c ninf) * ps)        the line a x + b y + c =
 
 `norm` is the VGA Clifford norm; it is zero on points, so it does not
 normalize them. The scale of an object is its **weight** `w = -(ninf | s)`,
-read by the interpretation. Automatic normalization divides by `abs(w)` for
-points, circles, and pairs, and by `sqrt(a^2 + b^2)` for lines, preserving
-signs. The weight's sign carries the orientation of a circle
+read by the interpretation; a flat point's weight is that of `<n0 * F>1`.
+`natural` normalization divides by `abs(w)` for points, circles, flat points,
+and pairs at infinity, and by `sqrt(a**2 + b**2)` for lines, preserving signs.
+A point pair is not normalized: `P ^ Q` grows with the distance between its
+points, so none of its scales is canonical, and choosing one would hide that
+distance. The weight's sign carries the orientation of a circle
 (counter-clockwise positive) and the negation by odd versors. No `inorm`.
 
 ## 9. Classification and tolerances (D8)
@@ -162,13 +174,25 @@ specification. Two choices are recorded here:
 
 - **Line or circle** is decided by the weight of `!C`, as MultiVector Studio
   did with its `e0` coefficient, not by grade alone (CGA-INT-003).
-- **Tolerances** follow PGA for grades, weights, and versors. The radius test
-  is scaled by the square of the value's largest coefficient relative to its
-  weight, `1E-10 + 1E-13 * s^2`: the `e3` and `e4` coefficients grow with the
-  squared distance from the origin, and the cancellation in `s * s` grows with
-  their square. MultiVector Studio's constants (`1E-5` relative grades,
-  `1E-6 * (1 + x² + y²)` for the null test) absorbed Float32 noise and are not
-  adopted.
+- **Every grade-2 blade has an entity.** Rows are tried in order and a
+  non-blade (`B ^ B != 0`) goes to the versor rule. The blades
+  `a e12 + t ^ ninf` are the pairs at infinity in which concentric circles
+  meet; reading them as entities keeps the reading independent of scale
+  (`e12` and `1.5e12` read alike). The half-turn `-e12` therefore reads as the
+  pair at infinity about the origin, as PGA(2) reads its half-turn `e12` as
+  the origin.
+- **Tolerances.** The floors and the versor term are PGA's. The relative
+  terms for grades, weights, and blades are `1E-12`, not PGA's `1E-9`: CGA
+  coefficients grow with the squared distance from the origin, and with
+  `1E-9` a normalized point 45 000 units away would read as a line; with
+  `1E-12` the limit is about 1.4 million units, while the rounding error of
+  `c4 - c3` stays near `2.2E-16` times the largest coefficient. The radius
+  test is `1E-10 + 1E-13 * k**2`, `k` the largest coefficient relative to the
+  weight, because the cancellation in `s * s` grows with `k**2`; a consequence,
+  stated in the specification, is that a circle smaller than about `0.16` at
+  1000 units reads as a point. MultiVector Studio's constants (`1E-5` relative
+  grades, `1E-6 * (1 + x² + y²)` for the null test) absorbed Float32 noise and
+  are not adopted.
 
 ## 10. Imaginary objects and display (D9, D10)
 
