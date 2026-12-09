@@ -374,6 +374,12 @@ describe('interface scenarios', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Settings/ }))
     const option = screen.getByRole('switch', { name: 'Performance monitoring' })
     expect(option).not.toBeChecked()
+    // The menu ends with the build and the way to the repository (#534).
+    const github = screen.getByRole('link', { name: 'GitHub' })
+    expect(github).toHaveAttribute('href', 'https://github.com/eharquin/gamut')
+    expect(github).toHaveAttribute('target', '_blank')
+    expect(github).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(github.closest('.settings-about')).toHaveTextContent(/GAMUT \d+\.\d+\.\d+ · ([0-9a-f]{7,}|unknown)/)
     fireEvent.click(option)
     const monitor = await screen.findByRole('region', { name: 'Performance monitor' })
     expect(monitor.closest('.canvas-frame')).not.toBeNull()
