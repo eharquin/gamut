@@ -2872,7 +2872,7 @@ describe('VGA 2D vertical slice', () => {
     expect(screen.queryByRole('button', { name: /^Normalization/ })).not.toBeInTheDocument()
   })
 
-  it('lays the row out with the drag button above the swatch, the eye in the top right corner, and no unit-norm dot', () => {
+  it('lays the row out with the drag button above the swatch, the × in the top right corner and the eye under it, and no unit-norm dot', () => {
     render(<App />)
     const expression = screen.getByRole('textbox', { name: 'Expression 1' })
     fireEvent.change(expression, { target: { value: 'V = e1' } })
@@ -2881,15 +2881,13 @@ describe('VGA 2D vertical slice', () => {
     const actions = row.querySelector('.expression-actions')!
     const drag = within(row).getByRole('button', { name: 'Drag V on the canvas' })
     expect(actions.firstElementChild).toBe(drag)
-    // The eye is in the top right corner of the row, the delete cross centred under it.
+    // The delete cross is in the top right corner of every row, the eye under it (#555).
     const end = row.querySelector('.expression-end-actions')!
-    expect([...end.children].map((child) => child.getAttribute('aria-label'))).toEqual(['Hide V', 'Delete expression 1'])
+    expect([...end.children].map((child) => child.getAttribute('aria-label'))).toEqual(['Delete expression 1', 'Hide V'])
     const css = readFileSync(`${import.meta.dirname}/App.css`, 'utf8')
     expect(css.match(/\.expression-end-actions \{([^}]*)\}/)?.[1]).toMatch(/align-self: stretch;/)
-    // The delete button is centred in the row's height, under the eye.
-    expect(css.match(/\.expression-end-actions \.delete-expression \{([^}]*)\}/)?.[1]).toMatch(/top: 50%;[\s\S]*transform: translateY\(-50%\);/)
-    // Only a row with an eye keeps the cross under it; an empty row has none.
-    expect(css.match(/\.expression-end-actions:has\(\.visibility-toggle\) \.delete-expression \{([^}]*)\}/)?.[1]).toMatch(/top: max\(50%, 38px\);/)
+    // The cross is not moved to the middle of the row: it stays at the top, at the same place in every row.
+    expect(css).not.toMatch(/\.delete-expression \{[^}]*top: 50%/)
     // The kind is followed on its line by the value, then the norm button.
     const kindLine = row.querySelector('.expression-kind-line')!
     expect([...kindLine.children].map((child) => child.tagName === 'OUTPUT' ? 'value' : child.className))

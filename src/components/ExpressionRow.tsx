@@ -867,7 +867,18 @@ export function ExpressionRow({
           )}
         </div>
         <div className="expression-end-actions">
-          {/* In the top right corner of the row: whether the object is drawn. */}
+          {/* In the top right corner, at the same place in every row, so that
+              several rows can be deleted in a row without moving the pointer (#555). */}
+          <button
+            type="button"
+            className="delete-expression"
+            onClick={() => removeExpression(item.id)}
+            aria-label={`Delete ${annotation ? 'comment' : 'expression'} ${position}`}
+            title={`Delete the ${annotation ? 'comment' : 'expression'}`}
+          >
+            ×
+          </button>
+          {/* Under the ×: whether the object is drawn. */}
           {drawable && valid && !noViz && (
               <button
                 type="button"
@@ -887,15 +898,6 @@ export function ExpressionRow({
                 </svg>
               </button>
           )}
-          <button
-            type="button"
-            className="delete-expression"
-            onClick={() => removeExpression(item.id)}
-            aria-label={`Delete ${annotation ? 'comment' : 'expression'} ${position}`}
-            title={`Delete the ${annotation ? 'comment' : 'expression'}`}
-          >
-            ×
-          </button>
         </div>
       </div>
       {appearanceOpen && valid && (
