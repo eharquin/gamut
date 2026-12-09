@@ -4,7 +4,6 @@ import type { ThemeMode } from '../document/canonicalDocument'
 import type { InterfaceAccent } from '../presentation/interfaceAccent'
 import { DocumentCommands, GraphNameField, LibraryCommands } from './DocumentCommands'
 import { SettingsMenu, type DisplaySettings } from './SettingsMenu'
-import { ThemeToggle } from './ThemeToggle'
 import { GamutLogo } from './GamutLogo'
 import { DiscardConfirm } from './DiscardConfirm'
 
@@ -238,7 +237,6 @@ export function DocumentHeader({
             />
           </div>
           <div className="header-group" role="group" aria-label="Display">
-            <ThemeToggle theme={theme} onThemeChange={actions.changeTheme} />
             <SettingsMenu
               display={display}
               theme={theme}
