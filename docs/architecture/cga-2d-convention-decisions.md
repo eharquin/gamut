@@ -76,6 +76,29 @@ circle or the line whose points satisfy `X | s = 0`, and drawn as such.
 
 Each description states the form it read, so the reading is visible.
 
+**Points of grade 1, the reverse of PGA.** GAMUT's PGA(2) is plane-based: a
+point is of grade 2, `^` intersects and `&` joins. Here a point is of grade 1,
+`^` joins and `&` intersects:
+
+| | PGA(2) | CGA(2) |
+| --- | --- | --- |
+| A point | grade 2 | grade 1 |
+| `^` | intersection (meet) | join |
+| `&` | join | intersection (meet) |
+
+Each algebra follows its literature. In PGA the plane-based reading dominates
+(Gunn, De Keninck) and is fixed by PGA convention version 1. In CGA the point
+as a null vector, `n0 + x + 0.5 x² ninf`, is the embedding of Dorst *et al.*,
+Hildenbrand, `clifford`, and MultiVector Studio; making the point of grade 3
+would make `point(x, y)` return the dual of the embedding every course
+writes. The swap is made visible instead: in the expression reference (#499)
+and in the confirmation of an algebra switch (#502, CGA-018).
+
+The "upside-down" reading of CGA, with circles and lines as vectors, `^` as
+intersection, and points of grade 3, is planned as a separate version of CGA
+with its own interpretation and constructors (#561). It does not change this
+convention.
+
 ## 5. Duality and regressive product (D4)
 
 `!A = A * ps` and `A & B = !((!A) ^ (!B))`, as VGA. The double dual negates,

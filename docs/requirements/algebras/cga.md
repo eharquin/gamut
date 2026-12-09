@@ -134,7 +134,9 @@ milestone:
   PGA(2) in CGA(2), whose origin is `n0`, so that no symbol changes meaning
   silently; `e3`, `e4`, `n0`, and `ninf` in VGA(2) or PGA(2). A declaration
   named `n0` or `ninf`, read in CGA(2), shall receive a diagnostic that names
-  the reserved constant.
+  the reserved constant. The confirmation of a switch between PGA(2) and
+  CGA(2) shall say that `^` and `&` swap their geometric roles: in PGA(2) `^`
+  intersects and `&` joins, in CGA(2) `^` joins and `&` intersects.
 
 ## 3. Conformal geometry interpretation
 

@@ -274,6 +274,22 @@ declares `model: "direct-with-dual-vectors"`:
   `X | s = 0`. A grade-1 value cannot be a direct circle or line, so this
   reading is never ambiguous. Each description states the form it read.
 
+A point is therefore of grade 1 and objects are built by joining points. This
+is the reverse of the plane-based PGA(2) interpretation, and `^` and `&` swap
+their geometric roles between the two algebras:
+
+| | PGA(2) | CGA(2) |
+| --- | --- | --- |
+| A point | grade 2 | grade 1 |
+| `^` | intersection (meet) | join |
+| `&` | join | intersection (meet) |
+
+The expression reference and the confirmation of an algebra switch say so
+(CGA-018). A reading in which circles and lines are vectors, `^` intersects,
+and a point is of grade 3, the counterpart of plane-based PGA, is a distinct
+interpretation with its own constructors; it is not part of convention
+version 1.
+
 ### 10.1 Weight and read-outs
 
 The **weight** of a grade-1 value `s` is
