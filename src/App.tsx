@@ -28,6 +28,7 @@ import { embeddedSceneMessage, isFramed, resolveEmbedMode, type EmbedOptions } f
 import type { ReferenceExample } from './language/expressionReference'
 import type { PanelStyle } from './components/SettingsMenu'
 import { PanelOptionsMenu } from './components/PanelOptionsMenu'
+import { CanvasMenu } from './components/CanvasMenu'
 import { AddMenu } from './components/AddMenu'
 import { PerformanceMonitor } from './components/PerformanceMonitor'
 import { createPerformanceProbe } from './presentation/performanceProbe'
@@ -1735,7 +1736,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     exportDocument,
     copyLink: () => void copyScene(),
     changeTheme: setTheme,
-    changeDisplay: updateDisplay,
     changeAccent,
     changePerformanceMonitor,
     showProject: () => {
@@ -1766,7 +1766,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         libraryOpen={libraryOpen}
         sharing={sharing}
         theme={theme}
-        display={expressionDoc.view.display}
         accent={accent}
         performanceMonitor={performanceMonitor}
         renderingSettings={!noViz}
@@ -2050,24 +2049,28 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               role="toolbar"
               aria-label="Viewport controls"
             >
-              {!embed && <button
-                type="button"
-                className="viewport-command viewport-lock"
-                onClick={toggleViewportLock}
-                aria-label={viewportLocked ? 'Unlock viewport' : 'Lock viewport'}
-                aria-pressed={viewportLocked}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <rect x="3.25" y="7" width="9.5" height="7" rx="1.25" fill="none" />
-                  <path
-                    d={viewportLocked
-                      ? 'M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2'
-                      : 'M10.75 7V5a2.75 2.75 0 0 0-5.5 0'}
-                    fill="none"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>}
+              {/* What the canvas draws and the lock of its view (#540). */}
+              {!embed && <div className="viewport-options">
+                <CanvasMenu
+                  display={expressionDoc.view.display}
+                  onDisplayChange={updateDisplay}
+                  viewportLocked={viewportLocked}
+                  onViewportLockChange={toggleViewportLock}
+                />
+                {/* While locked, a padlock says so and unlocks in one press. */}
+                {viewportLocked && <button
+                  type="button"
+                  className="viewport-command viewport-unlock"
+                  onClick={toggleViewportLock}
+                  aria-label="Unlock viewport"
+                  title="The view is locked: unlock it"
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <rect x="3.25" y="7" width="9.5" height="7" rx="1.25" fill="none" />
+                    <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" fill="none" strokeLinecap="round" />
+                  </svg>
+                </button>}
+              </div>}
               <div className="viewport-navigation">
               <button
                 type="button"
