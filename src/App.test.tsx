@@ -3082,7 +3082,7 @@ describe('VGA 2D vertical slice', () => {
     const menu = screen.getByRole('menu', { name: 'Document algebra' })
     const items = within(menu).getAllByRole('menuitemradio')
     expect(items.map((item) => item.textContent)).toEqual([
-      'VGAVector Geometric Algebra', 'PGAProjective Geometric Algebra',
+      'VGAVector Geometric Algebra', 'PGAProjective Geometric Algebra', 'CGAConformal Geometric Algebra',
     ])
     expect(items[0]).toHaveAttribute('aria-checked', 'true')
     expect(items[0]).toHaveFocus()
@@ -3146,9 +3146,11 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.keyDown(menu, { key: 'ArrowDown' })
     expect(items[1]).toHaveFocus()
     fireEvent.keyDown(menu, { key: 'ArrowDown' })
+    expect(items[2]).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'ArrowDown' })
     expect(items[0]).toHaveFocus()
     fireEvent.keyDown(menu, { key: 'End' })
-    expect(items[1]).toHaveFocus()
+    expect(items[2]).toHaveFocus()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(badge).toHaveFocus()
@@ -5634,7 +5636,7 @@ describe('local library of named graphs (#212)', () => {
       fireEvent.click(within(panel).getByRole('tab', { name: 'Examples' }))
       const exampleNames = () => within(panel).getAllByRole('button', { name: /^Open example / })
         .map((button) => button.getAttribute('aria-label'))
-      expect(exampleNames()).toHaveLength(11)
+      expect(exampleNames()).toHaveLength(18)
       expect(exampleNames()).toContain('Open example VGA 2D Rotation Example')
       expect(exampleNames()).toContain('Open example PGA 2D Triangle Example')
       fireEvent.click(within(panel).getByRole('button', { name: 'PGA' }))

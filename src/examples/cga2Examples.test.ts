@@ -7,18 +7,17 @@ import { fromCanonicalDocument, parseCanonicalDocument, serializeCanonicalDocume
 import { declaredName } from '../language/declaredName'
 import { closeEnough } from '../test/cga2FixtureRecipes'
 import { CGA2_EXAMPLE_VALUES } from './cga2ExampleValues'
-import { CGA_EXAMPLES, readExamples, SHIPPED_EXAMPLES } from '.'
+import { readExamples, SHIPPED_EXAMPLES } from '.'
 
-// The built-in registry, with the CGA definition it registers at #495.
 const registry = createBuiltinAlgebraRegistry()
-registry.register(CGA_DEFINITION)
+const CGA_EXAMPLES = SHIPPED_EXAMPLES.filter((example) => example.id.startsWith('cga2-'))
 
 describe('CGA(2) examples (#503, C2D-008)', () => {
   const { examples, diagnostic } = readExamples(CGA_EXAMPLES)
 
-  it('reads every example, in CGA(2), in a CGA(2) folder, the first being the showcase', () => {
+  it('ships seven examples, in CGA(2), in a CGA(2) folder, the first being the showcase', () => {
     expect(diagnostic).toBeNull()
-    expect(examples.map((example) => example.id)).toEqual(CGA_EXAMPLES.map((example) => example.id))
+    expect(examples).toHaveLength(7)
     for (const example of examples) {
       expect(example.algebraId, example.id).toBe(CGA_DEFINITION.algebraId)
       expect(example.folder[0], example.id).toBe('CGA(2)')
@@ -26,8 +25,6 @@ describe('CGA(2) examples (#503, C2D-008)', () => {
       expect(example.document.view.visualizerId, example.id).toBe(CGA_DEFINITION.standardVisualizerId)
     }
     expect(examples[0].id).toBe(CGA_DEFINITION.showcaseExampleId)
-    // They join the library with the definition (#495).
-    expect(SHIPPED_EXAMPLES.some((example) => example.id.startsWith('cga2-'))).toBe(false)
   })
 
   for (const { id, source } of CGA_EXAMPLES) {

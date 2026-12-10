@@ -6,8 +6,6 @@ import { createCga2Engine } from './cgaEngine'
 /**
  * The built-in CGA definition, `definitionVersion: 1`: the CGA(n) family with
  * `dimension` as its only parameter, of which version 1 supports 2 (CGA-001).
- * It is registered once its language, interpretation, and visualizer exist
- * (#495); until then it is reached only by its tests.
  */
 export const CGA_DEFINITION: AlgebraDefinition = Object.freeze({
   algebraId: 'org.multivector.cga',

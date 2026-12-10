@@ -28,7 +28,7 @@ import type { FolderPath } from '../document/folderModel'
  * STORE-016): the Examples tree is read-only, and **Add to my library** keeps
  * the folder path.
  *
- * The first two are the algebra showcases: each algebra definition names
+ * The first three are the algebra showcases: each algebra definition names
  * its own by identifier (`showcaseExampleId`), which a first run and an
  * algebra switch open (#217).
  */
@@ -37,6 +37,7 @@ export type ShippedExample = Readonly<{ id: string; source: string; folder?: Fol
 export const SHIPPED_EXAMPLES: readonly ShippedExample[] = [
   { id: 'vga2-rotation', source: vga2Rotation, folder: ['VGA(2)'] },
   { id: 'pga2-triangle', source: pga2Triangle, folder: ['PGA(2)'] },
+  { id: 'cga2-circles', source: cga2Circles, folder: ['CGA(2)'] },
   // A first set after the PGA(2) samples of ganja.js (#270), by algebra, then by topic.
   { id: 'vga2-vectors-and-products', source: vga2VectorsAndProducts, folder: ['VGA(2)', 'Basics'] },
   { id: 'vga2-reflections', source: vga2Reflections, folder: ['VGA(2)', 'Transformations'] },
@@ -47,16 +48,8 @@ export const SHIPPED_EXAMPLES: readonly ShippedExample[] = [
   { id: 'pga2-euler-line', source: pga2EulerLine, folder: ['PGA(2)', 'Constructions'] },
   { id: 'pga2-desargues', source: pga2Desargues, folder: ['PGA(2)', 'Constructions'] },
   { id: 'pga2-bezier-gradient', source: pga2BezierGradient, folder: ['PGA(2)', 'Curves'] },
-]
-
-/**
- * The CGA(2) examples (#503), written with `n0` and `ninf` and checked
- * against Kingdon (`cga2ExampleValues.ts`). They join `SHIPPED_EXAMPLES`
- * when the CGA definition is registered (#495): until then the library would
- * list graphs it cannot open. The first is the showcase of CGA(2).
- */
-export const CGA_EXAMPLES: readonly ShippedExample[] = [
-  { id: 'cga2-circles', source: cga2Circles, folder: ['CGA(2)'] },
+  // The CGA(2) examples (#503), written with `n0` and `ninf` and checked
+  // against Kingdon (`cga2ExampleValues.ts`).
   { id: 'cga2-meeting-circles', source: cga2MeetingCircles, folder: ['CGA(2)', 'Basics'] },
   { id: 'cga2-lines-as-circles', source: cga2LinesAsCircles, folder: ['CGA(2)', 'Basics'] },
   { id: 'cga2-flat-points', source: cga2FlatPoints, folder: ['CGA(2)', 'Basics'] },

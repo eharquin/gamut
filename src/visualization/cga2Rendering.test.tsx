@@ -101,7 +101,6 @@ describe('CGA(2) circles and point pairs on the canvas', () => {
     expect(interpretation.status).toBe('resolved')
     expect(registry.resolveVisualizer('org.multivector.cga-2d')?.primitiveKinds).toEqual(
       new Set(['point-marker', 'point-pair', 'circle', 'unbounded-line']))
-    // The algebra itself stays unregistered until it is complete (#495).
-    expect(registry.definitions().map((definition) => definition.algebraId)).not.toContain('org.multivector.cga')
+    expect(registry.definitions().map((definition) => definition.algebraId)).toContain('org.multivector.cga')
   })
 })

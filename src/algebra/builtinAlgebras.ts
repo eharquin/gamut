@@ -5,6 +5,7 @@ import { CGA_2D_VISUALIZER } from '../visualization/cga2Visualizer'
 import { PGA_2D_VISUALIZER } from '../visualization/pga2Visualizer'
 import { VGA_2D_VISUALIZER } from '../visualization/vga2Visualizer'
 import { createAlgebraRegistry, type AlgebraRegistry } from './registry'
+import { CGA_DEFINITION } from './cgaDefinition'
 import { PGA_DEFINITION } from './pgaDefinition'
 import { VGA_DEFINITION } from './vgaDefinition'
 
@@ -19,12 +20,11 @@ export function createBuiltinAlgebraRegistry(): AlgebraRegistry {
   const registry = createAlgebraRegistry()
   registry.register(VGA_DEFINITION)
   registry.register(PGA_DEFINITION)
+  registry.register(CGA_DEFINITION)
   registry.registerInterpretation(VGA_2D_INTERPRETATION as unknown as Parameters<AlgebraRegistry['registerInterpretation']>[0])
   registry.registerInterpretation(PGA_2D_INTERPRETATION as unknown as Parameters<AlgebraRegistry['registerInterpretation']>[0])
   registry.registerVisualizer(VGA_2D_VISUALIZER)
   registry.registerVisualizer(PGA_2D_VISUALIZER)
-  // The CGA(2) interpretation and visualizer are resolvable ahead of the
-  // definition, which is registered once the algebra is complete (#495).
   registry.registerInterpretation(CGA_2D_INTERPRETATION as unknown as Parameters<AlgebraRegistry['registerInterpretation']>[0])
   registry.registerVisualizer(CGA_2D_VISUALIZER)
   return registry

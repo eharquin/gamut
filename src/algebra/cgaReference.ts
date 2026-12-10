@@ -25,7 +25,7 @@ export const CGA_2_ALGEBRA_REFERENCE: readonly ReferenceTopic[] = [
   topic('Line', 'line(a, b, c), P ^ Q ^ ninf', 'a·x + b·y + c = 0, or the line through P and Q',
     { source: 'L = line(0, 1, 0)', inspection: 'e134' },
     { source: 'point(0, 0) ^ point(1, 0) ^ ninf', inspection: 'e134' }),
-  topic('Flat point', 'P ^ ninf', 'the point P paired with infinity, where two lines meet',
+  topic('Flat point', 'P ^ ninf', 'the point P together with infinity, where two lines meet',
     { source: 'point(1, 2) ^ ninf', inspection: 'e13 + e14 + 2e23 + 2e24 - e34' }),
   topic('Intersection', 'A & B', 'where two circles or lines meet: & meets and ^ joins, the reverse of PGA(2)',
     { source: 'circle(0, 0, 1) & line(0, 1, -0.5)', inspection: '-0.5e12 - e14' }),
