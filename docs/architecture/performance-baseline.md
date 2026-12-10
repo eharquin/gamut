@@ -47,6 +47,9 @@ frame of the gesture.
 | `pga-slider-trace` | PGA(2) | 16 | 201 samples, each through four nested user functions (exponentials, joins, meets) | Slider `t` |
 | `pga-sdf-marching` | PGA(2) | 25 | Sphere tracing in a field of nested user functions: 30 iterated steps and a 26-point circle at each (806 points) | Drag of the ray origin `O` |
 | `vga-folders-notes` | VGA(2) | 601 | 60 nested folders, 300 annotations (half with KaTeX) and 300 vectors | Slider `a` |
+| `cga-circle-lists` | CGA(2) | 10 | 400 circles made by `map`, their meets with a fixed circle (real or imaginary pairs), and 4,000 points inverted in it | Slider `phase` |
+| `cga-inversion-grid` | CGA(2) | 12 | A 41 × 41 grid of points and its 82 grid lines inverted in a circle | Drag of the centre `C` |
+| `cga-versor-chain` | CGA(2) | 303 | 200 points moved by a versor that turns, translates and dilates; 100 circles through three points and their meets with a line | Drag of the root `P0` |
 
 The author's slow graphs are not in the repository. `pga-sdf-marching`
 reproduces the computational shape of *SPHERE_TRACING* at `n = 30`, the graph
@@ -710,3 +713,31 @@ its style, layout and paint. Minified build, headed, three runs:
 | `pga-dependency-chain`, long animation frames | 27–38 | 0–1 |
 | `vga-many-items`, keystroke to paint p50 (two runs) | 94 ms | 85–87 ms |
 | `vga-many-items`, opened in (two runs) | 640–653 ms | 441–453 ms |
+
+## 9. Release 0.7.0 baseline
+
+The CGA(2) graphs of section 1 were added with the algebra, to measure what
+0.7.0 costs before the packed columns of
+[#446](https://github.com/eharquin/gamut/issues/446). Taken on 2026-12-10, at
+commit `6b535d4` plus the three graphs:
+- production build, `vite preview`;
+- Chromium 158 headless, stream input, 10 s gestures;
+- allocation sampled on separate 5 s gestures;
+- i5-12400F × 12, Linux, load average under 1.5.
+
+The memory leak of [#579](https://github.com/eharquin/gamut/issues/579) is
+fixed in these figures.
+
+| Graph | Gesture | Updates/s | Frame p50 / p95 | Evaluate | Render | Allocated per update | Retained heap after collection |
+| --- | --- | ---: | --- | ---: | ---: | ---: | --- |
+| `cga-circle-lists` | slider `phase` | 4.7 | 200 / 267 ms | 66.8 ms | 104.1 ms | 131 MB | 19 → 38 MB, level |
+| `cga-inversion-grid` | drag `C` | 33.8 | 16.7 / 50.1 ms | 15.9 ms | 35.2 ms | 30.4 MB | 13 → 17.8 MB, level |
+| `cga-versor-chain` | drag `P0` | 42.9 | 16.7 / 33.4 ms | 7.1 ms | 33.2 ms | 21.8 MB | 17.5 → 21 MB, level |
+| `pga-point-lists` | slider `phase` | 5.2 | 183 / 283 ms | 60.7 ms | 96.2 ms | 152.4 MB | 22.6 → 53.6 MB, level |
+| `pga-sdf-marching` | drag `O` | 59.4 | 16.7 / 16.8 ms | 12.5 ms | 18.4 ms | 15.9 MB | 9.3 → 13.5 MB, level |
+
+**Reading the figures:**
+- **Long lists cost the same in CGA(2) as in PGA(2).** About 4,800 drawn objects in `cga-circle-lists` cost what 25,000 points cost in `pga-point-lists`. The render of the circles and pairs takes more than their evaluation.
+- **One inversion per point at every move** keeps `cga-inversion-grid` near 34 updates per second, with frequent long frames.
+- **Neither drag reaches the target of #446.** The 10 MB per update of `pga-sdf-marching` is still ahead: it measures 15.9 MB.
+

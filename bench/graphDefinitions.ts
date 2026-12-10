@@ -53,9 +53,15 @@ const PGA = {
   visualizerId: 'org.multivector.pga-2d',
 } as const
 
+const CGA = {
+  algebra: { algebraId: 'org.multivector.cga', definitionVersion: 1, conventionVersion: 1, parameters: { dimension: 2 } },
+  interpretation: { interpretationId: 'org.multivector.cga-2d', interpretationVersion: 1 },
+  visualizerId: 'org.multivector.cga-2d',
+} as const
+
 function graph(
   name: string,
-  algebra: 'vga' | 'pga',
+  algebra: 'vga' | 'pga' | 'cga',
   rows: readonly Row[],
   folders: readonly ExpressionFolder[] = [],
 ): ExpressionDocument {
@@ -75,11 +81,12 @@ function graph(
   const document = expressionDocument(items, labelled, { id: `bench-${name}`, title: name })
   const withFolders = folders.length > 0 ? { ...document, folders } : document
   if (algebra === 'vga') return withFolders
+  const target = algebra === 'cga' ? CGA : PGA
   return {
     ...withFolders,
-    algebra: PGA.algebra,
-    interpretation: PGA.interpretation,
-    view: { ...withFolders.view, visualizerId: PGA.visualizerId },
+    algebra: target.algebra,
+    interpretation: target.interpretation,
+    view: { ...withFolders.view, visualizerId: target.visualizerId },
   }
 }
 
@@ -295,6 +302,88 @@ function foldersAndNotes(): BenchGraph {
   }
 }
 
+/**
+ * Circles in CGA(2): 400 circles made by `map`, their meets with a fixed
+ * circle (real, tangent or imaginary point pairs), and 4,000 points inverted
+ * in it, all moved by one slider. It measures the 16-coefficient products,
+ * the classification of rounds, and the drawing of circles and pairs.
+ */
+function cgaCircleLists(): BenchGraph {
+  return {
+    name: 'cga-circle-lists',
+    purpose: 'CGA(2): 400 circles made by map, their 400 meets with a fixed circle (real or imaginary pairs), and 4,000 points inverted in it, all moved by one slider.',
+    inspiredBy: null,
+    document: graph('cga-circle-lists', 'cga', [
+      { source: 'phase = 0.3', control: slider('0', 'tau') },
+      'N = 400',
+      'ring(s) = circle(3 * cos(tau * s / N + phase), 3 * sin(tau * s / N + phase), 0.4 + 0.3 * sin(5 * tau * s / N))',
+      'circles = map(ring, [0...N])',
+      'K = circle(0, 0, 2.6)',
+      'meets = K & circles',
+      'M = 4E+3 - 1',
+      'rose(s) = point((1 + 0.5 * cos(7 * tau * s / M + phase)) * cos(tau * s / M), (1 + 0.5 * cos(7 * tau * s / M + phase)) * sin(tau * s / M))',
+      'petals = map(rose, [0...M])',
+      'inverted = K >>> petals',
+    ]),
+    gesture: { kind: 'slider', row: 'phase', frames: sweeping('phase', 0, 6.28) },
+  }
+}
+
+/**
+ * Inversion of a 41 × 41 grid of points in a circle whose centre is dragged,
+ * with the images of the 41 grid lines, which become circles through the
+ * centre: an inversion per point at every move.
+ */
+function cgaInversionGrid(): BenchGraph {
+  return {
+    name: 'cga-inversion-grid',
+    purpose: 'CGA(2): a 41 × 41 grid of points and its 82 grid lines inverted in a circle whose centre is dragged: 1,681 point and 82 line inversions per move.',
+    inspiredBy: null,
+    document: graph('cga-inversion-grid', 'cga', [
+      'C = point(0.5, 0.3)',
+      'r = 1.5',
+      'K = -!(C - 0.5 * r * r * ninf)',
+      'w = 41',
+      'J = [0...w * w - 1]',
+      'grid = point((J % w) * 0.15 - 3, (J - J % w) / w * 0.15 - 3)',
+      'images = K >>> grid',
+      'h = [0...w - 1] * 0.15 - 3',
+      'rows = line(0, 1, -h)',
+      'columns = line(1, 0, -h)',
+      'K >>> rows',
+      'K >>> columns',
+    ]),
+    gesture: { kind: 'drag', row: 'C', frames: circling('C', (x, y) => `point(${x}, ${y})`, 0.5, 0.3) },
+  }
+}
+
+/**
+ * A chain of 200 points, each the previous one moved by a versor that turns,
+ * translates and dilates, with the circle through every three consecutive
+ * points and its meet with a fixed line, dragged by its root.
+ */
+function cgaVersorChain(): BenchGraph {
+  const rows: Row[] = [
+    'P0 = point(2, 0)',
+    'V = exp(-0.5 * 0.12 * e12) * exp(-0.5 * (0.01 * e1) ^ ninf) * exp(0.5 * log(0.995) * n0 ^ ninf)',
+    'L = line(0, 1, 0.2)',
+  ]
+  for (const index of range(200)) {
+    rows.push(`P${index + 1} = V >>> P${index}`)
+    if (index >= 1 && index % 2 === 1) {
+      rows.push(`C${index} = P${index - 1} ^ P${index} ^ P${index + 1}`)
+      rows.push(`X${index} = C${index} & L`)
+    }
+  }
+  return {
+    name: 'cga-versor-chain',
+    purpose: 'CGA(2): a chain of 200 points moved by a versor that turns, translates and dilates, 100 circles through three consecutive points and their meets with a line, dragged by its root.',
+    inspiredBy: null,
+    document: graph('cga-versor-chain', 'cga', rows),
+    gesture: { kind: 'drag', row: 'P0', frames: circling('P0', (x, y) => `point(${x}, ${y})`, 2, 0) },
+  }
+}
+
 export const BENCH_GRAPHS: readonly BenchGraph[] = [
   manyItems(),
   dependencyChain(),
@@ -303,6 +392,9 @@ export const BENCH_GRAPHS: readonly BenchGraph[] = [
   sliderScene(),
   sdfMarching(),
   foldersAndNotes(),
+  cgaCircleLists(),
+  cgaInversionGrid(),
+  cgaVersorChain(),
 ]
 
 /** What bench/graphs/manifest.json records of each graph: its purpose, its size, and the gesture the benchmark replays. */
