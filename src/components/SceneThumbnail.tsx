@@ -30,6 +30,9 @@ const dash = (style: RenderedPrimitive['strokeStyle']) => style === 'dashed' ? '
  *
  * Evaluating a scene can take tens of milliseconds, so the library opens
  * first, with empty frames, and the drawings follow a few at a time.
+ *
+ * A drawing is painted in its graph's theme, which opening the graph applies,
+ * not in the interface's (#568).
  */
 export const SceneThumbnail = memo(function SceneThumbnail({ document, registry }: SceneThumbnailProps) {
   const [, drawn] = useReducer((count: number) => count + 1, 0)
@@ -40,7 +43,7 @@ export const SceneThumbnail = memo(function SceneThumbnail({ document, registry 
   const origin = viewport ? toScreen(viewport, { x: 0, y: 0 }) : null
   return (
     <svg
-      className="scene-thumbnail"
+      className={`scene-thumbnail is-${document.view.display.theme}`}
       data-pending={pending || undefined}
       viewBox={`0 0 ${THUMBNAIL_WIDTH} ${THUMBNAIL_HEIGHT}`}
       preserveAspectRatio="xMidYMid slice"
