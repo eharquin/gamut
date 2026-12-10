@@ -4,6 +4,7 @@ import type { AnyInterpretation, InterpretedEntity, Point2d } from '../geometry/
 import type { TupleConstructor } from '../language/ast'
 import {
   directConstructorComponents,
+  directItemArgumentComponent,
   directItemLiteralEdit,
   literalComponentValue,
   rewriteConstructorLiterals,
@@ -27,7 +28,7 @@ import { declarationDependsOn, type EvaluatedDocumentItem } from './evaluateDocu
  * and the source edits a drag writes. Nothing here touches React or the DOM;
  * the editor executes the commands it returns.
  */
-export type ManipulationKind = 'base' | 'head' | 'line' | 'normal'
+export type ManipulationKind = 'base' | 'head' | 'line' | 'normal' | 'radius'
 
 export type ManipulationContext = Readonly<{
   document: Pick<ExpressionDocument, 'items' | 'appearance'>
@@ -47,7 +48,11 @@ export type LineDragOrigin = Readonly<{
 }>
 
 export const gestureLabel = (kind: ManipulationKind): string =>
-  kind === 'head' ? 'Vector head' : kind === 'base' ? 'Object base' : kind === 'line' ? 'Line' : 'Line normal'
+  kind === 'head' ? 'Vector head'
+    : kind === 'base' ? 'Object base'
+      : kind === 'line' ? 'Line'
+        : kind === 'radius' ? 'Circle radius'
+          : 'Line normal'
 
 /** The line as drawn, or `null` for a primitive that is no line. */
 export const linePrimitive = (rendered: RenderedPrimitive | undefined): LinePrimitive | null =>
@@ -92,6 +97,12 @@ export function dragTargets(context: ManipulationContext) {
   }
   const literalEditComponents = (item: ExpressionItem, entity: InterpretedEntity) =>
     literalEditTarget(item, entity)?.components ?? null
+  /** The argument a radius handle rewrites, such as the `r` of `circle(x, y, r)` (CGA-VIZ-003). */
+  const radiusComponent = (item: ExpressionItem, entity: InterpretedEntity): ConstructorComponentEdit | null => {
+    const edit = interpretation.literalEdit(entity)
+    if (edit?.radiusArgument === undefined) return null
+    return directItemArgumentComponent(item.source, edit.constructor, edit.arity + (edit.kept ?? 0), edit.radiusArgument, tuple)
+  }
   /** The current value of a kept weight: its literal, or the scalar its name declares. */
   const weightValue = (source: string, weight: ConstructorComponentEdit): number | null => {
     if (weight.kind === 'literal') return literalComponentValue(source, weight)
@@ -109,6 +120,10 @@ export function dragTargets(context: ManipulationContext) {
   const lineMovableByConstruction = (item: ExpressionItem, entity: InterpretedEntity): boolean =>
     interpretation.literalEdit(entity)?.constructor === 'line' &&
     componentsMovable(literalEditComponents(item, entity))
+  const radiusMovableByConstruction = (item: ExpressionItem, entity: InterpretedEntity): boolean => {
+    const component = radiusComponent(item, entity)
+    return component !== null && componentsMovable([component])
+  }
   const headMovableByConstruction = (item: ExpressionItem, entity: InterpretedEntity): boolean =>
     interpretation.supportsHead(entity) && componentsMovable(literalEditComponents(item, entity))
   /** A located entity's literal, with a weight this zoom can keep (#181). */
@@ -132,6 +147,7 @@ export function dragTargets(context: ManipulationContext) {
   return {
     literalEditTarget,
     literalEditComponents,
+    radiusComponent,
     weightValue,
     positionComponents,
     lineMovable: (item: ExpressionItem, entity: InterpretedEntity) =>
@@ -140,10 +156,12 @@ export function dragTargets(context: ManipulationContext) {
       !heldInPlace(item) && headMovableByConstruction(item, entity),
     baseMovable: (item: ExpressionItem, entity: InterpretedEntity) =>
       !heldInPlace(item) && baseMovableByConstruction(item, entity),
+    radiusMovable: (item: ExpressionItem, entity: InterpretedEntity) =>
+      !heldInPlace(item) && radiusMovableByConstruction(item, entity),
     /** Whether a drag could move the object at all, held in place or not. */
     draggableByConstruction: (item: ExpressionItem, entity: InterpretedEntity) =>
       lineMovableByConstruction(item, entity) || headMovableByConstruction(item, entity) ||
-      baseMovableByConstruction(item, entity),
+      baseMovableByConstruction(item, entity) || radiusMovableByConstruction(item, entity),
   }
 }
 
@@ -251,6 +269,22 @@ export function manipulationEdit(
         ...scalarCommands(components, (index) => rounded[index]),
       ],
       ...(selectedLineAnchor ? { selectedLineAnchor } : {}),
+    }
+  }
+  if (kind === 'radius') {
+    // The distance from the centre, rounded as a coordinate and never below
+    // one step of it, so that the circle never shrinks to a point under the
+    // pointer (CGA-VIZ-003).
+    const component = targets.radiusComponent(item, rendered.entity)
+    const centre = rendered.primitive.kind === 'circle' ? rendered.primitive.centre : null
+    if (!component || !centre) return NO_EDIT
+    const step = Number(coordinate(1 / pixelsPerUnit)) || 1 / pixelsPerUnit
+    const radius = Math.max(step, Number(coordinate(Math.hypot(point.x - centre.x, point.y - centre.y))))
+    return {
+      commands: [
+        ...sourceCommand(rewriteConstructorLiterals(item.source, [component], [radius])),
+        ...scalarCommands([component], () => radius),
+      ],
     }
   }
   if (kind === 'head' && interpretation.supportsHead(rendered.entity)) {

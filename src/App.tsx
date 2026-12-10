@@ -664,6 +664,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     head: (id, entity) => { const item = itemOf(id); return !!item && targets.headMovable(item, entity) },
     base: (id, entity) => { const item = itemOf(id); return !!item && targets.baseMovable(item, entity) },
     line: (id, entity) => { const item = itemOf(id); return !!item && targets.lineMovable(item, entity) },
+    radius: (id, entity) => { const item = itemOf(id); return !!item && targets.radiusMovable(item, entity) },
   }
   const moveViewportPan = (event: ReactPointerEvent<SVGSVGElement>) => {
     if (!manipulation.movePointer(event)) navigation.movePan(event)

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { createCga2Engine } from '../algebra/cgaEngine'
 import { createPga2Engine } from '../algebra/pgaEngine'
 import { createVga2Engine } from '../algebra/vgaEngine'
 import { expressionDocument, type ExpressionAppearance } from '../document/expressionDocument'
+import { CGA_2D_INTERPRETATION } from '../geometry/cga2Interpretation'
 import { PGA_2D_INTERPRETATION } from '../geometry/pga2Interpretation'
 import { VGA_2D_INTERPRETATION } from '../geometry/vga2Interpretation'
 import type { AnyInterpretation } from '../geometry/interpretation'
@@ -19,16 +21,18 @@ import {
 } from './viewportManipulation'
 
 const PGA = { algebraId: 'org.multivector.pga', definitionVersion: 1, conventionVersion: 1, parameters: { dimension: 2 } }
+const CGA = { algebraId: 'org.multivector.cga', definitionVersion: 1, conventionVersion: 1, parameters: { dimension: 2 } }
 
 function scene(
-  algebra: 'vga' | 'pga',
+  algebra: 'vga' | 'pga' | 'cga',
   items: readonly (readonly [string, string] | readonly [string, string, string])[],
   appearance: Readonly<Record<string, ExpressionAppearance>> = {},
 ) {
-  const engine = algebra === 'pga' ? createPga2Engine() : createVga2Engine()
-  const interpretation = (algebra === 'pga' ? PGA_2D_INTERPRETATION : VGA_2D_INTERPRETATION) as AnyInterpretation
+  const engine = algebra === 'pga' ? createPga2Engine() : algebra === 'cga' ? createCga2Engine() : createVga2Engine()
+  const interpretation = (algebra === 'pga' ? PGA_2D_INTERPRETATION
+    : algebra === 'cga' ? CGA_2D_INTERPRETATION : VGA_2D_INTERPRETATION) as AnyInterpretation
   const base = expressionDocument(items.map(([id, source, positionSource]) => ({ id, source, ...(positionSource ? { positionSource } : {}) })), appearance)
-  const document = algebra === 'pga' ? { ...base, algebra: PGA } : base
+  const document = algebra === 'pga' ? { ...base, algebra: PGA } : algebra === 'cga' ? { ...base, algebra: CGA } : base
   const evaluatedItems = evaluateDocument(document, { engine, interpretation })
   const { rendered } = collectRenderedPrimitives(evaluatedItems, document.appearance, interpretation, declaredName)
   const context = { document, evaluatedItems, interpretation, tuple: engine.tuple ?? null, pixelsPerUnit: 72 }
@@ -152,5 +156,58 @@ describe('direct manipulation edits (#173)', () => {
       { name: 'u', property: 'position' },
       { name: 'u', property: 'head' },
     ])
+  })
+})
+
+describe('CGA(2) direct manipulation (CGA-VIZ-003)', () => {
+  it('moves a point by its literal or its coordinate pair, keeping the spelling', () => {
+    const { move, targets, item, entity } = scene('cga', [['p', 'P = point(1, 2)'], ['q', 'Q = (0, 1)']])
+    expect(targets.baseMovable(item('p'), entity('p'))).toBe(true)
+    expect(move('p', 'base', { x: 3, y: -1 }).commands).toEqual([{ kind: 'update-source', itemId: 'p', source: 'P = point(3, -1)' }])
+    expect(move('q', 'base', { x: -2, y: 0.5 }).commands).toEqual([{ kind: 'update-source', itemId: 'q', source: 'Q = (-2, 0.5)' }])
+  })
+
+  it('moves a circle by its centre, whatever its radius is written as', () => {
+    const { move, targets, item, entity } = scene('cga', [['a', 'a = 2'], ['k', 'K = circle(1, 2, 3)'], ['m', 'M = circle(0, 0, 2 * a)']])
+    expect(targets.baseMovable(item('k'), entity('k'))).toBe(true)
+    expect(move('k', 'base', { x: -1, y: 0.5 }).commands).toEqual([{ kind: 'update-source', itemId: 'k', source: 'K = circle(-1, 0.5, 3)' }])
+    expect(move('m', 'base', { x: 1, y: 1 }).commands).toEqual([{ kind: 'update-source', itemId: 'm', source: 'M = circle(1, 1, 2 * a)' }])
+    // `2 * a` is no literal: the centre moves, the radius handle does not.
+    expect(targets.radiusMovable(item('m'), entity('m'))).toBe(false)
+  })
+
+  it('sets the radius from the distance to the centre, non-negative and never zero', () => {
+    const { move, targets, item, entity } = scene('cga', [['k', 'K = circle(1, 2, -3)'], ['r', 'r = 1'], ['n', 'N = circle(0, 0, r)']])
+    expect(targets.radiusMovable(item('k'), entity('k'))).toBe(true)
+    expect(move('k', 'radius', { x: 1, y: 6 }).commands).toEqual([{ kind: 'update-source', itemId: 'k', source: 'K = circle(1, 2, 4)' }])
+    // Dropped on the centre, the radius keeps one step of the zoom, about a pixel.
+    const [shrunk] = move('k', 'radius', { x: 1, y: 2 }).commands
+    expect(shrunk).toMatchObject({ kind: 'update-source', itemId: 'k' })
+    const radius = Number(/circle\(1, 2, ([^)]*)\)/.exec((shrunk as { source: string }).source)![1])
+    expect(radius).toBeGreaterThan(0)
+    expect(radius).toBeLessThanOrEqual(2 / 72)
+    // A radius named by a scalar row moves that row.
+    expect(move('n', 'radius', { x: 0, y: 2.5 }).commands).toEqual([{ kind: 'set-scalar-value', itemId: 'r', value: 2.5 }])
+  })
+
+  it('moves neither a circle built otherwise nor one held in place', () => {
+    const { targets, item, entity } = scene('cga', [
+      ['c', 'C = point(0, 0) ^ point(2, 0) ^ point(0, 2)'], ['h', 'H = circle(0, 0, 1)'], ['l', 'L = line(0, 1, 0)'],
+    ], { h: { draggable: false } })
+    expect(targets.draggableByConstruction(item('c'), entity('c'))).toBe(false)
+    expect(targets.baseMovable(item('h'), entity('h'))).toBe(false)
+    expect(targets.radiusMovable(item('h'), entity('h'))).toBe(false)
+    expect(targets.draggableByConstruction(item('h'), entity('h'))).toBe(true)
+    expect(targets.lineMovable(item('l'), entity('l'))).toBe(true)
+  })
+
+  it('moves and turns line(a, b, c) as in PGA(2), and leaves a pair alone', () => {
+    const { move, rendered, targets, item, entity } = scene('cga', [['l', 'L = line(0, 1, 0)'], ['p', 'P = point(0, 0) ^ point(1, 0)']])
+    const line = linePrimitive(rendered.find((entry) => entry.id === 'l'))!
+    const origin = { point: { x: 0, y: 0 }, anchor: { x: 0, y: 0 }, coefficients: lineCoefficients(line) }
+    expect(move('l', 'line', { x: 0, y: 2 }, origin).commands).toEqual([{ kind: 'update-source', itemId: 'l', source: 'L = line(0, 1, -2)' }])
+    expect(move('l', 'normal', { x: 1, y: 0 }, null, { itemId: 'l', anchor: { x: 0, y: 0 } }).commands)
+      .toEqual([{ kind: 'update-source', itemId: 'l', source: 'L = line(1, 0, 0)' }])
+    expect(targets.draggableByConstruction(item('p'), entity('p'))).toBe(false)
   })
 })

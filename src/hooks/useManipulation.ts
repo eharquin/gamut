@@ -271,6 +271,8 @@ export function useManipulation(options: ManipulationOptions) {
     dispatchHistory({ type: 'commit-transaction', origin: keyboardOrigin })
     setViewportAnnouncement(kind === 'normal'
       ? `${gestureLabel(kind)} rotated.`
+      : kind === 'radius'
+        ? `${gestureLabel(kind)} changed.`
       : `${gestureLabel(kind)} moved to ${
           formatViewportCoordinate(moved.x, viewport.pixelsPerUnit)}, ${
           formatViewportCoordinate(moved.y, viewport.pixelsPerUnit)}.`)

@@ -48,15 +48,21 @@ function constructorArguments(
   return null
 }
 
+/**
+ * The components of a call to `constructor` with `arity + kept` arguments:
+ * its first `arity` arguments, each a literal or a signed name; the `kept`
+ * ones after them may be any expression, since they are not rewritten.
+ */
 function componentsOf(
   node: SurfaceExpressionNode,
   constructor: string,
   arity: number,
   tuple: TupleConstructor | null,
+  kept = 0,
 ): readonly ConstructorComponentEdit[] | null {
   const args = constructorArguments(node, constructor, tuple)
-  if (!args || args.length !== arity) return null
-  const components = args.map(componentEdit)
+  if (!args || args.length !== arity + kept) return null
+  const components = args.slice(0, arity).map(componentEdit)
   return components.every((component) => component !== null)
     ? components as ConstructorComponentEdit[]
     : null
@@ -100,6 +106,8 @@ export type LiteralEditSpelling = Readonly<{
   constructor: string
   arity: number
   weightedConstructor?: string
+  /** Trailing arguments kept as written, which may be any expression. */
+  kept?: number
 }>
 
 /**
@@ -122,6 +130,13 @@ export function directItemLiteralEdit(
   edit: LiteralEditSpelling,
   tuple: TupleConstructor | null = null,
 ): LiteralEditTarget | null {
+  if (edit.kept) {
+    const parsed = parseDocumentExpression(source)
+    const components = parsed.ok
+      ? componentsOf(parsed.source.expression, edit.constructor, edit.arity, tuple, edit.kept)
+      : null
+    return components ? { components, weight: null } : null
+  }
   const plain = directItemConstructorComponents(source, edit.constructor, edit.arity, tuple)
   if (plain) return { components: plain, weight: null }
   if (!edit.weightedConstructor) return null
@@ -133,6 +148,25 @@ export function directItemLiteralEdit(
   if (weight.kind === 'reference' && components.some((component) =>
     component.kind === 'reference' && component.name === weight.name)) return null
   return { components, weight }
+}
+
+/**
+ * The direct-edit component of one argument, at `index`, of an item source
+ * that is a call to `constructor` with `count` arguments, the others being
+ * any expression: the radius of `circle(x, y, r)`, which a radius handle
+ * rewrites; `null` when that argument is not a literal or a signed name.
+ */
+export function directItemArgumentComponent(
+  source: string,
+  constructor: string,
+  count: number,
+  index: number,
+  tuple: TupleConstructor | null = null,
+): ConstructorComponentEdit | null {
+  const parsed = parseDocumentExpression(source)
+  if (!parsed.ok) return null
+  const args = constructorArguments(parsed.source.expression, constructor, tuple)
+  return args && args.length === count && index < count ? componentEdit(args[index]) : null
 }
 
 /**

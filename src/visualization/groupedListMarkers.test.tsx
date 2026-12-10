@@ -33,7 +33,7 @@ function sceneOf(
 
 const markup = (scene: SceneLayout) => {
   const movability: GlyphMovability = {
-    present: (id) => id === ownerOf(id), head: () => true, base: () => true, line: () => true,
+    present: (id) => id === ownerOf(id), head: () => true, base: () => true, line: () => true, radius: () => true,
   }
   return renderToStaticMarkup(<svg><SceneGlyphs
     scene={scene} viewport={viewport} scale={1.5} placedLabel={() => null} movability={movability}
