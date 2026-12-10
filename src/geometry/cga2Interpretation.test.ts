@@ -153,7 +153,10 @@ describe('CGA(2) interpretation', () => {
     expect(CGA_2D_INTERPRETATION.defaultName(entityOf('point-pair'), 1)).toBe('Pair 2')
     expect(CGA_2D_INTERPRETATION.defaultName(entityOf('rotor'), 2)).toBe('Object 3')
     expect(CGA_2D_INTERPRETATION.literalEdit(entityOf('point'))).toEqual({ constructor: 'point', arity: 2 })
-    expect(CGA_2D_INTERPRETATION.literalEdit(entityOf('circle-constructor'))).toBeNull()
+    expect(CGA_2D_INTERPRETATION.literalEdit(entityOf('circle-constructor')))
+      .toEqual({ constructor: 'circle', arity: 2, kept: 1, radiusArgument: 2 })
+    expect(CGA_2D_INTERPRETATION.literalEdit(entityOf('line'))).toEqual({ constructor: 'line', arity: 3 })
+    expect(CGA_2D_INTERPRETATION.literalEdit(entityOf('point-pair'))).toBeNull()
   })
 
   it('marks as residue only the coefficients read as zero', () => {

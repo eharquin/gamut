@@ -50,6 +50,16 @@ export type LiteralEdit = Readonly<{
   constructor: string
   arity: number
   weightedConstructor?: string
+  /**
+   * Trailing arguments the drag keeps as written, whatever they are, such as
+   * the radius of `circle(x, y, r)` when its centre is dragged.
+   */
+  kept?: number
+  /**
+   * The argument a radius handle rewrites with its distance from the base,
+   * as a non-negative number, such as the `r` of `circle(x, y, r)`.
+   */
+  radiusArgument?: number
 }>
 
 export type Interpretation<E extends InterpretedEntity = InterpretedEntity> = Readonly<{

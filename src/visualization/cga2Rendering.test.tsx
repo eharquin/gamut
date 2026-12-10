@@ -48,12 +48,12 @@ describe('CGA(2) circles and point pairs on the canvas', () => {
 
   it('draws an imaginary circle dashed, and keeps a dotted style dotted', () => {
     const layout = layoutCircle(circle(0, 0, 1, true), viewport)!
-    const dashed = renderToStaticMarkup(<CircleGlyph primitive={circle(0, 0, 1, true)} layout={layout} color="red" label={null} scale={1} />)
+    const dashed = renderToStaticMarkup(<CircleGlyph id="c" primitive={circle(0, 0, 1, true)} layout={layout} color="red" label={null} scale={1} />)
     expect(dashed).toContain('stroke-dasharray')
     expect(dashed).toContain('is-imaginary')
-    const real = renderToStaticMarkup(<CircleGlyph primitive={circle(0, 0, 1)} layout={layout} color="red" label={null} scale={1} />)
+    const real = renderToStaticMarkup(<CircleGlyph id="c" primitive={circle(0, 0, 1)} layout={layout} color="red" label={null} scale={1} />)
     expect(real).not.toContain('stroke-dasharray')
-    const dotted = renderToStaticMarkup(<CircleGlyph primitive={circle(0, 0, 1, true)} layout={layout} color="red" label={null} scale={1} strokeStyle="dotted" />)
+    const dotted = renderToStaticMarkup(<CircleGlyph id="c" primitive={circle(0, 0, 1, true)} layout={layout} color="red" label={null} scale={1} strokeStyle="dotted" />)
     expect(dotted).toContain('stroke-linecap:round')
   })
 

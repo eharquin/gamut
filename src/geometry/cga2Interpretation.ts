@@ -248,7 +248,17 @@ export const CGA_2D_INTERPRETATION: Interpretation<Cga2Entity> = Object.freeze({
   },
   defaultName: (entity, index) => `${defaultFamily(entity.kind)} ${index + 1}`,
   creation: { constructor: 'point', objectName: 'Point' },
-  literalEdit: (entity) => (entity.kind === 'point' ? { constructor: 'point', arity: 2 } : null),
+  // A point is dragged by its `point(x, y)` literal or coordinate pair; a
+  // circle by the centre `x, y` of `circle(x, y, r)`, whatever `r` is, and by
+  // a radius handle that rewrites `r` (CGA-VIZ-003). `line(a, b, c)` is the
+  // line of PGA's equation, moved and turned by the same handles. A point
+  // pair has no literal of its own and is not dragged.
+  literalEdit(entity) {
+    if (entity.kind === 'point') return { constructor: 'point', arity: 2 }
+    if (entity.kind === 'circle') return { constructor: 'circle', arity: 2, kept: 1, radiusArgument: 2 }
+    if (entity.kind === 'line') return { constructor: 'line', arity: 3 }
+    return null
+  },
   formatPosition: (x, y) => `point(${x}, ${y})`,
   toPrimitive: (entity, { accessibleName }) => toPrimitive(entity, accessibleName),
   // A circle is drawn with the stroke of a line, and a pair, a flat point and

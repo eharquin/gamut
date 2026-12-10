@@ -4760,6 +4760,16 @@ body.canvas-gesture .expression-panel {
   pointer-events: none;
 }
 
+.circle-radius-handle {
+  fill: var(--surface);
+  stroke: currentColor;
+  pointer-events: none;
+}
+
+.circle-radius-handle.is-hovered {
+  fill: currentColor;
+}
+
 .point-pair-imaginary {
   fill: none;
   stroke: currentColor;

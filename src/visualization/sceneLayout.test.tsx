@@ -74,7 +74,7 @@ describe('scene layout (#173)', () => {
       hoveredKey: null, focusRingKey: null, hover: () => {}, unhover: () => {}, focus: () => {}, blur: () => {},
       pointerDown: () => {}, keyDown: () => {},
     } as unknown as HandleController
-    const movability: GlyphMovability = { present: () => true, head: () => true, base: () => true, line: () => true }
+    const movability: GlyphMovability = { present: () => true, head: () => true, base: () => true, line: () => true, radius: () => true }
     const markup = (selectedObjectId: string | null) => renderToStaticMarkup(<svg><SceneGlyphs
       scene={layout} viewport={viewport} scale={1.5} placedLabel={() => null} movability={movability}
       controller={controller} selectedObjectId={selectedObjectId} selectedLine={null}
@@ -88,7 +88,7 @@ describe('scene layout (#173)', () => {
     const { rendered, connections } = primitives([['a', 'A = point(0, 0)'], ['s', 'S = [point(1, 0), point(2, 0)]']])
     const layout = layoutScene(rendered, connections, viewport, 1.5)
     const movability: GlyphMovability = {
-      present: (id) => id === ownerOf(id), head: () => true, base: () => true, line: () => true,
+      present: (id) => id === ownerOf(id), head: () => true, base: () => true, line: () => true, radius: () => true,
     }
     const html = renderToStaticMarkup(<svg><SceneGlyphs
       scene={layout} viewport={viewport} scale={1.5} placedLabel={() => null} movability={movability}

@@ -29,6 +29,7 @@ export type GlyphMovability = Readonly<{
   head(id: string, entity: InterpretedEntity): boolean
   base(id: string, entity: InterpretedEntity): boolean
   line(id: string, entity: InterpretedEntity): boolean
+  radius(id: string, entity: InterpretedEntity): boolean
 }>
 
 export type SceneGlyphsProps = Readonly<{
@@ -129,9 +130,15 @@ export function SceneGlyphs({
             labelOpacity={labelOpacity}
           />
         }),
-        ...scene.circles.map(({ id, primitive, layout, color, strokeStyle, strokeWidth, opacity, labelOpacity }) => (
-          <CircleGlyph
+        ...scene.circles.map(({ id, primitive, entity, layout, color, strokeStyle, strokeWidth, opacity, labelOpacity }) => {
+          const present = movability.present(id)
+          return <CircleGlyph
             key={id}
+            id={id}
+            itemPresent={present}
+            baseMovable={present && movability.base(id, entity)}
+            radiusMovable={present && movability.radius(id, entity)}
+            controller={controller}
             primitive={primitive}
             layout={layout}
             color={color}
@@ -142,7 +149,7 @@ export function SceneGlyphs({
             opacity={opacity}
             labelOpacity={labelOpacity}
           />
-        )),
+        }),
         ...scene.infinity.map(({ id, primitive, layout, color, opacity, labelOpacity }) => (
           <LineAtInfinityGlyph key={id} accessibleName={primitive.accessibleName} layout={layout} color={color} label={placedLabel(id)} scale={scale} opacity={opacity} labelOpacity={labelOpacity} />
         )),

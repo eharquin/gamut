@@ -71,7 +71,7 @@ export function ObjectLabel({ label }: Readonly<{ label: PlacedLabel | null }>) 
 }
 
 /** `line` translates a line, `normal` rotates it about the selected anchor. */
-export type ManipulationKind = 'head' | 'base' | 'line' | 'normal'
+export type ManipulationKind = 'head' | 'base' | 'line' | 'normal' | 'radius'
 
 /**
  * What a glyph needs from the application shell to expose its handles: the
@@ -736,11 +736,19 @@ const imaginaryStroke = (style: StrokeStyle, imaginary: boolean): StrokeStyle =>
   imaginary && style === 'solid' ? 'dashed' : style
 
 export type CircleGlyphProps = Readonly<{
+  id: string
   primitive: CirclePrimitive
   layout: CircleLayout
   color: string
   label: PlacedLabel | null
   scale: number
+  /** The primitive belongs to a document item (list elements do not). */
+  itemPresent?: boolean
+  /** Whether the centre can be dragged, rewriting the `x, y` of `circle(x, y, r)`. */
+  baseMovable?: boolean
+  /** Whether the radius handle can be dragged, rewriting its `r`. */
+  radiusMovable?: boolean
+  controller?: HandleController
   strokeStyle?: StrokeStyle
   /** Stroke width in reference pixels; `null` keeps the default of a line. */
   strokeWidth?: number | null
@@ -749,12 +757,20 @@ export type CircleGlyphProps = Readonly<{
   labelOpacity?: number | null
 }>
 
-/** A circle, with the stroke of a line; an imaginary one dashed, at its real radius. */
+/**
+ * A circle, with the stroke of a line; an imaginary one dashed, at its real
+ * radius. A circle written `circle(x, y, r)` shows a centre handle and a
+ * radius handle on its right (CGA-VIZ-003).
+ */
 export function CircleGlyph({
-  primitive, layout, color, label, scale, strokeStyle = 'solid', strokeWidth = null, opacity, labelOpacity = opacity,
+  id, primitive, layout, color, label, scale, itemPresent = false, baseMovable = false, radiusMovable = false, controller,
+  strokeStyle = 'solid', strokeWidth = null, opacity, labelOpacity = opacity,
 }: CircleGlyphProps) {
   const width = (strokeWidth ?? DEFAULT_STROKE_WIDTHS.line) * scale
   const style = imaginaryStroke(strokeStyle, primitive.imaginary)
+  const radiusKey = `${id}:radius`
+  const handle = { x: layout.center.x + layout.radius, y: layout.center.y }
+  const handleMathematical = { x: primitive.centre.x + primitive.radius, y: primitive.centre.y }
   return <g style={{ color }}>
     <Marks opacity={opacity}>
     <circle
@@ -765,6 +781,47 @@ export function CircleGlyph({
       aria-label={primitive.accessibleName}
     />
     </Marks>
+    {itemPresent && controller && baseMovable && <BaseHandle
+      opacity={opacity}
+      itemId={id}
+      point={layout.center}
+      mathematical={primitive.centre}
+      accessibleName={primitive.accessibleName}
+      handleLabel="Move centre of"
+      movable
+      scale={scale}
+      controller={controller}
+      pointSize={2.5}
+    />}
+    {itemPresent && controller && radiusMovable && <>
+      <Marks opacity={opacity}>
+      <circle
+        className={`circle-radius-handle${controller.hoveredKey === radiusKey ? ' is-hovered' : ''}`}
+        cx={handle.x} cy={handle.y} r={4 * scale}
+        strokeWidth={1.5 * scale}
+        aria-hidden="true"
+      />
+      </Marks>
+      {controller.focusRingKey === radiusKey && <circle
+        className="manipulation-focus-ring"
+        cx={handle.x} cy={handle.y} r={14 * scale}
+        aria-hidden="true"
+      />}
+      <circle
+        className="manipulation-hit-target circle-radius-target"
+        cx={handle.x} cy={handle.y} r="12"
+        tabIndex={0}
+        data-handle-key={radiusKey}
+        role="button"
+        aria-label={`Change radius of ${primitive.accessibleName}`}
+        onPointerEnter={() => controller.hover(radiusKey)}
+        onPointerLeave={() => controller.unhover(radiusKey)}
+        onFocus={() => controller.focus(radiusKey)}
+        onBlur={() => controller.blur(radiusKey)}
+        onPointerDown={(event) => controller.pointerDown(event, id, 'radius')}
+        onKeyDown={(event) => controller.keyDown(event, id, 'radius', handleMathematical)}
+      />
+    </>}
     {label && <Marks opacity={labelOpacity}><ObjectLabel label={label} /></Marks>}
   </g>
 }
