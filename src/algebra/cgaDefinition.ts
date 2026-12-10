@@ -57,7 +57,7 @@ export const CGA_DEFINITION: AlgebraDefinition = Object.freeze({
   displayFrames: CGA_2_DISPLAY_FRAMES,
   standardInterpretationId: 'org.multivector.cga-2d',
   standardVisualizerId: 'org.multivector.cga-2d',
-  // The CGA(2) examples come with #503.
+  // The first of the CGA(2) examples (#503), shipped with the definition.
   showcaseExampleId: 'cga2-circles',
   generalReference: CGA_2_GENERAL_REFERENCE,
   expressionReference: CGA_2_REFERENCE,
