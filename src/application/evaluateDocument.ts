@@ -709,6 +709,19 @@ type DocumentMemory = Readonly<{
 
 const memories = new WeakMap<readonly EvaluatedDocumentItem[], DocumentMemory>()
 
+/**
+ * How a node reads the values its names resolved to. Made here, outside the
+ * evaluation, so that the closure holds `resolved` alone: a function's
+ * definition keeps it, and a closure made inside the evaluation would keep
+ * the evaluation's whole scope with it, the previous evaluation's memory
+ * included, and so every earlier frame of a gesture, in a chain (#446).
+ */
+function referenceResolver(
+  resolved: ReadonlyMap<string, LanguageValue>,
+): (name: string, property: 'position' | 'head' | null) => LanguageValue {
+  return (name, property) => resolved.get(`${name}:${property ?? 'value'}`)!
+}
+
 const NOT_INHERITED = Object.freeze({ position: null, conflict: false })
 
 const isLimit = (state: EvaluationState | null | undefined) =>
@@ -1163,8 +1176,7 @@ function evaluateWith(
       )
     }
 
-    const resolveReference = (name: string, property: 'position' | 'head' | null) =>
-      resolved.get(`${name}:${property ?? 'value'}`)!
+    const resolveReference = referenceResolver(resolved)
     if (parameters) {
       const state: EvaluationState = {
         status: 'function',
