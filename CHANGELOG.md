@@ -7,6 +7,51 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.6.8 - 2026-12-10
+
+Release notes: [docs/releases/0.6.8.md](docs/releases/0.6.8.md); tag
+[`v0.6.8`](https://github.com/eharquin/gamut/releases/tag/v0.6.8). Cut from
+`v0.6.7` on `release/0.6.8`, without the CGA(2) work of `main`.
+
+### Added
+
+- **Interface icons drawn as GAMUT graphs** (#542): twenty icons, each a
+  graph in `docs/icons/`, chosen from three sets drawn in the style of the
+  logo. `npm run icons:generate` writes their paths into the code, and a test
+  checks that the code matches the graphs. They are drawn at 24 px, in the
+  text color.
+
+- The first **Save** of a graph focuses its name in the header, proposing
+  **Untitled graph**, then **Untitled graph 1**, **2**…; **Enter** or a second
+  **Save** saves it and opens the library (#542).
+
+### Changed
+
+- **Save** is a word, filled in blue when the graph has unsaved changes;
+  **Library**, **Copy link** and **Settings** have no border; the **Algebra
+  information** button is removed (#542).
+
+- The library's own section is called **My graphs**. Its filters read
+  **Filters: All / VGA / PGA**, **New graph** is written out, cards show
+  **VGA** or **PGA** without the **Open** badge, and the confirmations to
+  delete appear on the card or folder row concerned (#542).
+
+- The canvas options sit above the zoom buttons, and the zoom level is hidden
+  while the view is locked. **Panel options** sit beside **Add**, which is
+  drawn in the text color. The divider's buttons sit in its top corners
+  (#542).
+
+- A graph without a name is called **Untitled graph** (#542).
+
+- Pushes and pull requests to `release/**` branches run the verification
+  job; a release cut from an earlier tag may pass verification there (#575).
+
+### Fixed
+
+- Each library preview is painted in its graph's theme, not in the
+  interface's: in the dark theme, light graphs and the examples have light
+  previews (#568).
+
 ## 0.6.7 - 2026-12-09
 
 Release notes: [docs/releases/0.6.7.md](docs/releases/0.6.7.md); tag
