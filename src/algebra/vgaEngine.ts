@@ -1,5 +1,5 @@
 import { bladeIndex, createAlgebraBasis } from '../domain/algebraBasis'
-import { ownedMultivector, type OwnedMultivector } from '../domain/multivector'
+import { adoptedMultivector, hasNonScalarPart, ownedMultivector, type OwnedMultivector } from '../domain/multivector'
 import {
   AlgebraOperationError,
   type AlgebraEngine,
@@ -17,7 +17,11 @@ export const VGA_2D_BASIS = createAlgebraBasis([1, 2])
  */
 function finiteOwned(coefficients: readonly number[]): OwnedMultivector {
   try {
-    return ownedMultivector(coefficients, VGA_2D_BASIS)
+    // The engine's operations pass arrays they have just made: those are
+    // adopted without a copy, and a frozen one, held by a value, is copied (#446).
+    return Array.isArray(coefficients) && !Object.isFrozen(coefficients)
+      ? adoptedMultivector(coefficients as number[], VGA_2D_BASIS)
+      : ownedMultivector(coefficients, VGA_2D_BASIS)
   } catch (error) {
     if (error instanceof RangeError) {
       throw new AlgebraOperationError('ALG_NON_FINITE', 'The operation produced a non-finite coefficient.')
@@ -143,7 +147,7 @@ export function createVga2Engine(): AlgebraEngine {
   const unit = (index: number): number[] =>
     basis.blades.map((_, position) => (position === index ? 1 : 0))
   const scalarArgument = (value: OwnedMultivector, label: string): number => {
-    if (value.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
+    if (hasNonScalarPart(value)) {
       throw new AlgebraOperationError('ALG_DOMAIN', `${label} must be scalar.`)
     }
     return value.coefficients[0]
@@ -260,7 +264,7 @@ export function createVga2Engine(): AlgebraEngine {
         return finiteOwned([Math.exp(a), 0, 0, 0])
       }
       const square = multiplyOwned(value, value)
-      if (square.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
+      if (hasNonScalarPart(square)) {
         throw new AlgebraOperationError(
           'ALG_UNSUPPORTED_DOMAIN',
           'This multivector exponential is outside the supported closed forms.',

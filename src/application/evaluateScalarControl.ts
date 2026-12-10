@@ -3,6 +3,7 @@ import { registeredSymbols, type AlgebraEngine } from '../algebra/algebraEngine'
 import type { ExpressionControl } from '../document/expressionDocument'
 import type { Diagnostic, SourceSpan } from '../domain/diagnostic'
 import type { LanguageValue } from '../domain/languageValue'
+import { hasNonScalarPart } from '../domain/multivector'
 import { evaluateExpression, ExpressionEvaluationError, type FunctionScope } from '../evaluation/evaluateExpression'
 import type { SurfaceExpressionNode } from '../language/ast'
 import { declaredName } from '../language/declaredName'
@@ -107,7 +108,7 @@ export function scalarSourceEvaluator(
     const result = evaluateValue(source)
     if (result.status === 'invalid') return result
     const { value, span } = result
-    if (value.kind !== 'multivector' || value.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
+    if (value.kind !== 'multivector' || hasNonScalarPart(value)) {
       return invalid(messages.nonScalar.code, messages.nonScalar.message, span)
     }
     const scalar = value.coefficients[0]

@@ -1,6 +1,6 @@
 import { AlgebraOperationError, type AlgebraEngine, type NormKind } from '../algebra/algebraEngine'
 import type { SourceSpan } from '../domain/diagnostic'
-import type { OwnedMultivector } from '../domain/multivector'
+import { hasNonScalarPart, type OwnedMultivector } from '../domain/multivector'
 import { COLOR_FUNCTIONS } from '../domain/color'
 import { SCALAR_FUNCTION_NAMES, SCALAR_FUNCTIONS } from '../domain/scalarFunctions'
 import type { CoreExpressionNode } from './ast'
@@ -79,7 +79,7 @@ function normalized(engine: AlgebraEngine, value: OwnedMultivector, kind: NormKi
 /** A pure grade-zero value, or a domain error naming the function. */
 function requireScalar(name: string): (value: OwnedMultivector) => void {
   return (value) => {
-    if (value.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
+    if (hasNonScalarPart(value)) {
       throw new AlgebraOperationError('ALG_DOMAIN', `${name} of a list requires scalar elements.`)
     }
   }

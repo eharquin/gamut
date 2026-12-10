@@ -48,13 +48,6 @@ const GRADE = [0, 1, 1, 1, 2, 2, 2, 3] as const
 /** Whether a blade contains `e0`: its coefficient is bulk, the others are weight. */
 const BULK = [false, true, false, false, true, true, false, true] as const
 
-/** The tolerance of each coefficient, from the scale of the whole value. */
-function coefficientEpsilons(c: readonly number[], policy: Pga2ClassificationPolicy): readonly number[] {
-  const scale = classificationScale(c)
-  const bulk = classificationEpsilon(policy, scale)
-  const weight = classificationEpsilon({ absoluteFloor: policy.absoluteFloor, relativeTerm: policy.weightRelativeTerm }, scale)
-  return BULK.map((isBulk) => isBulk ? bulk : weight)
-}
 
 
 /**
@@ -71,7 +64,7 @@ export function interpretPga2(
   // and keeping one for every element of a long list cost more than
   // classifying those few again (#393).
   return (policy === STANDARD_PGA2_CLASSIFICATION_POLICY && standardClassifications.get(value)?.entity) ||
-    computeClassifyPga2(value, policy).entity
+    computeClassifyPga2(value, policy, false).entity
 }
 
 /**
@@ -101,53 +94,60 @@ function classifyPga2(
   value: OwnedMultivector,
   policy: Pga2ClassificationPolicy,
 ): Readonly<{ entity: Pga2Entity; ignored: readonly boolean[] }> {
-  if (policy !== STANDARD_PGA2_CLASSIFICATION_POLICY) return computeClassifyPga2(value, policy)
+  if (policy !== STANDARD_PGA2_CLASSIFICATION_POLICY) return computeClassifyPga2(value, policy, true)
   const cached = standardClassifications.get(value)
   if (cached) return cached
-  const classification = computeClassifyPga2(value, policy)
+  const classification = computeClassifyPga2(value, policy, true)
   standardClassifications.set(value, classification)
   return classification
 }
 
+/** The ignored coefficients of a value that ignored none, shared. */
+const NOTHING_IGNORED: readonly boolean[] = Object.freeze(new Array<boolean>(8).fill(false))
+
+/**
+ * Classifies a value, with the coefficients the kind ignored when `ignored`
+ * is asked for: only the residue of a shown value needs them.
+ */
 function computeClassifyPga2(
   value: OwnedMultivector,
   policy: Pga2ClassificationPolicy,
+  withIgnored: boolean,
 ): Readonly<{ entity: Pga2Entity; ignored: readonly boolean[] }> {
   const c = value.coefficients
-  const epsilons = coefficientEpsilons(c, policy)
-  const weightEpsilon = epsilons[INDEX.e12]
+  const scale = classificationScale(c)
+  const bulkEpsilon = classificationEpsilon(policy, scale)
+  // The weight's tolerance, as `classificationEpsilon` with `weightRelativeTerm`, without a policy object per value (#446).
+  const weightEpsilon = policy.absoluteFloor + policy.weightRelativeTerm * scale
   // In one pass over the coefficients (#393): which are residue, nonzero
-  // within their tolerance, which read as zero, and which grades are present.
-  const residues: boolean[] = new Array(c.length)
-  const zeros: boolean[] = new Array(c.length)
-  const gradesPresent = [false, false, false, false]
-  let allZero = true
+  // within their tolerance, which read as zero, and which grades are present,
+  // as bits, so that classifying every element of a list makes no array (#446).
+  let residues = 0
+  let zeros = 0
+  let gradesPresent = 0
   for (let index = 0; index < c.length; index += 1) {
     const coefficient = c[index]
-    residues[index] = coefficient !== 0 && Math.abs(coefficient) <= epsilons[index]
-    zeros[index] = coefficient === 0 || residues[index]
-    if (!zeros[index]) {
-      gradesPresent[GRADE[index]] = true
-      allZero = false
-    }
+    const residue = coefficient !== 0 && Math.abs(coefficient) <= (BULK[index] ? bulkEpsilon : weightEpsilon)
+    if (residue) residues |= 1 << index
+    if (coefficient === 0 || residue) zeros |= 1 << index
+    else gradesPresent |= 1 << GRADE[index]
   }
-  const zero = (index: number) => zeros[index]
+  const allZero = gradesPresent === 0
+  const zero = (index: number) => (zeros >> index & 1) === 1
   /**
    * The kind found, ignoring the residue outside `grades` and the nonzero
    * coefficients at `decided`, which the kind read as zero.
    */
   const found = (entity: Pga2Entity, grades: readonly number[], decided: readonly number[] = []) => {
-    const ignored: boolean[] = new Array(c.length)
+    const isIgnored = (index: number) => (!grades.includes(GRADE[index]) && (residues >> index & 1) === 1) ||
+      (decided.includes(index) && c[index] !== 0)
     let approximated = false
-    for (let index = 0; index < c.length; index += 1) {
-      ignored[index] = (!grades.includes(GRADE[index]) && residues[index]) ||
-        (decided.includes(index) && c[index] !== 0)
-      if (ignored[index]) approximated = true
-    }
-    return Object.freeze({
-      entity: Object.freeze('approximated' in entity ? { ...entity, approximated } : entity) as Pga2Entity,
-      ignored,
-    })
+    for (let index = 0; index < c.length && !approximated; index += 1) approximated = isIgnored(index)
+    const ignored = !withIgnored ? NOTHING_IGNORED
+      : approximated ? c.map((_, index) => isIgnored(index)) : NOTHING_IGNORED
+    // The entity was just made for this call: it takes its flag in place.
+    if ('approximated' in entity) (entity as { approximated: boolean }).approximated = approximated
+    return Object.freeze({ entity: Object.freeze(entity), ignored })
   }
 
   // The all-zero value is scalar zero, as in VGA, so scalar controls apply to it.
@@ -155,11 +155,11 @@ function computeClassifyPga2(
     return found({ kind: 'scalar', value: c[INDEX.e], approximated: false }, [], [])
   }
 
-  const present = [0, 1, 2, 3].filter((grade) => gradesPresent[grade])
-  if (present.length === 1 && present[0] === 0) {
+  const only = (grade: number) => gradesPresent === 1 << grade
+  if (only(0)) {
     return found({ kind: 'scalar', value: c[INDEX.e], approximated: false }, [0])
   }
-  if (present.length === 1 && present[0] === 1) {
+  if (only(1)) {
     const a = c[INDEX.e1], b = c[INDEX.e2], cc = c[INDEX.e0]
     // The weight (a, b) decides: Euclidean line or line at infinity.
     if (Math.hypot(a, b) > weightEpsilon) {
@@ -167,15 +167,16 @@ function computeClassifyPga2(
     }
     return found({ kind: 'line-at-infinity', c: cc, approximated: false }, [1], [INDEX.e1, INDEX.e2])
   }
-  if (present.length === 1 && present[0] === 2) {
+  if (only(2)) {
     const weight = c[INDEX.e12], x = -c[INDEX.e02], y = c[INDEX.e01]
     if (!zero(INDEX.e12)) {
       return found({ kind: 'euclidean-point', x, y, weight, approximated: false }, [2])
     }
     return found({ kind: 'ideal-point', x, y, approximated: false }, [2], [INDEX.e12])
   }
-  const even = present.every((grade) => grade % 2 === 0)
-  const odd = present.every((grade) => grade % 2 === 1)
+  // Grades 1 and 3 are bits 0b1010, grades 0 and 2 bits 0b0101.
+  const even = (gradesPresent & 0b1010) === 0
+  const odd = (gradesPresent & 0b0101) === 0
   if (even || odd) {
     // V * ~V for an even or odd element of Cl(2,0,1) is scalar; a unit one is a versor.
     const s = c[INDEX.e], w = c[INDEX.e12]

@@ -181,9 +181,16 @@ export function ownedList(elements: readonly ListElement[], groups?: readonly nu
   if (groups && groups.reduce((sum, length) => sum + length, 0) !== elements.length) {
     throw new RangeError('The inner lists of a list of lists must partition its elements.')
   }
+  // The elements are frozen in place, without a copy of the array (#446): a
+  // frozen array is another list's, shared as it is, and any other one was
+  // just made by the caller for this list.
+  if (!Object.isFrozen(elements)) {
+    for (const element of elements) Object.freeze(element)
+    Object.freeze(elements)
+  }
   return Object.freeze({
     kind: 'list' as const,
-    elements: Object.freeze(elements.map((element) => Object.freeze(element))),
+    elements,
     ...(groups ? { groups: Object.freeze([...groups]) } : {}),
   })
 }
@@ -209,10 +216,13 @@ export function innerLists(value: OwnedList & Readonly<{ groups: readonly number
  */
 export function elementPath(value: OwnedList, index: number): readonly number[] {
   if (!value.groups) return [index]
+  // A plain loop: `entries()` made a pair at each step, for every element
+  // named, so that a 61 × 61 grid made about 100,000 of them per frame (#446).
+  const groups = value.groups
   let start = 0
-  for (const [i, length] of value.groups.entries()) {
-    if (index < start + length) return [i, index - start]
-    start += length
+  for (let i = 0; i < groups.length; i += 1) {
+    if (index < start + groups[i]) return [i, index - start]
+    start += groups[i]
   }
   return [index]
 }

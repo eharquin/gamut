@@ -1038,6 +1038,12 @@ function evaluateWith(
         return invalid
       }
 
+      // A plain reference reads the value alone: the positions below, one per
+      // element of a list, are made only for `.position` and `.head` (#446).
+      if (reference.property === null) {
+        resolved.set(`${reference.name}:value`, valueResult.value)
+        continue
+      }
       const positionNode = supportsDirectPosition(interpretation, valueResult)
         ? nodes.get(nodeKey(target.item.id, 'position'))
         : undefined
