@@ -204,6 +204,27 @@ describe('library folders (STORE-016, A11Y-011)', () => {
     expect(within(panel()).getByRole('button', { name: 'Open Rotation talk' }).querySelector('svg.scene-thumbnail')!.querySelectorAll('line, polygon').length).toBeGreaterThan(2)
   })
 
+  it('paints each drawing in its graph\'s theme, not in the interface\'s (#568)', () => {
+    render(<App />)
+    saveAs('Rotation talk')
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), { target: { value: 'dark' } })
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    const drawing = () => within(openLibrary()).getByRole('button', { name: 'Open Rotation talk' }).querySelector('svg.scene-thumbnail')!
+    // Saved in the light theme, the graph is drawn light in the dark interface.
+    expect(drawing()).toHaveClass('is-light')
+    // The examples are light.
+    fireEvent.click(within(panel()).getByRole('tab', { name: 'Examples' }))
+    const examples = within(panel()).getByRole('list', { name: 'Examples' })
+    for (const card of within(examples).getAllByRole('button', { name: /^Open example / }))
+      expect(card.querySelector('svg.scene-thumbnail')).toHaveClass('is-light')
+    fireEvent.click(within(panel()).getByRole('tab', { name: 'My graphs' }))
+    // Saved again in the dark theme, it is drawn dark.
+    fireEvent.click(screen.getByRole('button', { name: /^Save( \(unsaved changes\))?$/ }))
+    expect(drawing()).toHaveClass('is-dark')
+  })
+
   it('moves a graph by drag and drop onto a folder', () => {
     render(<App />)
     saveAs('Rotation talk')

@@ -6040,10 +6040,33 @@ html.has-embed-background .canvas-frame {
   width: 100%;
   height: 100%;
   display: block;
+  background: var(--thumbnail-canvas);
+}
+
+/*
+ * A drawing is painted in its graph's theme, not in the interface's (#568):
+ * the canvas and border colors of each theme, as index.css sets them.
+ */
+.scene-thumbnail.is-light,
+.scene-thumbnail.is-system {
+  --thumbnail-canvas: #fcfcfc;
+  --thumbnail-axis: #bfbfbf;
+}
+
+.scene-thumbnail.is-dark {
+  --thumbnail-canvas: #1e1e1e;
+  --thumbnail-axis: #5c5c5c;
+}
+
+@media (prefers-color-scheme: dark) {
+  .scene-thumbnail.is-system {
+    --thumbnail-canvas: #1e1e1e;
+    --thumbnail-axis: #5c5c5c;
+  }
 }
 
 .scene-thumbnail-axis {
-  stroke: var(--border-strong);
+  stroke: var(--thumbnail-axis);
   stroke-width: 1;
 }
 
