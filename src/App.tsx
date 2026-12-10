@@ -220,6 +220,12 @@ function persistPanelStyle(style: PanelStyle): void {
   }
 }
 
+/** An expression row with nothing in it: no source, position, or control, such as the row of a new graph. */
+function isBlankRow(item: ExpressionItem | undefined): item is ExpressionItem {
+  return item !== undefined && item.kind !== 'annotation' && item.source.trim() === '' &&
+    !item.positionSource?.trim() && !item.control
+}
+
 /** Per-browser preference: the accent of the interface, ink when none is chosen. */
 const ACCENT_STORAGE_KEY = 'gamut.accent'
 
@@ -837,9 +843,25 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     const name = nextObjectName(expressionDoc.items
       .filter((item) => item.kind !== 'annotation').map(({ source }) => source))
     const source = creationSource(interpretation.creation.constructor, name, point, viewport.pixelsPerUnit, engine.tuple ?? null)
-    viewportCreatedItemIds.current.add(id)
-    pendingFocus.current = id
-    executeCommand({ kind: 'insert-item', item: { id, source } })
+    const [lone] = expressionDoc.items
+    if (expressionDoc.items.length === 1 && isBlankRow(lone)) {
+      // A new or cleared graph holds one empty row: the point takes its place
+      // and a new empty row follows it, ready for typing, in one step (#584).
+      viewportCreatedItemIds.current.add(lone.id)
+      pendingFocus.current = lone.id
+      dispatchHistory({ type: 'begin-transaction' })
+      executeCommand({ kind: 'update-source', itemId: lone.id, source })
+      executeCommand({ kind: 'insert-item', item: { id, source: '' }, anchorId: lone.id, placement: 'after' })
+      dispatchHistory({ type: 'commit-transaction' })
+    } else {
+      viewportCreatedItemIds.current.add(id)
+      pendingFocus.current = id
+      // A graph that ends with an empty row keeps it last: the point goes before it.
+      const last = expressionDoc.items.at(-1)
+      executeCommand(isBlankRow(last)
+        ? { kind: 'insert-item', item: { id, source }, anchorId: last.id, placement: 'before' }
+        : { kind: 'insert-item', item: { id, source } })
+    }
     setViewportAnnouncement(`${name} created at ${
       source.slice(source.indexOf('(') + 1, -1)
     }.`)
