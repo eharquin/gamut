@@ -2,7 +2,7 @@
 
 **Status:** Draft for review
 **Kind:** Product milestone
-**Release:** 0.7.0 (release notes added with the release)
+**Release:** 0.7.0 ([release notes](../../releases/0.7.0.md))
 **Depends on:** release 0.6.8
 **Acceptance:** [CGA 2D Foundation Acceptance Record](../../acceptance/cga-2d-foundation.md)
 **Applies:** CGA-001 through CGA-009 and CGA-011 through CGA-018 (CGA-010

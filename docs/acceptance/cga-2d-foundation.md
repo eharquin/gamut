@@ -1,7 +1,7 @@
 # CGA 2D Foundation Acceptance Record
 
 - **Issue:** [#494](https://github.com/eharquin/gamut/issues/494)
-- **Release:** 0.7.0 (release notes added with the release)
+- **Release:** 0.7.0, a release candidate ([release notes](../releases/0.7.0.md))
 - **Milestone:** [CGA 2D Foundation](../requirements/milestones/cga-2d-foundation.md)
 - **Status:** Pending
 
