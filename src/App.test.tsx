@@ -872,6 +872,31 @@ describe('VGA 2D vertical slice', () => {
     expect(screen.getByRole('textbox', { name: 'Expression 2' })).toHaveValue('B = (2, 1)')
   })
 
+  it('lets the first point created on the canvas take the place of the lone empty row (#584)', () => {
+    render(<App />)
+    const rows = () => screen.getAllByRole('textbox', { name: /^Expression \d+$/ })
+    // The graph of a first run, emptied to its one row.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: '' } })
+    expect(rows().map((row) => (row as HTMLTextAreaElement).value)).toEqual([''])
+    const canvas = viewportCanvas()
+    sizeViewportCanvas(canvas)
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+
+    fireEvent.doubleClick(canvas, { clientX: 410, clientY: 150 })
+    expect(rows().map((row) => (row as HTMLTextAreaElement).value)).toEqual(['A = (1, 1)', ''])
+    expect(rows()[0]).toHaveFocus()
+    // A second point goes before the empty row, which stays last.
+    fireEvent.doubleClick(canvas, { clientX: 320, clientY: 150 })
+    expect(rows().map((row) => (row as HTMLTextAreaElement).value)).toEqual(['A = (1, 1)', 'B = (0, 1)', ''])
+
+    // One undo per point: back to the lone empty row.
+    fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
+    expect(rows().map((row) => (row as HTMLTextAreaElement).value)).toEqual(['A = (1, 1)', ''])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
+    expect(rows().map((row) => (row as HTMLTextAreaElement).value)).toEqual([''])
+    expect(canvas).toHaveFocus()
+  })
+
   it('does not create or select when an existing rendered object is double-clicked', () => {
     render(<App />)
     const vector = screen.getByLabelText('Vector 1')
