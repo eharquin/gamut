@@ -130,6 +130,7 @@ import {
 } from './presentation/interfaceAccent'
 import { algebraShortName } from './presentation/algebraName'
 import { AlgebraMenu } from './components/AlgebraMenu'
+import { DiscardConfirm } from './components/DiscardConfirm'
 import './App.css'
 import { GamutIcon } from './components/icons/GamutIcon'
 
@@ -1495,18 +1496,26 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         : null,
       savedAs: savedIn === null ? null : { name: graphName, place: savedIn === 'project' ? 'in the project' : 'in My graphs' },
     })
-    if (question !== null && !window.confirm(question)) return
-    if (playback.anyPlaying) playback.stopAll()
-    setAppearanceItemId(null)
-    executeCommand({
-      kind: 'select-algebra',
-      algebra,
-      interpretation: targetInterpretation,
-      // A NoViz document stays a calculator in the new algebra.
-      visualizerId: noViz ? null : definition.standardVisualizerId,
-    })
-    setViewportAnnouncement(`${to} selected; the expressions were kept${broken.length === 0 ? '' : `, ${broken.length === 1 ? '1 of them' : `${broken.length} of them`} in error`}.`)
+    const apply = () => {
+      if (playback.anyPlaying) playback.stopAll()
+      setAppearanceItemId(null)
+      executeCommand({
+        kind: 'select-algebra',
+        algebra,
+        interpretation: targetInterpretation,
+        // A NoViz document stays a calculator in the new algebra.
+        visualizerId: noViz ? null : definition.standardVisualizerId,
+      })
+      setViewportAnnouncement(`${to} selected; the expressions were kept${broken.length === 0 ? '' : `, ${broken.length === 1 ? '1 of them' : `${broken.length} of them`} in error`}.`)
+    }
+    // The question is a dialog of the application, not the browser's (#582).
+    if (question === null) apply()
+    else setPendingAlgebraSwitch({ to, question, apply })
   }
+  const [pendingAlgebraSwitch, setPendingAlgebraSwitch] = useState<Readonly<{ to: string; question: string; apply(): void }> | null>(null)
+  /** Back to the algebra menu, which the switch was chosen from. */
+  const focusAlgebraMenu = () => requestAnimationFrame(() =>
+    document.querySelector<HTMLButtonElement>('.algebra-badge-select')?.focus())
 
   const clearAllExpressions = () => {
     if (playback.anyPlaying) playback.stopAll()
@@ -1889,6 +1898,13 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 selectedAlgebraId={algebraDefinition.algebraId}
                 onSelect={selectAlgebra}
               />
+              {pendingAlgebraSwitch && <DiscardConfirm
+                title={`Switch to ${pendingAlgebraSwitch.to}?`}
+                question={pendingAlgebraSwitch.question}
+                confirmLabel="Switch"
+                onConfirm={() => { setPendingAlgebraSwitch(null); pendingAlgebraSwitch.apply(); focusAlgebraMenu() }}
+                onCancel={() => { setPendingAlgebraSwitch(null); focusAlgebraMenu() }}
+              />}
             </div>
             {noViz && <>
               <span className="workspace-mode" role="status">NoViz calculator</span>

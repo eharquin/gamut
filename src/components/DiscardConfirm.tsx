@@ -2,7 +2,12 @@ import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 
 type DiscardConfirmProps = Readonly<{
-  /** The question, which names where the changes are not saved. */
+  /** The title of the dialog: `Unsaved changes` unless given. */
+  title?: string
+  /**
+   * The question, which names where the changes are not saved. Paragraphs
+   * are separated by blank lines, and lines that start with `• ` are a list.
+   */
   question: string
   /** The label of the destructive action: `Discard and open`. */
   confirmLabel: string
@@ -11,15 +16,35 @@ type DiscardConfirmProps = Readonly<{
   onCancel(): void
 }>
 
+type QuestionBlock = Readonly<{ kind: 'text'; text: string }> | Readonly<{ kind: 'list'; items: readonly string[] }>
+
+/** A question as paragraphs and lists, in order: lines that start with `• ` make a list. */
+function questionBlocks(question: string): readonly QuestionBlock[] {
+  const blocks: QuestionBlock[] = []
+  for (const paragraph of question.split('\n\n')) {
+    for (const line of paragraph.split('\n')) {
+      const last = blocks.at(-1)
+      if (line.startsWith('• ')) {
+        if (last?.kind === 'list') blocks[blocks.length - 1] = { kind: 'list', items: [...last.items, line.slice(2)] }
+        else blocks.push({ kind: 'list', items: [line.slice(2)] })
+      } else {
+        blocks.push({ kind: 'text', text: line })
+      }
+    }
+  }
+  return blocks
+}
+
 /**
  * Asks before an action replaces a graph whose changes are not saved: in the
- * library, on the long press of the logo (#489) and for a pasted link (#477).
+ * library, on the long press of the logo (#489) and for a pasted link (#477);
+ * and before an algebra switch, with its own title (#582).
  * A modal dialog centered in the window, in front of everything, so that the
  * question cannot be missed (#526). Cancel takes the focus, so that a key
  * pressed by mistake keeps the changes; Tab stays in the dialog, and the focus
  * goes back where it was when the dialog closes, unless the action moved it.
  */
-export function DiscardConfirm({ question, confirmLabel, onConfirm, onCancel }: DiscardConfirmProps) {
+export function DiscardConfirm({ title = 'Unsaved changes', question, confirmLabel, onConfirm, onCancel }: DiscardConfirmProps) {
   const ref = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const cancel = useRef(onCancel)
@@ -69,8 +94,12 @@ export function DiscardConfirm({ question, confirmLabel, onConfirm, onCancel }: 
         aria-describedby={questionId}
         onKeyDown={trapTab}
       >
-        <h2 id={titleId}>Unsaved changes</h2>
-        <p id={questionId}>{question}</p>
+        <h2 id={titleId}>{title}</h2>
+        <div id={questionId} className="discard-confirm-question">
+          {questionBlocks(question).map((block, index) => block.kind === 'list'
+            ? <ul key={index}>{block.items.map((item, at) => <li key={at}><code>{item}</code></li>)}</ul>
+            : <p key={index}>{block.text}</p>)}
+        </div>
         <div className="discard-confirm-actions">
           <button ref={cancelRef} type="button" onClick={onCancel}>Cancel</button>
           <button type="button" className="is-destructive" onClick={onConfirm}>{confirmLabel}</button>
