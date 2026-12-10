@@ -2,9 +2,9 @@ name: Verify and deploy
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'release/**']
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   release:
     types: [published]
   # Manual deployment of a ref for testing; stable releases still deploy
