@@ -117,7 +117,7 @@ import { useAutosave } from './hooks/useAutosave'
 import { MAX_REFERENCE_HEIGHT, MIN_PANEL_WIDTH, MIN_REFERENCE_HEIGHT, usePanelResize } from './hooks/usePanelResize'
 import { useFolderClipboard } from './hooks/useFolderClipboard'
 import { restoreActiveDocument } from './application/restoreActiveDocument'
-import { algebraSwitchQuestion, expressionsBrokenBySwitch } from './application/algebraSwitch'
+import { algebraSwitchQuestion, usesOuterOrRegressive, expressionsBrokenBySwitch } from './application/algebraSwitch'
 import { changesSharedLink, reloadPage } from './application/linkNavigation'
 import { declaredName } from './language/declaredName'
 import { dragTargets, type ManipulationContext } from './application/viewportManipulation'
@@ -1490,6 +1490,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       : []
     const question = algebraSwitchQuestion({
       broken, from, to,
+      outerProducts: algebraDefinition.outerProduct && definition.outerProduct && usesOuterOrRegressive(expressionDoc.items)
+        ? { from: algebraDefinition.outerProduct, to: definition.outerProduct }
+        : null,
       savedAs: savedIn === null ? null : { name: graphName, place: savedIn === 'project' ? 'in the project' : 'in My graphs' },
     })
     if (question !== null && !window.confirm(question)) return

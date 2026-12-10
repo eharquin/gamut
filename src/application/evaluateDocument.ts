@@ -38,7 +38,8 @@ import {
 } from '../evaluation/evaluateExpression'
 import { languageFunction } from '../language/functions'
 import { type AnyInterpretation, type InterpretedEntity, type PrimitiveConstruction } from '../geometry/interpretation'
-import type { CoreExpressionNode, SurfaceExpressionNode } from '../language/ast'
+import type { CoreExpressionNode, SurfaceExpressionNode, SymbolNode } from '../language/ast'
+import { declaredName } from '../language/declaredName'
 import { lowerExpression } from '../language/lowerExpression'
 import {
   parseDocumentExpression,
@@ -101,6 +102,16 @@ function collectCalls(expression: SurfaceExpressionNode): Reference[] {
     : []
   const iterated = iteratedFunction(expression)
   return [...own, ...(iterated ? [iterated] : []), ...surfaceChildren(expression).flatMap(collectCalls)]
+}
+
+/** The first registered symbol of `names` a source uses, such as `n0` in CGA, or null. */
+function firstSymbol(expression: SurfaceExpressionNode, names: ReadonlySet<string>): SymbolNode | null {
+  if (expression.kind === 'symbol') return names.has(expression.name) ? expression : null
+  for (const child of surfaceChildren(expression)) {
+    const found = firstSymbol(child, names)
+    if (found) return found
+  }
+  return null
 }
 
 /** The direct sub-expressions of a node. */
@@ -338,6 +349,21 @@ export function analyseDocument(
   const nodes = new Map<string, ParsedNode>()
   const results = new Map<string, EvaluationState | null>()
   const symbols = registeredSymbols(engine)
+  // A graph read in an algebra that registers a name it declares, such as a
+  // variable `n0` read in CGA(2): its declaration is refused, and a row that
+  // uses the name is too, so that it never takes the constant silently (#502).
+  const shadowed = new Set(symbols.size === 0 ? [] : document.items.flatMap((item) => {
+    const name = item.kind === 'annotation' ? null : declaredName(item.source)
+    return name !== null && symbols.has(name) ? [name] : []
+  }))
+  const shadowing = (expression: SurfaceExpressionNode): EvaluationState | null => {
+    const symbol = shadowed.size === 0 ? null : firstSymbol(expression, shadowed)
+    return symbol && diagnostic(
+      'LANG_RESERVED_NAME',
+      `“${symbol.name}” is declared in this graph, but it is a constant of the active algebra: rename the declaration.`,
+      symbol.span,
+    )
+  }
 
   document.items.forEach((item, index) => {
     const valueKey = nodeKey(item.id, 'value')
@@ -367,6 +393,8 @@ export function analyseDocument(
           // A function of the active algebra, such as `line`, is never a dependency.
           calls: parsed.calls.filter((call) => !engine.functions.has(call.name)),
         })
+        const conflict = shadowing(parsed.source.expression)
+        if (conflict) results.set(valueKey, conflict)
       }
     }
     // A function has no position of its own.
@@ -394,6 +422,8 @@ export function analyseDocument(
         references: parsedPosition.references,
         calls: parsedPosition.calls.filter((call) => !engine.functions.has(call.name)),
       })
+      const conflict = shadowing(parsedPosition.expression)
+      if (conflict) results.set(positionKey, conflict)
     }
   })
 

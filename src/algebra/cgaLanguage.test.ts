@@ -78,7 +78,9 @@ describe('CGA(2) registered symbols', () => {
       const parsed = parseDocumentExpression(source, symbols)
       expect(parsed.ok ? null : parsed.diagnostic.code, source).toBe('LANG_RESERVED_NAME')
     }
-    expect(evaluateRows(['n0 = e1', 'n0 + e2'])).toEqual(['LANG_RESERVED_NAME', 'e2 - 0.5e3 + 0.5e4'])
+    // A row that uses the declared name is refused too, rather than take the constant silently (#502).
+    expect(evaluateRows(['n0 = e1', 'n0 + e2'])).toEqual(['LANG_RESERVED_NAME', 'LANG_RESERVED_NAME'])
+    expect(evaluateRows(['n0 + e2'])).toEqual(['e2 - 0.5e3 + 0.5e4'])
   })
 
   it('refuses a name that juxtaposes symbols and blades, and suggests the outer product', () => {
