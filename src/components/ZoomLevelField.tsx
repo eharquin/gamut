@@ -13,7 +13,6 @@ import {
 
 type ZoomLevelFieldProps = Readonly<{
   pixelsPerUnit: number
-  locked: boolean
   onZoom: (pixelsPerUnit: number) => void
 }>
 
@@ -27,7 +26,6 @@ type ZoomLevelFieldProps = Readonly<{
  */
 export function ZoomLevelField({
   pixelsPerUnit,
-  locked,
   onZoom,
 }: ZoomLevelFieldProps) {
   const [draft, setDraft] = useState<string | null>(null)
@@ -66,7 +64,6 @@ export function ZoomLevelField({
         type="text"
         inputMode="decimal"
         aria-label="Zoom level"
-        readOnly={locked}
         spellCheck={false}
         autoComplete="off"
         value={value}

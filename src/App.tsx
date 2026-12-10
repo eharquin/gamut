@@ -2072,10 +2072,10 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 <GamutIcon name="zoom-out" />
               </button>
               </>}
-              {!embed && <>
+              {/* Locked, the view keeps its zoom: no percentage is shown (#542). */}
+              {!embed && !viewportLocked && <>
               <ZoomLevelField
                 pixelsPerUnit={viewport.pixelsPerUnit}
-                locked={viewportLocked}
                 onZoom={(pixelsPerUnit) => updateViewport(zoomAt(
                   viewport, { x: viewport.width / 2, y: viewport.height / 2 }, pixelsPerUnit,
                 ))}

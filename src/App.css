@@ -3636,16 +3636,16 @@ span.object-kind {
   display: grid;
   place-items: center;
   padding: 0;
-  color: var(--accent);
+  color: var(--text);
   background: transparent;
-  border: 2px solid var(--accent-border);
+  border: 2px solid var(--border-strong);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .add-menu-main:hover,
 .add-menu-main[aria-expanded='true'] {
-  background: var(--accent-soft);
+  background: var(--surface-hover);
 }
 
 .add-menu-main:focus-visible {
@@ -4061,10 +4061,6 @@ code {
 .viewport-zoom-input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-.viewport-zoom-input:read-only {
-  cursor: default;
 }
 
 .canvas-frame {

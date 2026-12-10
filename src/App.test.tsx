@@ -757,14 +757,14 @@ describe('VGA 2D vertical slice', () => {
     expect(zoom).toHaveValue('100%')
   })
 
-  it('keeps the zoom level read-only while the viewport is locked', () => {
+  it('hides the zoom level while the viewport is locked (#542)', () => {
     render(<App />)
-    const zoom = screen.getByRole('textbox', { name: 'Zoom level' })
+    expect(screen.getByRole('textbox', { name: 'Zoom level' })).toBeInTheDocument()
 
     lockViewport()
-    expect(zoom).toHaveAttribute('readonly')
+    expect(screen.queryByRole('textbox', { name: 'Zoom level' })).not.toBeInTheDocument()
     unlockViewport()
-    expect(zoom).not.toHaveAttribute('readonly')
+    expect(screen.getByRole('textbox', { name: 'Zoom level' })).toBeInTheDocument()
   })
 
   it('locks mouse and keyboard navigation, then restores it after unlocking', () => {
@@ -788,9 +788,11 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.pointerMove(canvas, { pointerId: 4, clientX: 400, clientY: 240 })
     fireEvent.pointerUp(canvas, { pointerId: 4 })
     expect(vector).toHaveAttribute('x1', '320')
-    expect(screen.getByText('100%', { selector: 'output' })).toBeInTheDocument()
+    // Nor is the zoom level (#542); unlocked, it reads 100 % still.
+    expect(screen.queryByRole('textbox', { name: 'Zoom level' })).toBeNull()
 
     unlockViewport()
+    expect(screen.getByRole('textbox', { name: 'Zoom level' })).toHaveValue('100%')
     expect(screen.getByText('Viewport unlocked.')).toBeInTheDocument()
     fireEvent.keyDown(canvas, { key: 'ArrowLeft' })
     expect(vector).toHaveAttribute('x1', '360')
