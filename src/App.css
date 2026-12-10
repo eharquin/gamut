@@ -745,7 +745,10 @@ h2 {
   display: flex;
   align-items: stretch;
   border: 0;
-  border-bottom: 1px solid var(--border-subtle);
+  /* `--border`, not `--border-subtle`: at a fractional zoom a 1px separator
+     falling between two device pixels is spread over both at half strength,
+     and the subtle color then all but vanishes on every other row (#583). */
+  border-bottom: 1px solid var(--border);
   border-radius: 0;
   background: var(--surface);
   transition: background 120ms ease, border-color 120ms ease;
@@ -5603,7 +5606,7 @@ html.has-embed-background .canvas-frame {
   /* 5px on the right puts its × where the × of an expression row is. */
   padding: 2px 5px 2px 4px;
   background: var(--surface-soft);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border);
   border-inline-start: 2px solid var(--accent-border);
 }
 
@@ -6155,7 +6158,7 @@ html.has-embed-background .canvas-frame {
 
 /* The rows of a folder form one box: square inner corners, a hairline between rows. */
 .expression-panel.is-cards [data-group] .expression-item {
-  border-top-color: var(--border-subtle);
+  border-top-color: var(--border);
   border-bottom: 0;
   border-radius: 0;
 }
@@ -6195,7 +6198,7 @@ html.has-embed-background .canvas-frame {
 }
 
 .expression-panel.is-cards [data-kind='folder'][data-group='first'] .folder-row {
-  border-bottom-color: var(--border-subtle);
+  border-bottom-color: var(--border);
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
