@@ -59,10 +59,10 @@ describe('scene sharing in the application', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  /** Saves the temporary session with the Save button and the library panel's name field. */
+  /** Saves the temporary session with the Save button and Enter in the name field of the header (#542). */
   const saveFromHeader = () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save (unsaved changes)' }))
-    fireEvent.click(within(screen.getByRole('region', { name: 'Library' })).getByRole('button', { name: 'Save' }))
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Open graph name' }), { key: 'Enter' })
   }
   const expectNoBanner = () => {
     expect(screen.queryByText(/Temporary session/)).not.toBeInTheDocument()
@@ -97,9 +97,11 @@ describe('scene sharing in the application', () => {
     // The page title is set by an effect after the scene opens.
     await waitFor(() => expect(document.title).toBe('Shared scene (temporary) · GAMUT'))
     fireEvent.click(screen.getByRole('button', { name: 'Save (unsaved changes)' }))
-    const menu = screen.getByRole('region', { name: 'Library' })
-    expect(within(menu).getByRole('textbox', { name: 'Graph name' })).toHaveValue('A shared scene')
-    fireEvent.click(within(menu).getByRole('button', { name: 'Save' }))
+    // The name field of the header becomes editable, with the scene's title (#542).
+    const field = screen.getByRole('textbox', { name: 'Open graph name' })
+    expect(field).toHaveValue('A shared scene')
+    expect(field).toHaveFocus()
+    fireEvent.keyDown(field, { key: 'Enter' })
 
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue('A shared scene'))
     expect(window.location.hash).toBe('')
@@ -181,8 +183,7 @@ describe('scene sharing in the application', () => {
       await openSharedScene()
       const menu = () => screen.getByRole('region', { name: 'Library' })
       if (action === 'Save') {
-        fireEvent.click(screen.getByRole('button', { name: 'Save (unsaved changes)' }))
-        fireEvent.click(within(menu()).getByRole('button', { name: 'Save' }))
+        saveFromHeader()
       } else if (action === 'Add to my library') {
         fireEvent.click(screen.getByRole('button', { name: 'Library' }))
         fireEvent.click(within(menu()).getByRole('button', { name: 'Add to my library' }))

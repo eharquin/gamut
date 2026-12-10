@@ -27,8 +27,7 @@ describe('showcase examples (#217, LEO-005)', () => {
     expect(rowSources()).toEqual(example.items.map((item) => item.source))
     // Unsaved, it is offered under the example's title.
     fireEvent.click(screen.getByRole('button', { name: /^Save( \(unsaved changes\))?$/ }))
-    expect(within(screen.getByRole('region', { name: 'Library' })).getByRole('textbox', { name: 'Graph name' }))
-      .toHaveValue(example.metadata.title)
+    expect(screen.getByRole('textbox', { name: 'Open graph name' })).toHaveValue(example.metadata.title)
   })
 
   it('loads no showcase on an algebra switch, the rows kept as they are', () => {

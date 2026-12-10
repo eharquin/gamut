@@ -80,8 +80,8 @@ To be completed on every browser in the table above, on the release build.
 - [ ] First launch with empty storage opens the default algebra's showcase,
   identical to its example in **Examples**; switching algebra keeps the
   expressions (`A = (1, 1)` stays a point), and asks first only for a graph
-  saved in **My library** or in a project.
-- [ ] **Library** opens the panel on **My library** with focus inside it, the
+  saved in **My graphs** or in a project.
+- [ ] **Library** opens the panel on **My graphs** with focus inside it, the
   viewport resizes, and closing returns focus to **Library**; every 0.2.0
   library action still works, with its confirmations in the panel.
 - [ ] Open an example, edit it, and confirm it is unbound; **Add to my library**
@@ -95,14 +95,14 @@ To be completed on every browser in the table above, on the release build.
   **Import library** and by dropping the `.zip`; find every graph in
   `Imported YYYY-MM-DD` with its folders and nothing overwritten. Import a
   modified archive with an invalid document and read the summary.
-- [ ] Open a scene link: **My library** states that the session is temporary,
+- [ ] Open a scene link: **My graphs** states that the session is temporary,
   **Import library** and a dropped `.zip` are refused with a message,
   **Export library** works, and nothing is written until an explicit save;
   **Add to my library** copies the scene into the library, opens the copy,
   and ends the temporary session.
 - [ ] Open a scene link: no banner is shown, the header names the graph
   “Shared scene (temporary)”, and **Save** shows the unsaved-changes dot;
-  **Save** asks for a name, stores the copy in the library, opens it, ends the
+  **Save** asks for a name in the header, stores the copy in the library, opens it, ends the
   session, and removes the scene fragment from the address (#287).
 - [ ] Create nested expression folders, move rows in and out by pointer and
   keyboard, undo and redo; confirm that an empty name and a duplicate name in

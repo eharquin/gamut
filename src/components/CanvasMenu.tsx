@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { OptionsPopover, SwitchRow } from './OptionsPopover'
 import { MAX_OBJECT_SCALE, MIN_OBJECT_SCALE, type DisplaySettings } from './SettingsMenu'
+import { GamutIcon } from './icons/GamutIcon'
 
 type CanvasMenuProps = Readonly<{
   display: DisplaySettings
@@ -22,14 +23,8 @@ export function CanvasMenu({ display, onDisplayChange, viewportLocked, onViewpor
       className="canvas-options"
       firstControlRef={firstControlRef}
       icon={
-        // A wrench: an open jaw on a handle.
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            d="M9.6 2.1a3.6 3.6 0 0 0-3.2 4.9L2.3 11.1a1.5 1.5 0 0 0 2.1 2.1L8.5 9.1a3.6 3.6 0 0 0 4.9-3.2L11.3 7.6 9.4 7.1 8.9 5.2Z"
-            fill="none"
-            strokeLinejoin="round"
-          />
-        </svg>
+        // The grid of the canvas (#542).
+        <GamutIcon name="canvas-options" />
       }
     >
       <section className="settings-section">

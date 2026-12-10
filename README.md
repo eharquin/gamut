@@ -133,7 +133,7 @@ Release `0.6.1` adds gist links:
 - `#gist=<id>` opens a graph stored in a GitHub Gist, with a link of about 60
   characters, and `#gist=<id>.<revision>` pins a revision;
 - a gist with several graphs opens as a project, listed in the **Project**
-  section of the library and saved to My library in one action.
+  section of the library and saved to My graphs in one action.
 
 The [0.6.1 release notes](docs/releases/0.6.1.md) explain how to share a
 project.

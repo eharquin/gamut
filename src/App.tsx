@@ -15,7 +15,6 @@ import {
 import { createBuiltinAlgebraRegistry, DEFAULT_ALGEBRA_ID } from './algebra/builtinAlgebras'
 import type { AlgebraDefinition } from './algebra/algebraDefinition'
 import { evaluateDocument, type EvaluatedDocumentItem } from './application/evaluateDocument'
-import { AlgebraInfoDialog } from './components/AlgebraInfoDialog'
 import {
   DocumentHeader,
   DocumentNotices,
@@ -130,6 +129,7 @@ import {
 import { algebraShortName } from './presentation/algebraName'
 import { AlgebraMenu } from './components/AlgebraMenu'
 import './App.css'
+import { GamutIcon } from './components/icons/GamutIcon'
 
 // Composition root: the runtime's registered definitions. A document's
 // algebra record is resolved against it whenever a document is restored,
@@ -427,7 +427,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const inputRefs = useRef(new Map<string, SourceEditor>())
   const viewportCreatedItemIds = useRef(new Set<string>())
   const addButtonRef = useRef<HTMLButtonElement>(null)
-  const algebraInfoButtonRef = useRef<HTMLButtonElement>(null)
   const expressionReferenceButtonRef = useRef<HTMLButtonElement>(null)
   const expressionRowRefs = useRef(new Map<string, HTMLElement>())
   const appearanceAnchorRef = useRef<HTMLButtonElement | null>(null)
@@ -558,7 +557,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
   )
-  const [infoDialog, setInfoDialog] = useState<'algebra' | null>(null)
   const [referenceOpen, setReferenceOpen] = useState(false)
   // A temporary session reads no browser storage and writes none.
   const [panelStyle, setPanelStyle] = useState<PanelStyle>(() => temporary ? 'lines' : restoredPanelStyle())
@@ -576,7 +574,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     setPerformanceMonitor(shown)
     if (!ephemeral) persistPerformanceMonitor(shown)
   }
-  const closeInfoDialog = useCallback(() => setInfoDialog(null), [])
   const closeAppearance = useCallback(() => {
     setAppearanceItemId(null)
     dispatchHistory({ type: 'boundary' })
@@ -1303,7 +1300,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     applicationUrl: new URL(import.meta.env.BASE_URL, window.location.href).href,
   })
   const {
-    library, boundId, libraryOpen, libraryNaming, saveButtonRef, libraryButtonRef, libraryReturnFocusRef,
+    library, boundId, libraryOpen, nameRequest, confirmNameRequest, cancelNameRequest, draftName, saveButtonRef, libraryButtonRef, libraryReturnFocusRef,
     unsavedChanges, discardableChanges, graphName, savedIn, archiveReport, libraryFolderActions,
     closeLibrary, toggleLibrary, keepFormerDocument, commitLibrarySave, saveToLibraryRequest,
     openLibraryEntry, newLibraryGraph, renameLibraryEntry, renameOpenGraph, duplicateLibraryEntry,
@@ -1407,7 +1404,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
    * Applies a registered definition with its standard interpretation and
    * visualizer (ALG-004). The expressions stay as they are and are read again
    * in the new algebra: `A = (1, 1)` is a point of either. A graph saved in
-   * My library or in a project asks first, since its next save stores it in
+   * My graphs or in a project asks first, since its next save stores it in
    * the new algebra; one undo restores the former algebra.
    */
   const selectAlgebra = (algebraId: string) => {
@@ -1436,7 +1433,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       : []
     const question = algebraSwitchQuestion({
       broken, from, to,
-      savedAs: savedIn === null ? null : { name: graphName, place: savedIn === 'project' ? 'in the project' : 'in My library' },
+      savedAs: savedIn === null ? null : { name: graphName, place: savedIn === 'project' ? 'in the project' : 'in My graphs' },
     })
     if (question !== null && !window.confirm(question)) return
     if (playback.anyPlaying) playback.stopAll()
@@ -1544,11 +1541,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         title={visible ? 'Hide the rows of the folder' : 'Show the rows of the folder'}
         onClick={() => executeCommand({ kind: 'update-folder-appearance', path, appearance: { visible: !visible } })}
       >
-        <svg className="visibility-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z" />
-          <circle cx="8" cy="8" r="2" />
-          {!visible && <path className="visibility-icon-slash" d="M2.5 13.5 13.5 2.5" />}
-        </svg>
+        <GamutIcon name={visible ? 'visible' : 'hidden'} className="visibility-icon" />
       </button>
       {!noViz && (
         <button
@@ -1733,6 +1726,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const documentHeaderActions: DocumentHeaderActions = {
     renameGraph: renameOpenGraph,
     saveToLibrary: saveToLibraryRequest,
+    confirmName: confirmNameRequest,
+    cancelName: cancelNameRequest,
+    draftName,
     toggleLibrary,
     importFile: importDocumentFile,
     copyLink: () => void copyScene(),
@@ -1763,6 +1759,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         }}
         graphName={graphName}
         temporarySession={librarySession.temporaryName}
+        nameRequest={nameRequest}
         unsavedChanges={unsavedChanges}
         libraryOpen={libraryOpen}
         sharing={sharing}
@@ -1812,6 +1809,13 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               onAddComment={() => insertExpression(undefined, 'after', { source: '', kind: 'annotation' })}
               onAddFolder={folders.createFolder}
             />
+            {/* The panel's own options, beside the add button (#542). */}
+            <PanelOptionsMenu
+              display={expressionDoc.view.display}
+              onDisplayChange={updateDisplay}
+              panelStyle={panelStyle}
+              onPanelStyleChange={changePanelStyle}
+            />
             {/* The algebra the rows are read in, centred; undo and redo, in the header, can change it too. */}
             <div className="expression-toolbar-algebra">
               <AlgebraMenu
@@ -1819,17 +1823,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 choices={algebraChoices}
                 selectedAlgebraId={algebraDefinition.algebraId}
                 onSelect={selectAlgebra}
-                onInfo={() => setInfoDialog('algebra')}
-                infoButtonRef={algebraInfoButtonRef}
               />
             </div>
-            {/* The panel's own options, at the right, before the button that hides it. */}
-            <PanelOptionsMenu
-              display={expressionDoc.view.display}
-              onDisplayChange={updateDisplay}
-              panelStyle={panelStyle}
-              onPanelStyleChange={changePanelStyle}
-            />
             {noViz && <>
               <span className="workspace-mode" role="status">NoViz calculator</span>
               <button
@@ -1840,10 +1835,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 title="Show canvas"
                 onClick={leaveNoViz}
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  {/* « : the divider moves left (#538). */}
-                  <path d="M7.75 4.5 4.25 8l3.5 3.5M11.75 4.5 8.25 8l3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                {/* « : the divider moves left (#538). */}
+                <GamutIcon name="collapse-panel" size={20} />
               </button>
             </>}
             {visualizerActive && <button
@@ -1856,10 +1849,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               aria-controls="expression-panel"
               onClick={togglePanelCollapsed}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                {/* « : the divider moves left (#538). */}
-                <path d="M7.75 4.5 4.25 8l3.5 3.5M11.75 4.5 8.25 8l3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              {/* « : the divider moves left (#538). */}
+              <GamutIcon name="collapse-panel" size={20} />
             </button>}
           </div>
 
@@ -2014,10 +2005,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               aria-controls="expression-panel"
               onClick={togglePanelCollapsed}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                {/* » : the divider moves right (#538). */}
-                <path d="M4.25 4.5 7.75 8l-3.5 3.5M8.25 4.5 11.75 8l-3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              {/* » : the divider moves right (#538). */}
+              <GamutIcon name="hide-canvas" size={20} />
             </button>}
             {/* One chevron on each side: with the panel collapsed, » expands it first (#538). */}
             {!panelHidden && <button
@@ -2028,19 +2017,14 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               title="Hide canvas (NoViz calculator)"
               onClick={enterNoViz}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                {/* » : the divider moves right (#538). */}
-                <path d="M4.25 4.5 7.75 8l-3.5 3.5M8.25 4.5 11.75 8l-3.5 3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              {/* » : the divider moves right (#538). */}
+              <GamutIcon name="hide-canvas" size={20} />
             </button>}
             {projectReadOnly && <span
               className="canvas-read-only"
               title="You are in read-only mode for this project. Save the project to your library to keep your changes locally."
             >
-              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="3.25" y="7.25" width="9.5" height="6.5" rx="1.25" fill="none" />
-                <path d="M5.5 7.25V5a2.5 2.5 0 0 1 5 0v2.25" fill="none" strokeLinecap="round" />
-              </svg>
+              <GamutIcon name="view-locked" size={20} />
               Read-only
             </span>}
             </>}
@@ -2065,10 +2049,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                   aria-label="Viewport locked"
                   title="The view is locked: unlock it in the canvas options"
                 >
-                  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
-                    <rect x="3.25" y="7" width="9.5" height="7" rx="1.25" fill="none" />
-                    <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" fill="none" strokeLinecap="round" />
-                  </svg>
+                  <GamutIcon name="view-locked" size={18} />
                 </span>}
               </div>}
               <div className="viewport-navigation">
@@ -2080,10 +2061,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 onClick={() => navigation.zoom(1.25)}
                 aria-label="Zoom in"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <line x1="8" y1="3" x2="8" y2="13" strokeLinecap="round" />
-                  <line x1="3" y1="8" x2="13" y2="8" strokeLinecap="round" />
-                </svg>
+                <GamutIcon name="zoom-in" />
               </button>
               <button
                 type="button"
@@ -2091,15 +2069,13 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 onClick={() => navigation.zoom(0.8)}
                 aria-label="Zoom out"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <line x1="3" y1="8" x2="13" y2="8" strokeLinecap="round" />
-                </svg>
+                <GamutIcon name="zoom-out" />
               </button>
               </>}
-              {!embed && <>
+              {/* Locked, the view keeps its zoom: no percentage is shown (#542). */}
+              {!embed && !viewportLocked && <>
               <ZoomLevelField
                 pixelsPerUnit={viewport.pixelsPerUnit}
-                locked={viewportLocked}
                 onZoom={(pixelsPerUnit) => updateViewport(zoomAt(
                   viewport, { x: viewport.width / 2, y: viewport.height / 2 }, pixelsPerUnit,
                 ))}
@@ -2117,10 +2093,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                 aria-label="Home view"
                 title="Home view: the origin at 100 % (Home)"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M2.5 7.5 8 2.75l5.5 4.75M4 6.25v7h8v-7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M6.75 13.25v-3.5h2.5v3.5" fill="none" strokeLinejoin="round" />
-                </svg>
+                <GamutIcon name="home-view" />
               </button>}
               </div>
             </div>}
@@ -2173,8 +2146,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       {embed && <EmbedControls sceneLinked={!!sharedDocument} />}
       {libraryOpen && !embed && (
         <LibraryPanel
-          // A save request asks for a name in a fresh panel.
-          key={libraryNaming ? 'naming' : 'browsing'}
           returnFocusRef={libraryReturnFocusRef}
           overlayHost={viewportHost}
           entries={library?.entries ?? []}
@@ -2182,11 +2153,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
           folderActions={libraryFolderActions}
           algebras={algebraRegistry.definitions()}
           openId={ephemeral ? '' : boundId ?? ''}
-          naming={libraryNaming}
           diagnostic={library?.diagnostic ?? null}
           unsavedChanges={discardableChanges}
           temporarySession={ephemeral}
-          onSaveAs={(name) => { commitLibrarySave(name) }}
           onSaveAsNew={(name) => { commitLibrarySave(name, true) }}
           currentName={expressionDoc.title.trim() || 'Untitled graph'}
           onNew={newLibraryGraph}
@@ -2214,13 +2183,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       )}
       </div>
       {folderMenu}
-      {infoDialog === 'algebra' && (
-        <AlgebraInfoDialog
-          info={algebraDefinition.info(algebraResolution.parameters)}
-          returnFocusRef={algebraInfoButtonRef}
-          onClose={closeInfoDialog}
-        />
-      )}
       <output className="visually-hidden" aria-live="polite">
         {playback.announcement}
       </output>

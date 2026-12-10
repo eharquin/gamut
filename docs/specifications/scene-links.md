@@ -96,7 +96,7 @@ export. No separate local-library implementation is introduced here.
 The library panel (STORE-014) replaces the library menu of release 0.2.0.
 In a temporary session it behaves as follows:
 
-- **My library** lists the stored graphs and states that the open scene is
+- **My graphs** lists the stored graphs and states that the open scene is
   temporary and not stored. Opening a graph ends the session as **Open**
   does above.
 - Opening an example from **Examples** behaves like opening a library graph:
@@ -104,7 +104,7 @@ In a temporary session it behaves as follows:
   is not there yet, then the example opens unbound from any library entry
   (STORE-015) and the session ends; if that write fails, the session stays
   temporary and the scene stays open.
-- **Add to my library** in **My library** copies the scene. It is an explicit
+- **Add to my library** in **My graphs** copies the scene. It is an explicit
   write and behaves like **Save**
   ([#266](https://github.com/eharquin/gamut/issues/266)): the previously saved
   active document is protected in the same way, then the scene is copied into
@@ -206,7 +206,7 @@ narrow, and a click on the title shows **Library › Project**. A small
 unless the owner is editing the project; its tooltip says that saving the
 project to the library keeps changes locally. Both are shown while a graph
 of the project is open. The library panel opens at
-once, docked beside the graph, on a **Project** section, before **My library**,
+once, docked beside the graph, on a **Project** section, before **My graphs**,
 that lists the graphs read-only, like **Examples**, unless the project is
 [editable](#editing-a-gist-project). Below 720 px, where the
 panel would cover the graph, it stays closed until **Library** opens it.
@@ -217,7 +217,7 @@ In the **Project** section:
   and replaces the address with `#gist=<id>[.<revision>]&file=<name>`, so that
   the address names what is shown. Moving to another graph of the project
   discards the changes of the open one without asking; **Save** keeps a copy
-  first. Leaving any other graph with changes, such as one of My library,
+  first. Leaving any other graph with changes, such as one of My graphs,
   still asks.
 - **Add to my library** on a graph copies it into a folder named after the
   project.
@@ -226,11 +226,11 @@ In the **Project** section:
   folder named after the project, or a free variant of it, with the folders of
   the project, in one write that overwrites nothing (as `Imported` folders do,
   STORE-018). The open graph is copied with its changes, and the reader goes
-  on with that copy: it is opened from My library, which the panel then
+  on with that copy: it is opened from My graphs, which the panel then
   shows, and it is no longer temporary nor of the project. The owner editing
   the project stays on the gist.
 - The section says only that the project is read-only and that saving it to
-  My library keeps changes locally. It has no algebra filter, since it shows
+  My graphs keeps changes locally. It has no algebra filter, since it shows
   every graph of the project, and gives no links to copy: the link of the
   project is the one it was opened from.
 - A graph that cannot be opened is listed with its diagnostic and the others
@@ -327,12 +327,12 @@ write makes a revision of the gist.
 - **Save** writes the open graph, as **Export** serializes it, to its file of
   the gist. It is the only action that writes a graph's content.
 - **Leaving a graph** with unsaved changes for another graph of the project,
-  or for any other graph, asks to discard them, as for a graph of My library.
+  or for any other graph, asks to discard them, as for a graph of My graphs.
   Closing or reloading the page with unsaved changes asks the browser's
   confirmation.
 - **New graph** (the **+** button) adds an empty graph of the current algebra, named as it asks,
   and opens it.
-- **Copy to project**, on a graph of My library, adds a copy of it to the
+- **Copy to project**, on a graph of My graphs, adds a copy of it to the
   project, with a new document identity.
 - **Rename** changes the graph's title in its document. The file keeps its
   name, so that links with `&file=` keep working.
@@ -343,7 +343,7 @@ write makes a revision of the gist.
   moves its graphs to the folder above it.
 
 Each of these actions writes at once, in one `PATCH /gists/<id>` that makes
-one revision, as the actions of My library write browser storage at once. The
+one revision, as the actions of My graphs write browser storage at once. The
 first action that changes the order, the folders, or the title writes a
 manifest when the gist has none; it then lists every graph in the order shown.
 

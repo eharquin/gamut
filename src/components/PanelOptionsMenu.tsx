@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { MAX_DECIMAL_PLACES, MIN_DECIMAL_PLACES } from '../presentation/formatNumber'
 import { OptionsPopover, SwitchRow } from './OptionsPopover'
 import type { DisplaySettings, PanelStyle } from './SettingsMenu'
+import { GamutIcon } from './icons/GamutIcon'
 
 type PanelOptionsMenuProps = Readonly<{
   display: DisplaySettings
@@ -24,13 +25,8 @@ export function PanelOptionsMenu({ display, onDisplayChange, panelStyle, onPanel
       className="panel-options"
       firstControlRef={firstControlRef}
       icon={
-        // Three sliders.
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2 4h12M2 8h12M2 12h12" fill="none" strokeLinecap="round" />
-          <circle cx="10" cy="4" r="1.6" />
-          <circle cx="5.5" cy="8" r="1.6" />
-          <circle cx="11" cy="12" r="1.6" />
-        </svg>
+        // Two sliders (#542).
+        <GamutIcon name="panel-options" />
       }
     >
       <section className="settings-section">

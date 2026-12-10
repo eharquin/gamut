@@ -73,7 +73,7 @@ To be completed on the supported browsers of the 0.1.0 record with the
 
 - [ ] Select PGA from the algebra menu in the middle of the expression toolbar; confirm it reads `PGA`, with
   `Projective Geometric Algebra` as its accessible name, and the algebra information dialog, that the expressions are kept (a graph
-  saved in My library asks first), and that one undo restores the previous
+  saved in My graphs asks first), and that one undo restores the previous
   algebra.
 - [ ] Build the documented example by keyboard and confirm every reported
   classification, position, weight, and equation.

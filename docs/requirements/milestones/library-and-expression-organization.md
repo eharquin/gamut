@@ -33,10 +33,10 @@ library archive is new); and new interface written outside `App.tsx`.
 
 A user, without developer tools, shall be able to:
 
-- open the library panel from **Library**, browse **My library** and
+- open the library panel from **Library**, browse **My graphs** and
   **Examples**, open a graph or an example, and add an example to **My
   library**;
-- organize **My library** in nested folders, move graphs between folders by
+- organize **My graphs** in nested folders, move graphs between folders by
   menu and by drag and drop, filter the panel by algebra, and browse the
   fixed folder tree of **Examples**;
 - export the whole library as a `.zip` archive and import it, by **Import
@@ -80,12 +80,12 @@ excluded.
   hidden-value interfaces are separate components and hooks
   ([#274](https://github.com/eharquin/gamut/issues/274)).
 - **LEO-002 — Library panel:** The library panel satisfies STORE-014 and
-  A11Y-010: it opens on **My library**, keeps every 0.2.0 library action,
+  A11Y-010: it opens on **My graphs**, keeps every 0.2.0 library action,
   filters by algebra (All, VGA, PGA), resizes the viewport instead of
   covering it at 720 CSS pixels and above, and behaves as specified in a
   temporary session
   ([#266](https://github.com/eharquin/gamut/issues/266)).
-- **LEO-003 — Library folders:** Folders in **My library** and **Examples**
+- **LEO-003 — Library folders:** Folders in **My graphs** and **Examples**
   satisfy STORE-016 and A11Y-011. Tests show that an index written by 0.3.0
   keeps every entry under the 0.2.0 parsing rules, that a 0.2.0 index opens
   unchanged at the root, that a graph saved from 0.2.0 moves to the root, and

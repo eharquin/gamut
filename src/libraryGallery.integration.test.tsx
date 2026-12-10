@@ -31,8 +31,9 @@ const openLibrary = () => {
 }
 const saveAs = (name: string) => {
   fireEvent.click(screen.getByRole('button', { name: /^Save( \(unsaved changes\))?$/ }))
-  fireEvent.change(within(panel()).getByRole('textbox', { name: 'Graph name' }), { target: { value: name } })
-  fireEvent.click(within(panel()).getByRole('button', { name: 'Save' }))
+  const field = screen.getByRole('textbox', { name: 'Open graph name' })
+  fireEvent.change(field, { target: { value: name } })
+  fireEvent.keyDown(field, { key: 'Enter' })
 }
 const width = () => panel().style.getPropertyValue('--library-width')
 const edge = () => within(panel()).getByRole('separator', { name: 'Resize library panel' })
@@ -136,11 +137,13 @@ describe('library gallery (STORE-014)', () => {
     const library = openLibrary()
     const open = within(library).getByRole('button', { name: 'Open Rotation talk' })
     expect(open).toHaveAttribute('aria-current', 'true')
-    expect(open.querySelector('.library-open-badge')).toHaveTextContent('Open')
+    // The outline of its card marks it; no Open badge (#542).
+    expect(open.closest('li')).toHaveClass('is-open')
+    expect(open).not.toHaveTextContent('Open')
 
     fireEvent.click(within(library).getByRole('tab', { name: 'Examples' }))
     fireEvent.click(within(library).getByRole('button', { name: 'Add Points and lines to my library' }))
-    fireEvent.click(within(library).getByRole('tab', { name: 'My library' }))
+    fireEvent.click(within(library).getByRole('tab', { name: 'My graphs' }))
     expect(within(library).getByRole('button', { name: 'Open Points and lines' })).toBeInTheDocument()
   })
 })

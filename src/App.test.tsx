@@ -12,10 +12,6 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { revealActions } from './test/libraryActions'
-import {
-  DEFAULT_OBJECT_STYLES,
-  paletteEntry,
-} from './components/appearancePalette'
 import { CLEAR_HOLD_MS } from './components/ClearExpressionsButton'
 import { LOGO_HOLD_MS } from './components/DocumentHeader'
 import { LIBRARY_OVERLAY_QUERY } from './components/LibraryPanel'
@@ -761,14 +757,14 @@ describe('VGA 2D vertical slice', () => {
     expect(zoom).toHaveValue('100%')
   })
 
-  it('keeps the zoom level read-only while the viewport is locked', () => {
+  it('hides the zoom level while the viewport is locked (#542)', () => {
     render(<App />)
-    const zoom = screen.getByRole('textbox', { name: 'Zoom level' })
+    expect(screen.getByRole('textbox', { name: 'Zoom level' })).toBeInTheDocument()
 
     lockViewport()
-    expect(zoom).toHaveAttribute('readonly')
+    expect(screen.queryByRole('textbox', { name: 'Zoom level' })).not.toBeInTheDocument()
     unlockViewport()
-    expect(zoom).not.toHaveAttribute('readonly')
+    expect(screen.getByRole('textbox', { name: 'Zoom level' })).toBeInTheDocument()
   })
 
   it('locks mouse and keyboard navigation, then restores it after unlocking', () => {
@@ -792,9 +788,11 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.pointerMove(canvas, { pointerId: 4, clientX: 400, clientY: 240 })
     fireEvent.pointerUp(canvas, { pointerId: 4 })
     expect(vector).toHaveAttribute('x1', '320')
-    expect(screen.getByText('100%', { selector: 'output' })).toBeInTheDocument()
+    // Nor is the zoom level (#542); unlocked, it reads 100 % still.
+    expect(screen.queryByRole('textbox', { name: 'Zoom level' })).toBeNull()
 
     unlockViewport()
+    expect(screen.getByRole('textbox', { name: 'Zoom level' })).toHaveValue('100%')
     expect(screen.getByText('Viewport unlocked.')).toBeInTheDocument()
     fireEvent.keyDown(canvas, { key: 'ArrowLeft' })
     expect(vector).toHaveAttribute('x1', '360')
@@ -2559,15 +2557,14 @@ describe('VGA 2D vertical slice', () => {
     render(<App />)
     const hide = screen.getByRole('button', { name: 'Hide Vector' })
     expect(hide).toHaveAttribute('aria-pressed', 'true')
-    expect(hide.querySelector('svg.visibility-icon')).not.toBeNull()
-    expect(hide.querySelector('.visibility-icon-slash')).toBeNull()
+    expect(hide.querySelector('svg.visibility-icon')).toHaveAttribute('data-icon', 'visible')
     hide.focus()
     expect(hide).toHaveFocus()
 
     fireEvent.click(hide)
     const show = screen.getByRole('button', { name: 'Show Vector' })
     expect(show).toHaveAttribute('aria-pressed', 'false')
-    expect(show.querySelector('.visibility-icon-slash')).not.toBeNull()
+    expect(show.querySelector('svg.visibility-icon')).toHaveAttribute('data-icon', 'hidden')
     expect(show.closest('.expression-item')).toHaveClass('is-hidden')
 
     // jsdom does not evaluate :hover, :focus-within, or media queries, so the
@@ -3075,30 +3072,6 @@ describe('VGA 2D vertical slice', () => {
     expect(screen.queryByRole('button', { name: 'Make canvas square' })).toBeNull()
   })
 
-  it('opens the VGA algebra information and restores focus on Escape', () => {
-    render(<App />)
-
-    const trigger = screen.getByRole('button', { name: 'Algebra information' })
-    fireEvent.click(trigger)
-
-    const dialog = screen.getByRole('dialog', {
-      name: 'Vector Geometric Algebra ℝ(2,0,0)',
-    })
-    expect(dialog).toHaveTextContent('Basis & metric')
-    expect(dialog).toHaveTextContent('Cayley table')
-    expect(dialog).toHaveTextContent('Geometric interpretation')
-    expect(dialog).toHaveTextContent('Sub-algebras')
-    expect(dialog).not.toHaveTextContent('Available operations')
-    expect(dialog).not.toHaveTextContent('involution(A)')
-    // Its close button names what it closes (#519).
-    expect(within(dialog).getByRole('button', { name: 'Close Vector Geometric Algebra ℝ(2,0,0)' })).toHaveAttribute('title', 'Close')
-
-    fireEvent.keyDown(document, { key: 'Escape' })
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(trigger).toHaveFocus()
-  })
-
   it('switches algebra from the capsule menu, keeping the expressions of a graph never saved', () => {
     render(<App />)
     const source = screen.getByRole('textbox', { name: 'Expression 1' })
@@ -3179,32 +3152,6 @@ describe('VGA 2D vertical slice', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(badge).toHaveFocus()
-  })
-
-  it('keeps only the algebra in the algebra dialog, without colors, constructors, or source spellings', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    render(<App />)
-    const vga = () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Algebra information' }))
-      return screen.getByRole('dialog', { name: 'Vector Geometric Algebra ℝ(2,0,0)' })
-    }
-    let dialog = vga()
-    expect(dialog).toHaveTextContent('a·e1 + b·e2')
-    expect(dialog).not.toHaveTextContent('Object colors')
-    expect(dialog).not.toHaveTextContent(/render|parallelogram|positionable|separate position/i)
-    for (const [, style] of DEFAULT_OBJECT_STYLES)
-      expect(dialog).not.toHaveTextContent(paletteEntry(style)?.name ?? style)
-    expect(dialog.querySelector('.object-color-swatch')).toBeNull()
-    fireEvent.keyDown(document, { key: 'Escape' })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
-    fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
-    fireEvent.click(screen.getByRole('button', { name: 'Algebra information' }))
-    dialog = screen.getByRole('dialog', { name: 'Projective Geometric Algebra ℝ(2,0,1)' })
-    expect(dialog).toHaveTextContent('w·e12 − x·e02 + y·e01')
-    expect(dialog).toHaveTextContent('y·e01 − x·e02')
-    expect(dialog).toHaveTextContent('A ∨ B = J(J(A) ∧ J(B))')
-    expect(dialog).not.toHaveTextContent(/ipoint|point\(|line\(|A & B|e20|normalization|Object colors/)
   })
 
   it('clears every expression after the clear control is held', () => {
@@ -5056,9 +5003,9 @@ describe('local library of named graphs (#212)', () => {
   const saveButton = () => screen.getByRole('button', { name: /^Save( \(unsaved changes\))?$/ })
   const saveAs = (name: string) => {
     fireEvent.click(saveButton())
-    const menu = libraryMenu()
-    fireEvent.change(within(menu).getByRole('textbox', { name: 'Graph name' }), { target: { value: name } })
-    fireEvent.click(within(menu).getByRole('button', { name: 'Save' }))
+    const field = screen.getByRole('textbox', { name: 'Open graph name' })
+    fireEvent.change(field, { target: { value: name } })
+    fireEvent.keyDown(field, { key: 'Enter' })
   }
   const source = () => screen.getByRole('textbox', { name: 'Expression 1' })
   const nameField = () => screen.getByRole('textbox', { name: 'Open graph name' })
@@ -5176,20 +5123,22 @@ describe('local library of named graphs (#212)', () => {
     ])
   })
 
-  it('names a graph never saved “Untitled” and marks unsaved changes on Save', () => {
+  it('names a graph never saved “Untitled graph” and marks unsaved changes on Save', () => {
     render(<App />)
     expect(nameField()).toHaveValue('')
-    expect(nameField()).toHaveAttribute('placeholder', 'Untitled')
-    expect(document.title).toBe('Untitled · GAMUT')
+    expect(nameField()).toHaveAttribute('placeholder', 'Untitled graph')
+    expect(document.title).toBe('Untitled graph · GAMUT')
     expect(saveButton()).toHaveAttribute('title', 'Save (unsaved changes) (Ctrl/Cmd+S)')
-    expect(saveButton().querySelector('.unsaved-dot')).not.toBeNull()
+    // Save is a word, filled in blue while there are unsaved changes (#542).
+    expect(saveButton()).toHaveTextContent('Save')
+    expect(saveButton()).toHaveClass('has-unsaved-changes')
 
     saveAs('Rotation talk')
     expect(nameField()).toHaveValue('Rotation talk')
     expect(document.title).toBe('Rotation talk · GAMUT')
     expect(saveButton()).toHaveAccessibleName('Save')
     expect(saveButton()).toHaveAttribute('title', 'Save (Ctrl/Cmd+S)')
-    expect(saveButton().querySelector('.unsaved-dot')).toBeNull()
+    expect(saveButton()).not.toHaveClass('has-unsaved-changes')
 
     // Zooming and panning are view settings, not changes to save.
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
@@ -5246,7 +5195,7 @@ describe('local library of named graphs (#212)', () => {
     switchToPga()
     expect(confirm).toHaveBeenCalledOnce()
     // One question; its expression is valid in both algebras, so it only names the save (#509).
-    expect(confirm.mock.calls[0][0]).toBe('“Two algebras” is saved in My library as a VGA graph; saving it then stores it as a PGA graph.\n\nSwitch to PGA? One undo switches back.')
+    expect(confirm.mock.calls[0][0]).toBe('“Two algebras” is saved in My graphs as a VGA graph; saving it then stores it as a PGA graph.\n\nSwitch to PGA? One undo switches back.')
     expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
     expect(saveButton()).toHaveAccessibleName('Save')
 
@@ -5287,11 +5236,11 @@ describe('local library of named graphs (#212)', () => {
       act(() => { source().dispatchEvent(event) })
       return event
     }
-    // The first save asks for a name in the library panel, instead of the browser's Save page.
+    // The first save asks for a name in the header, instead of the browser's Save page.
     expect(pressSave({ ctrlKey: true }).defaultPrevented).toBe(true)
-    const menu = libraryMenu()
-    fireEvent.change(within(menu).getByRole('textbox', { name: 'Graph name' }), { target: { value: 'Shortcut' } })
-    fireEvent.click(within(menu).getByRole('button', { name: 'Save' }))
+    expect(nameField()).toHaveFocus()
+    fireEvent.change(nameField(), { target: { value: 'Shortcut' } })
+    fireEvent.keyDown(nameField(), { key: 'Enter' })
     expect(index()).toMatchObject([{ name: 'Shortcut' }])
     // Later saves store the current revision at once, with Cmd on a Mac.
     fireEvent.change(source(), { target: { value: 'vector(7, 8)' } })
@@ -5306,10 +5255,7 @@ describe('local library of named graphs (#212)', () => {
   it('keeps the library panel open after a save when the user had opened it', () => {
     render(<App />)
     openLibrary()
-    fireEvent.click(saveButton())
-    const name = within(libraryMenu()).getByRole('textbox', { name: 'Graph name' })
-    fireEvent.change(name, { target: { value: 'Open panel' } })
-    fireEvent.click(within(libraryMenu()).getByRole('button', { name: 'Save' }))
+    saveAs('Open panel')
     expect(screen.getByText('Saved “Open panel” to the library.')).toBeInTheDocument()
     expect(within(libraryMenu()).getByRole('button', { name: 'Open Open panel' })).toHaveAttribute('aria-current', 'true')
 
@@ -5320,19 +5266,32 @@ describe('local library of named graphs (#212)', () => {
     expect(stored('local-document').items[0].source).toBe('vector(5, 6)')
   })
 
-  it('asks for a name in the library panel the first time, then saves under the title', () => {
+  it('asks for a name in the header the first time, then opens the library on the saved graph (#542)', () => {
     const prompt = vi.spyOn(window, 'prompt')
     render(<App />)
     fireEvent.click(saveButton())
-    const menu = libraryMenu()
-    const name = within(menu).getByRole('textbox', { name: 'Graph name' })
-    expect(name).toHaveValue('Untitled document')
-    expect(name).toHaveFocus()
-    fireEvent.change(name, { target: { value: 'Rotation talk' } })
-    fireEvent.click(within(menu).getByRole('button', { name: 'Save' }))
-    expect(prompt).not.toHaveBeenCalled()
+    // The name field of the header takes the focus with a name; the library stays closed.
+    expect(nameField()).toHaveValue('Untitled graph')
+    expect(nameField()).toHaveFocus()
     expect(screen.queryByRole('region', { name: 'Library' })).not.toBeInTheDocument()
+    // Escape, or leaving the field, saves nothing.
+    fireEvent.keyDown(nameField(), { key: 'Escape' })
+    expect(nameField()).toHaveValue('')
+    expect(window.localStorage.getItem('gamut.library.v1')).toBeNull()
+    fireEvent.click(saveButton())
+    fireEvent.blur(nameField())
+    expect(nameField()).toHaveValue('')
+    expect(window.localStorage.getItem('gamut.library.v1')).toBeNull()
+
+    fireEvent.click(saveButton())
+    fireEvent.change(nameField(), { target: { value: 'Rotation talk' } })
+    fireEvent.keyDown(nameField(), { key: 'Enter' })
+    expect(prompt).not.toHaveBeenCalled()
     expect(screen.getByText('Saved “Rotation talk” to the library.')).toBeInTheDocument()
+    expect(nameField()).toHaveValue('Rotation talk')
+    // Enter opens the library on My graphs.
+    expect(within(libraryMenu()).getByRole('tab', { name: 'My graphs' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
 
     // The next save does not ask again, and stores the current revision.
     fireEvent.change(source(), { target: { value: 'vector(5, 6)' } })
@@ -5345,7 +5304,31 @@ describe('local library of named graphs (#212)', () => {
     expect(open).toHaveAttribute('aria-current', 'true')
     expect(open.closest('li')!.querySelector('time')).toHaveAttribute('dateTime', expect.stringMatching(/^\d{4}-\d\d-\d\dT/))
     // Each graph shows its algebra, which the filter replaces as grouping (#266).
-    expect(open.closest('li')!.querySelector('.library-algebra')).toHaveTextContent('VGA · 2D')
+    expect(open.closest('li')!.querySelector('.library-algebra')).toHaveTextContent(/^VGA$/)
+  })
+
+  it('offers Untitled graph, then Untitled graph 1, 2…, and saves on a second Save as on Enter (#542)', () => {
+    render(<App />)
+    // A second Save saves under the name offered, and opens the library.
+    fireEvent.click(saveButton())
+    expect(nameField()).toHaveValue('Untitled graph')
+    fireEvent.click(saveButton())
+    expect(index()).toMatchObject([{ name: 'Untitled graph' }])
+    expect(nameField()).toHaveValue('Untitled graph')
+    expect(within(libraryMenu()).getByRole('button', { name: 'Open Untitled graph' })).toHaveAttribute('aria-current', 'true')
+
+    // The next graphs are numbered; a name typed is kept by the second Save.
+    fireEvent.click(within(libraryMenu()).getByRole('button', { name: 'New graph' }))
+    fireEvent.click(saveButton())
+    expect(nameField()).toHaveValue('Untitled graph 1')
+    fireEvent.keyDown(nameField(), { key: 'Enter' })
+    fireEvent.click(within(libraryMenu()).getByRole('button', { name: 'New graph' }))
+    fireEvent.click(saveButton())
+    expect(nameField()).toHaveValue('Untitled graph 2')
+    fireEvent.change(nameField(), { target: { value: 'Typed' } })
+    fireEvent.click(saveButton())
+    expect(index().map((entry: { name: string }) => entry.name).sort()).toEqual(['Typed', 'Untitled graph', 'Untitled graph 1'])
+    expect(nameField()).toHaveValue('Typed')
   })
 
   it('opens a new graph unlocked, whatever the lock of the graph that was open (#524)', () => {
@@ -5408,6 +5391,8 @@ describe('local library of named graphs (#212)', () => {
     fireEvent.click(within(menu).getByRole('button', { name: 'Delete First copy' }))
     const deletion = within(menu).getByRole('alertdialog', { name: 'Confirm' })
     expect(deletion).toHaveTextContent('Delete “First copy” from the library?')
+    // It is asked on the card of the graph, not at the top of the panel (#542).
+    expect(deletion.closest('li')).toBe(within(menu).getByRole('button', { name: 'Open First copy' }).closest('li'))
     fireEvent.click(within(deletion).getByRole('button', { name: 'Cancel' }))
     expect(within(menu).getByRole('button', { name: 'Open First copy' })).toBeInTheDocument()
     revealActions(menu, 'Actions for First copy')
@@ -5483,7 +5468,7 @@ describe('local library of named graphs (#212)', () => {
     expect(window.localStorage.getItem('gamut.library.v1')).toBeNull()
     expect(within(menu).getByRole('button', { name: 'Open Former scene' })).toHaveAttribute('aria-current', 'true')
     expect(within(menu).getByRole('button', { name: 'Open Points' }).closest('li')!.querySelector('.library-algebra'))
-      .toHaveTextContent('PGA · 2D')
+      .toHaveTextContent(/^PGA$/)
     // The algebra filter replaces the grouping by algebra.
     fireEvent.click(within(menu).getByRole('button', { name: 'PGA' }))
     expect(within(menu).getAllByRole('button', { name: /^Open / }).map((button) => button.getAttribute('aria-label')))
@@ -5526,7 +5511,7 @@ describe('local library of named graphs (#212)', () => {
   describe('library panel (#266)', () => {
     const libraryButton = () => screen.getByRole('button', { name: 'Library' })
 
-    it('is a labelled region beside the viewport, opens on My library, and returns focus on close', () => {
+    it('is a labelled region beside the viewport, opens on My graphs, and returns focus on close', () => {
       render(<App />)
       libraryButton().focus()
       fireEvent.click(libraryButton())
@@ -5536,10 +5521,10 @@ describe('local library of named graphs (#212)', () => {
       // Docked next to the workspace, which resizes instead of being covered.
       expect(panel).not.toHaveClass('is-overlay')
       expect(panel.parentElement).toBe(screen.getByRole('main').parentElement)
-      const mine = within(panel).getByRole('tab', { name: 'My library' })
+      const mine = within(panel).getByRole('tab', { name: 'My graphs' })
       expect(mine).toHaveAttribute('aria-selected', 'true')
       expect(mine).toHaveFocus()
-      expect(within(panel).getByRole('tabpanel')).toHaveAccessibleName('My library')
+      expect(within(panel).getByRole('tabpanel')).toHaveAccessibleName('My graphs')
 
       // Arrow keys move between the sections.
       fireEvent.keyDown(mine, { key: 'ArrowRight' })
@@ -5678,10 +5663,10 @@ describe('local library of named graphs (#212)', () => {
       expect(index()).toHaveLength(2)
 
       // An example opened unchanged is left without confirmation (#266).
-      // Opened again, the panel shows My library.
+      // Opened again, the panel shows My graphs.
       fireEvent.click(libraryButton())
       panel = openLibrary()
-      expect(within(panel).getByRole('tab', { name: 'My library' })).toHaveAttribute('aria-selected', 'true')
+      expect(within(panel).getByRole('tab', { name: 'My graphs' })).toHaveAttribute('aria-selected', 'true')
       expect(within(panel).getByRole('button', { name: 'Open VGA 2D Rotation Example' })).not.toHaveAttribute('aria-current')
       fireEvent.click(within(panel).getByRole('tab', { name: 'Examples' }))
       fireEvent.click(within(panel).getByRole('button', { name: 'Open example VGA 2D Rotation Example' }))

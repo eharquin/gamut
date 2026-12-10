@@ -1,25 +1,73 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
+import { studioColor } from './appearancePalette'
+import { GamutIcon } from './icons/GamutIcon'
+import type { NameRequest } from '../hooks/useLibrarySession'
 
 export type GraphNameFieldProps = Readonly<{
-  /** The open graph's name, or `''` for a graph never saved, shown as “Untitled”. */
+  /** The open graph's name, or `''` for a graph never saved, shown as “Untitled graph”. */
   name: string
   /** Set in a temporary scene-link session, whose label the field shows read-only. */
   temporaryLabel: string | null
   /** Called with a new, non-empty name when the field is confirmed. */
   onRename(name: string): void
+  /** Set when Save asks for the name of a graph never saved (#542). */
+  nameRequest?: NameRequest | null
+  /** The name asked for by Save, confirmed with Enter. */
+  onNameConfirm?(name: string): void
+  /** Save's question left with Escape or by leaving the field: nothing is saved. */
+  onNameCancel?(): void
+  /** Follows the name typed while Save asks for it, which a second Save confirms. */
+  onNameDraft?(name: string): void
 }>
 
 /**
  * The open graph's name, left of Save (#212). Clicking it edits the name;
  * Enter or leaving the field confirms it, and Escape restores it.
+ *
+ * Save on a graph never saved asks for its name here (#542): the field takes
+ * the focus with a name selected, and Enter or Save again saves it; Escape or
+ * leaving the field saves nothing. A temporary scene is named the same way.
  */
-export function GraphNameField({ name, temporaryLabel, onRename }: GraphNameFieldProps) {
+export function GraphNameField({ name, temporaryLabel, onRename, nameRequest = null, onNameConfirm, onNameCancel, onNameDraft }: GraphNameFieldProps) {
   const [draft, setDraft] = useState(name)
   const editing = useRef(false)
+  const inputRef = useRef<HTMLInputElement>(null)
   // The shown name follows the open graph unless the user is editing it.
   useEffect(() => {
     if (!editing.current) setDraft(name)
   }, [name])
+  // A request from Save starts from the graph's title; the focus follows once the field shows it.
+  const focusRequest = useRef<number | null>(null)
+  const requested = useRef(false)
+  useEffect(() => {
+    if (!nameRequest) {
+      // Confirmed by Save, the request ends outside the field: it shows the graph's name again.
+      if (requested.current) {
+        requested.current = false
+        editing.current = false
+        setDraft(name)
+      }
+      return
+    }
+    requested.current = true
+    editing.current = true
+    setDraft(nameRequest.initialName)
+    onNameDraft?.(nameRequest.initialName)
+    focusRequest.current = nameRequest.id
+    // The name is read when the request starts or ends, not on each rename.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nameRequest])
+  useEffect(() => {
+    if (focusRequest.current === null || inputRef.current === null) return
+    focusRequest.current = null
+    inputRef.current.focus()
+    inputRef.current.select()
+  })
+  const restore = () => {
+    requested.current = false
+    editing.current = false
+    setDraft(name)
+  }
   const commit = () => {
     editing.current = false
     const next = draft.trim()
@@ -27,6 +75,16 @@ export function GraphNameField({ name, temporaryLabel, onRename }: GraphNameFiel
     else setDraft(name)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (nameRequest && (event.key === 'Enter' || event.key === 'Escape')) {
+      event.preventDefault()
+      event.stopPropagation()
+      const next = draft.trim()
+      if (event.key === 'Enter' && !next) return
+      restore()
+      if (event.key === 'Enter') onNameConfirm?.(next)
+      else onNameCancel?.()
+      return
+    }
     if (event.key === 'Enter') {
       event.preventDefault()
       event.currentTarget.blur()
@@ -41,7 +99,7 @@ export function GraphNameField({ name, temporaryLabel, onRename }: GraphNameFiel
   }
   // Inputs do not truncate their text with an ellipsis in every browser, so
   // the name is drawn by a truncated copy while the field is not edited.
-  if (temporaryLabel !== null) {
+  if (temporaryLabel !== null && !nameRequest) {
     return (
       <span className="graph-name-field">
         <input
@@ -58,11 +116,13 @@ export function GraphNameField({ name, temporaryLabel, onRename }: GraphNameFiel
   return (
     <span className="graph-name-field">
       <input
-        className={`graph-name${name === '' ? ' is-placeholder' : ''}`}
+        ref={inputRef}
+        className={`graph-name${name === '' && !nameRequest ? ' is-placeholder' : ''}`}
         value={draft}
-        placeholder="Untitled"
+        placeholder="Untitled graph"
         aria-label="Open graph name"
-        title={name === '' ? 'Name this graph to save it in the library' : 'Rename this graph'}
+        title={nameRequest ? 'Name this graph, then press Enter to save it in the library'
+          : name === '' ? 'Name this graph to save it in the library' : 'Rename this graph'}
         spellCheck={false}
         onFocus={(event) => {
           editing.current = true
@@ -71,9 +131,13 @@ export function GraphNameField({ name, temporaryLabel, onRename }: GraphNameFiel
         onChange={(event) => {
           editing.current = true
           setDraft(event.target.value)
+          if (nameRequest) onNameDraft?.(event.target.value)
         }}
         onBlur={() => {
-          if (editing.current) commit()
+          if (nameRequest) {
+            restore()
+            onNameCancel?.()
+          } else if (editing.current) commit()
         }}
         onKeyDown={onKeyDown}
       />
@@ -92,28 +156,31 @@ export type LibraryCommandProps = Readonly<{
   libraryOpen: boolean
   saveRef: RefObject<HTMLButtonElement | null>
   libraryRef: RefObject<HTMLButtonElement | null>
+  /** Set while Save asks for a name: pressing Save leaves the focus in the name field, and saves (#542). */
+  naming?: boolean
 }>
 
-/** Save, with a dot while the open graph has unsaved changes, and Library (#212). */
-export function LibraryCommands({ onSave, unsavedChanges, onLibrary, libraryOpen, saveRef, libraryRef }: LibraryCommandProps) {
+/**
+ * Save, a text button filled in blue while the open graph has unsaved
+ * changes, and Library, a folder open while its panel is open (#212, #542).
+ */
+export function LibraryCommands({ onSave, unsavedChanges, onLibrary, libraryOpen, saveRef, libraryRef, naming = false }: LibraryCommandProps) {
   const saveLabel = unsavedChanges ? 'Save (unsaved changes)' : 'Save'
   return (
     <>
       <button
         ref={saveRef}
         type="button"
-        className="settings-menu-button document-command-button save-button"
+        className={`settings-menu-button document-command-button save-button${unsavedChanges ? ' has-unsaved-changes' : ''}`}
+        style={unsavedChanges ? { '--save-unsaved': studioColor('blue-4') } as CSSProperties : undefined}
         aria-label={saveLabel}
         title={`${saveLabel} (Ctrl/Cmd+S)`}
         aria-keyshortcuts="Control+S Meta+S"
+        // The name field keeps the focus, so that leaving it does not cancel the name.
+        onMouseDown={naming ? (event) => event.preventDefault() : undefined}
         onClick={onSave}
       >
-        {/* A floppy disk. */}
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2.75 3.5c0-.41.34-.75.75-.75h7.19l2.56 2.56v7.19c0 .41-.34.75-.75.75h-9c-.41 0-.75-.34-.75-.75z" fill="none" strokeLinejoin="round" />
-          <path d="M5.25 2.75v3h4.5v-3M5 13.25v-4h6v4" fill="none" strokeLinejoin="round" />
-        </svg>
-        {unsavedChanges && <span className="unsaved-dot" aria-hidden="true" />}
+        Save
       </button>
       <button
         ref={libraryRef}
@@ -125,10 +192,7 @@ export function LibraryCommands({ onSave, unsavedChanges, onLibrary, libraryOpen
         aria-controls={libraryOpen ? 'library-panel' : undefined}
         onClick={onLibrary}
       >
-        {/* Three books on a shelf. */}
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2.5 13.5h11M3.5 13.5v-10h2.5v10M6 13.5v-8h2.5v8M9.25 13.35l-1.1-7.6 2.45-.35 1.1 7.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <GamutIcon name={libraryOpen ? 'library-open' : 'library-closed'} />
       </button>
     </>
   )
@@ -155,11 +219,7 @@ export function CopyLinkButton({ onCopyLink, sharing }: CopyLinkButtonProps) {
       disabled={sharing}
       onClick={onCopyLink}
     >
-      {/* A chain link. */}
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M6.9 9.1a2.6 2.6 0 0 0 3.68 0l2.45-2.45a2.6 2.6 0 0 0-3.68-3.68l-.85.85" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M9.1 6.9a2.6 2.6 0 0 0-3.68 0L2.97 9.35a2.6 2.6 0 0 0 3.68 3.68l.85-.85" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <GamutIcon name="copy-link" />
     </button>
   )
 }
