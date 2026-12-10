@@ -7,7 +7,7 @@ environment for writing multivector expressions and turning them into
 interactive geometric constructions. It is developed as part of PhD research
 and is intended for geometric-algebra research, exploration, and learning.
 
-> **Project status:** Release `0.6.7` shares graphs and whole projects
+> **Project status:** Release `0.6.8` shares graphs and whole projects
 > through GitHub Gists, with short `#gist=` links, and lets the owner of a
 > gist edit its project from the application. It builds on `0.6.0`,
 > which re-evaluates only what a change reaches and adds colors to the
@@ -94,6 +94,12 @@ published stable release deploys the public site automatically; a maintainer
 may also deploy a chosen ref by hand, for browser testing before a release.
 
 ## Release status
+
+Release `0.6.8` draws the interface icons as GAMUT graphs, generated from
+their graphs in `docs/icons/`. The first **Save** names the graph in the
+header, the library's own section becomes **My graphs**, and each library
+preview is painted in its graph's theme
+([0.6.8 release notes](docs/releases/0.6.8.md)).
 
 Release `0.6.7` tidies the interface: the canvas gets its own options behind
 a wrench, with the lock of the view, now saved in the graph; the expression
