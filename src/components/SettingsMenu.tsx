@@ -25,12 +25,21 @@ export const MAX_OBJECT_SCALE = 4
 
 export type PanelStyle = 'lines' | 'cards' | 'text'
 
+/** The display frames of the active algebra, and the one chosen (ALG-038). */
+export type DisplayFrameChoice = Readonly<{
+  choices: readonly Readonly<{ id: string; label: string }>[]
+  value: string
+}>
+
 type SettingsMenuProps = Readonly<{
   theme: ThemeMode
   onThemeChange(theme: ThemeMode): void
   /** The accent of the interface: ink (`none`) or a hue of the palette. */
   accent?: InterfaceAccent
   onAccentChange?(accent: InterfaceAccent): void
+  /** Shown only for an algebra that declares several display frames, such as CGA(2). */
+  displayFrames?: DisplayFrameChoice | null
+  onDisplayFrameChange?(frameId: string): void
   /** Whether a canvas is shown, for the performance monitor; false in NoViz. */
   renderingSettings?: boolean
   /** Whether the performance monitor is shown over the canvas, a per-browser preference. */
@@ -103,6 +112,8 @@ export function SettingsMenu({
   onThemeChange,
   accent = 'none',
   onAccentChange,
+  displayFrames = null,
+  onDisplayFrameChange,
   renderingSettings = true,
   performanceMonitor = false,
   onPerformanceMonitorChange,
@@ -134,6 +145,22 @@ export function SettingsMenu({
         </label>
         {onAccentChange && <AccentPicker accent={accent} onChange={onAccentChange} />}
       </section>
+      {displayFrames && onDisplayFrameChange && (
+        <section className="settings-section">
+          <h3>Values</h3>
+          {/* A frame changes how values are written, never the values (ALG-038). */}
+          <label className="settings-row">
+            <span className="settings-row-label">Basis</span>
+            <select
+              className="settings-select"
+              value={displayFrames.value}
+              onChange={(event) => onDisplayFrameChange(event.target.value)}
+            >
+              {displayFrames.choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>
+        </section>
+      )}
       {renderingSettings && onPerformanceMonitorChange && (
         <section className="settings-section">
           <h3>Diagnostics</h3>

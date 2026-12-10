@@ -3,7 +3,7 @@ import { useHoldToConfirm } from '../hooks/useHoldToConfirm'
 import type { ThemeMode } from '../document/canonicalDocument'
 import type { InterfaceAccent } from '../presentation/interfaceAccent'
 import { CopyLinkButton, GraphNameField, LibraryCommands } from './DocumentCommands'
-import { SettingsMenu } from './SettingsMenu'
+import { SettingsMenu, type DisplayFrameChoice } from './SettingsMenu'
 import { GamutLogo } from './GamutLogo'
 import { DiscardConfirm } from './DiscardConfirm'
 import { GamutIcon } from './icons/GamutIcon'
@@ -36,6 +36,8 @@ export type DocumentHeaderActions = Readonly<{
   copyLink(): void
   changeTheme(theme: ThemeMode): void
   changeAccent(accent: InterfaceAccent): void
+  /** Chooses the display frame of the active algebra, a per-browser preference. */
+  changeDisplayFrame(frameId: string): void
   changePerformanceMonitor(shown: boolean): void
   /** Shows the graphs of the open project, in the Project section of the library. */
   showProject(): void
@@ -80,6 +82,8 @@ export type DocumentHeaderProps = Readonly<{
   theme: ThemeMode
   /** The accent of the interface, a per-browser preference. */
   accent: InterfaceAccent
+  /** The display frames of the active algebra when it declares several, and the chosen one; null otherwise. */
+  displayFrames?: DisplayFrameChoice | null
   /** Whether the performance monitor is shown over the canvas, a per-browser preference. */
   performanceMonitor: boolean
   /** Whether a canvas is shown (false in NoViz), for the performance monitor. */
@@ -109,6 +113,7 @@ export function DocumentHeader({
   sharing,
   theme,
   accent,
+  displayFrames = null,
   performanceMonitor,
   renderingSettings,
   project = null,
@@ -242,6 +247,8 @@ export function DocumentHeader({
               onThemeChange={actions.changeTheme}
               accent={accent}
               onAccentChange={actions.changeAccent}
+              displayFrames={displayFrames}
+              onDisplayFrameChange={actions.changeDisplayFrame}
               renderingSettings={renderingSettings}
               performanceMonitor={performanceMonitor}
               onPerformanceMonitorChange={actions.changePerformanceMonitor}

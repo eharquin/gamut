@@ -20,6 +20,8 @@ type ExpressionReferenceProps = Readonly<{
   /** Whether a new expression can still be added to the document. */
   canAdd: boolean
   onAdd: (example: ReferenceExample) => void
+  /** Rewrites a canonical result in the chosen display frame; results are shown as written without it. */
+  formatResult?: (inspection: string) => string
   onClose: () => void
 }>
 
@@ -72,6 +74,7 @@ export function ExpressionReference({
   algebraTopics,
   canAdd,
   onAdd,
+  formatResult,
   onClose,
 }: ExpressionReferenceProps) {
   const algebraName = algebraBadge.split(' ')[0]
@@ -168,6 +171,7 @@ export function ExpressionReference({
                             example={example}
                             canAdd={canAdd}
                             onAdd={onAdd}
+                            formatResult={formatResult}
                           />
                         ))}
                       </ul>
@@ -183,13 +187,16 @@ export function ExpressionReference({
   )
 }
 
-function ReferenceExampleRow({ example, canAdd, onAdd }: Readonly<{
+function ReferenceExampleRow({ example, canAdd, onAdd, formatResult }: Readonly<{
   example: ReferenceExample
   canAdd: boolean
   onAdd: (example: ReferenceExample) => void
+  formatResult?: (inspection: string) => string
 }>) {
   const setup = isSetupExample(example)
-  const result = example.positionInvalid ? 'position diagnostic' : example.inspection
+  const result = example.positionInvalid
+    ? 'position diagnostic'
+    : example.inspection !== undefined && formatResult ? formatResult(example.inspection) : example.inspection
   return (
     <li className={`reference-example${setup ? ' is-setup' : ''}`}>
       <span>
