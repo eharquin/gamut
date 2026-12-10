@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { GamutIcon } from './icons/GamutIcon'
 
 type AddMenuProps = Readonly<{
   /** The + button, which opens the menu and takes focus back after an action. */
@@ -10,7 +11,8 @@ type AddMenuProps = Readonly<{
   onAddFolder(): void
 }>
 
-const PLUS = <path d="M9 3.5v11M3.5 9h11" strokeLinecap="round" />
+/** The icons of the menu's items, 1.5 times their former 15 px, as every icon since #542. */
+const MENU_ICON_SIZE = 22
 
 /** Two quotation marks, the character that makes a row a note. */
 function QuoteIcon({ size }: Readonly<{ size: number }>) {
@@ -99,22 +101,22 @@ export function AddMenu({ addButtonRef, full, onAddExpression, onAddComment, onA
           }
         }}
       >
-        <svg className="add-menu-icon" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">{PLUS}</svg>
+        <GamutIcon name="add" />
       </button>
       {open && (
         <div ref={menuRef} id="add-menu" className="add-menu-list" role="menu" aria-label="Add" onKeyDown={onMenuKeyDown}>
           <button type="button" role="menuitem" aria-label="Add expression" disabled={full} onClick={() => choose(onAddExpression)}>
-            <svg className="add-menu-icon" width="15" height="15" viewBox="0 0 18 18" aria-hidden="true">{PLUS}</svg>
+            <GamutIcon name="add" size={MENU_ICON_SIZE} className="add-menu-icon" />
             <span className="add-menu-label">Expression</span>
             <kbd aria-hidden="true">Enter</kbd>
           </button>
           <button type="button" role="menuitem" aria-label="Add comment" disabled={full} onClick={() => choose(onAddComment)}>
-            <QuoteIcon size={15} />
+            <QuoteIcon size={MENU_ICON_SIZE} />
             <span className="add-menu-label">Comment</span>
             <kbd aria-hidden="true">"</kbd>
           </button>
           <button type="button" role="menuitem" aria-label="New folder" onClick={() => choose(onAddFolder)}>
-            <FolderIcon size={15} />
+            <FolderIcon size={MENU_ICON_SIZE} />
             <span className="add-menu-label">Folder</span>
             <kbd aria-hidden="true">/</kbd>
           </button>

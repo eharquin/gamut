@@ -41,7 +41,7 @@ import {
 } from './zipArchive'
 
 /**
- * The whole of My library as one `.zip` archive (STORE-017), and the import
+ * The whole of My graphs as one `.zip` archive (STORE-017), and the import
  * of such an archive (STORE-018). The archive holds one canonical JSON
  * document per graph, in directories that reproduce the library folders, and
  * a manifest that is only a hint (SEC-011): names and identities come from

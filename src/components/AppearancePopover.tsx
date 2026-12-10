@@ -27,6 +27,7 @@ import { DEFAULT_FILL_OPACITY, DEFAULT_POINT_SIZE, DEFAULT_STROKE_WIDTHS, POINT_
 import { PointShape } from '../visualization/PointShape'
 import { DEFAULT_LABEL_DISTANCE, DEFAULT_LABEL_SIZE } from '../visualization/labels'
 import { ColorPicker } from './ColorPicker'
+import { GamutIcon } from './icons/GamutIcon'
 
 const POPOVER_WIDTH = 272
 /** Height assumed before the menu is measured, and where layout is unavailable. */
@@ -536,11 +537,8 @@ export function AppearancePopover({
                 title={visible ? 'Hide' : 'Show'}
                 onClick={() => onVisibleChange(!visible)}
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z" />
-                  <circle cx="8" cy="8" r="2" />
-                  {!visible && <path d="M2.5 13.5 13.5 2.5" />}
-                </svg>
+                {/* The eye of the rows (#542), at the size of the other icons of these switches. */}
+                <GamutIcon name={visible ? 'visible' : 'hidden'} size={16} />
                 <span aria-hidden="true">Visible</span>
               </button>
             )}
@@ -1162,9 +1160,7 @@ function HoldToDeleteButton({ label, onConfirm }: Readonly<{ label: string; onCo
       title="Hold to delete the folder and what it holds"
       {...hold.props}
     >
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5" />
-      </svg>
+      <GamutIcon name="delete" size={16} />
       <span aria-hidden="true">Delete folder</span>
     </button>
   )

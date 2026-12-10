@@ -16,6 +16,7 @@
     "verify": "npm run typecheck && npm run lint && npm run test && npm run build",
     "preview": "vite preview",
     "examples:regenerate": "node scripts/regenerate-examples.mjs",
+    "icons:generate": "node scripts/generate-icons.mjs",
     "bench": "vitest bench --run",
     "bench:graphs": "node bench/generate-graphs.mjs",
     "bench:snapshots": "node bench/generate-snapshots.mjs"

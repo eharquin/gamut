@@ -400,20 +400,39 @@
   opacity: 1;
 }
 
-.save-button {
-  position: relative;
+/* The framed buttons of the header hold the 24 px icons drawn as GAMUT graphs (#542). */
+.header-actions .settings-menu-button {
+  width: 32px;
+  height: 32px;
 }
 
-/* Unsaved changes: a small dot in the text color, in the free top-right corner of the floppy disk. */
-.unsaved-dot {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text);
-  pointer-events: none;
+/* Library, Copy link and Settings are plain icons: no border, a fill on hover only. */
+.header-actions .settings-menu-button:not(.save-button),
+.header-actions .settings-menu-button:not(.save-button):hover,
+.header-actions .settings-menu-button:not(.save-button).is-open {
+  border-color: transparent;
+}
+
+.header-actions .settings-menu-button:not(.save-button) {
+  background: transparent;
+}
+
+/* Save is a word: transparent while the open graph is saved, filled in blue-4 while it has unsaved changes. */
+.header-actions .save-button {
+  width: auto;
+  padding: 0 12px;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.header-actions .save-button.has-unsaved-changes,
+.header-actions .save-button.has-unsaved-changes:hover {
+  color: #fff;
+  background: var(--save-unsaved);
+  border-color: var(--save-unsaved);
 }
 
 .settings-menu-button:disabled,
@@ -524,6 +543,49 @@
   margin-left: auto;
 }
 
+/*
+ * The buttons of the divider (#538) sit in the top corner on either side of
+ * it, smaller, and greyed until hovered or focused (#542).
+ */
+.panel-toggle.panel-collapse,
+.panel-toggle.show-canvas,
+.panel-toggle.panel-expand,
+.panel-toggle.hide-canvas {
+  position: absolute;
+  top: 2px;
+  z-index: 9;
+  width: 22px;
+  height: 22px;
+  opacity: 0.45;
+  transition: opacity 120ms ease, color 120ms ease, background 120ms ease;
+}
+
+.panel-toggle.panel-collapse,
+.panel-toggle.show-canvas {
+  right: 2px;
+}
+
+.panel-toggle.panel-expand,
+.panel-toggle.hide-canvas {
+  left: 2px;
+}
+
+.panel-toggle.panel-collapse:is(:hover, :focus-visible),
+.panel-toggle.show-canvas:is(:hover, :focus-visible),
+.panel-toggle.panel-expand:is(:hover, :focus-visible),
+.panel-toggle.hide-canvas:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+/* Room for the corner button at the right of the panel toolbar. */
+.expression-panel .expression-toolbar:has(> .panel-toggle) {
+  padding-right: 30px;
+}
+
+.expression-panel.is-full-width .expression-toolbar:has(> .panel-toggle) {
+  padding-right: max(30px, calc((100% - 760px) / 2));
+}
+
 /* NoViz calculator (#55): the panel takes the whole workspace. */
 .expression-panel.is-full-width {
   flex: 1;
@@ -553,7 +615,7 @@
 .canvas-read-only {
   position: absolute;
   top: 8px;
-  left: 42px;
+  left: 32px;
   z-index: 9;
   display: inline-flex;
   align-items: center;
@@ -572,21 +634,6 @@
 .canvas-read-only svg path {
   stroke: currentColor;
   stroke-width: 1.5;
-}
-
-.hide-canvas {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 9;
-}
-
-/* At the left edge of the canvas, where the panel went. */
-.panel-expand {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 9;
 }
 
 /* On the canvas, like the viewport lock: no fill or border until hovered. */
@@ -3589,16 +3636,16 @@ span.object-kind {
   display: grid;
   place-items: center;
   padding: 0;
-  color: var(--accent);
+  color: var(--text);
   background: transparent;
-  border: 1px solid var(--accent-border);
+  border: 2px solid var(--border-strong);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .add-menu-main:hover,
 .add-menu-main[aria-expanded='true'] {
-  background: var(--accent-soft);
+  background: var(--surface-hover);
 }
 
 .add-menu-main:focus-visible {
@@ -3863,13 +3910,15 @@ code {
   right: 8px;
   z-index: 9;
   display: flex;
-  align-items: flex-start;
-  gap: 4px;
+  flex-direction: column;
+  align-items: flex-end;
+  /* The canvas options above the zoom, set apart from it. */
+  gap: 16px;
   opacity: 0.55;
   transition: opacity 120ms ease;
 }
 
-/* The wrench of the canvas options, and under it the padlock while the view is locked (#540). */
+/* The canvas options, and under them the padlock while the view is locked (#540). */
 .viewport-options {
   display: flex;
   flex-direction: column;
@@ -4012,10 +4061,6 @@ code {
 .viewport-zoom-input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-.viewport-zoom-input:read-only {
-  cursor: default;
 }
 
 .canvas-frame {
@@ -4636,17 +4681,6 @@ body.canvas-gesture .expression-panel {
   font: 600 0.88rem var(--font-sans);
 }
 
-.algebra-badge-info {
-  width: 24px;
-  padding: 0;
-  justify-content: center;
-  color: var(--muted);
-}
-
-.algebra-badge-info:hover {
-  color: var(--accent);
-}
-
 .algebra-badge-select.is-open {
   background: var(--surface-hover);
 }
@@ -4999,12 +5033,8 @@ line.manipulation-focus-ring {
 }
 
 /* The surface color on the strong text color reads at 4.5:1 or more in both themes.
-   A square + alone: its name, New graph, is its label and tooltip. */
+   New graph is written out, beside Add folder (#542). */
 .library-new {
-  min-width: 28px;
-  padding-inline: 0;
-  font-size: 1rem;
-  line-height: 1;
   color: var(--surface);
   background: var(--text-strong);
   border-color: var(--text-strong);
@@ -5099,23 +5129,35 @@ line.manipulation-focus-ring {
 .library-filter {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
 }
 
+/* The filters read as the algebra selector does: its font, no border (#542). */
+.library-filter-label {
+  margin-right: 2px;
+  color: var(--muted);
+  font: 500 0.8rem var(--font-sans);
+}
+
 .library-filter button {
-  padding: 2px 9px;
+  height: 28px;
+  padding: 0 8px;
   color: var(--muted);
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font: 0.7rem var(--font-mono);
+  border: 0;
+  border-radius: 4px;
+  font: 600 0.88rem var(--font-sans);
   cursor: pointer;
 }
 
+.library-filter button:hover {
+  background: var(--surface-hover);
+}
+
 .library-filter button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  color: var(--text);
+  background: var(--surface-hover);
 }
 
 .library-section {
@@ -5246,12 +5288,8 @@ line.manipulation-focus-ring {
 }
 
 .library-algebra {
-  padding: 1px 6px;
   color: var(--muted);
-  background: var(--surface-soft);
-  border: 1px solid var(--border-subtle);
-  border-radius: 4px;
-  font: 500 0.64rem var(--font-mono);
+  font: 600 0.72rem var(--font-sans);
   white-space: nowrap;
 }
 
@@ -5345,6 +5383,28 @@ line.manipulation-focus-ring {
 
 .library-confirm p {
   margin: 0;
+}
+
+/* A question about one graph covers its card (#542). */
+.library-card > .library-confirm-placed {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--surface);
+  border: 0;
+  border-radius: inherit;
+  font-size: 0.8rem;
+}
+
+/* A question about a folder sits under its row. */
+.library-folder > .library-confirm-placed {
+  margin: 4px 0 6px;
+  font-size: 0.8rem;
 }
 
 .library-confirm label {
@@ -5617,7 +5677,10 @@ html.has-embed-background .canvas-frame {
 }
 
 .folder-chevron {
-  width: 12px;
+  flex: none;
+  width: 18px;
+  font-size: 1.5em;
+  line-height: 1;
   color: var(--muted);
 }
 
@@ -5760,7 +5823,7 @@ html.has-embed-background .canvas-frame {
   background: transparent;
 }
 
-/* In My library the × deletes the folder with its graphs (#519). */
+/* In My graphs the × deletes the folder with its graphs (#519). */
 .folder-delete.is-destructive:hover {
   color: var(--error);
 }
@@ -5949,17 +6012,6 @@ html.has-embed-background .canvas-frame {
   border-radius: 9px 9px 0 0;
 }
 
-.library-open-badge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 1px 7px;
-  color: var(--surface);
-  background: var(--text-strong);
-  border-radius: 4px;
-  font: 600 0.66rem var(--font-sans);
-}
-
 .scene-thumbnail {
   width: 100%;
   height: 100%;
@@ -6136,9 +6188,10 @@ html.has-embed-background .canvas-frame {
 }
 
 
-/* The panel's options sit at the right of its toolbar, before the collapse button. */
-.panel-options {
-  margin-left: auto;
+/* The panel's options sit beside the add button, at the left of its toolbar (#542). */
+.panel-options .settings-menu-popover {
+  right: auto;
+  left: 0;
 }
 
 /* In the panel toolbar, a plain icon button as the collapse button beside it (#492). */
@@ -6157,6 +6210,3 @@ html.has-embed-background .canvas-frame {
   outline-offset: 2px;
 }
 
-.panel-options ~ .panel-collapse {
-  margin-left: 0;
-}

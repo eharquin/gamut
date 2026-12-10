@@ -1,5 +1,5 @@
 // Rewrites every shipped example (src/examples/*.gamut.json) and the logo
-// graphs (src/assets/logo/, docs/logo/) in the current canonical format:
+// graphs (src/assets/logo/, docs/logo/) and the icon graphs (docs/icons/) in the current canonical format:
 // parsed, migrated, and serialized again by the application's own
 // canonical-document module. Run it with `npm run examples:regenerate` after
 // a format version change, then review the diff.
@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { runnerImport } from 'vite'
 
-const folders = ['../src/examples/', '../src/assets/logo/', '../docs/logo/']
+const folders = ['../src/examples/', '../src/assets/logo/', '../docs/logo/', '../docs/icons/']
   .map((folder) => fileURLToPath(new URL(folder, import.meta.url)))
 const { module } = await runnerImport(
   fileURLToPath(new URL('../src/document/canonicalDocument.ts', import.meta.url)),

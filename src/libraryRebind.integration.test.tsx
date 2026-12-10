@@ -44,6 +44,6 @@ describe('reloading the open library graph (#212, #173)', () => {
     render(<App />)
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue('A = vector(1, 2)'))
     expect(screen.getByRole('button', { name: 'Save (unsaved changes)' })).toBeInTheDocument()
-    expect(document.title).toBe('Untitled · GAMUT')
+    expect(document.title).toBe('Untitled graph · GAMUT')
   })
 })

@@ -69,10 +69,10 @@ describe('a stored document this version cannot read (#275)', () => {
     expect(window.localStorage.getItem(KEPT_DOCUMENT_KEY)).toBeNull()
   })
 
-  it('goes to My library when a version that reads it opens', async () => {
+  it('goes to My graphs when a version that reads it opens', async () => {
     window.localStorage.setItem(KEPT_DOCUMENT_KEY, serializeCanonicalDocument(current))
     render(<App />)
-    await waitFor(() => expect(screen.getByText(/“Later graph”, which an earlier version of GAMUT could not open, was added to My library\./)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/“Later graph”, which an earlier version of GAMUT could not open, was added to My graphs\./)).toBeInTheDocument())
     expect(window.localStorage.getItem(KEPT_DOCUMENT_KEY)).toBeNull()
     expect(window.localStorage.getItem(LIBRARY_INDEX_KEY)).toContain('Later graph')
   })
@@ -94,7 +94,7 @@ describe('a stored document this version cannot read (#275)', () => {
     await waitFor(() => expect(screen.getByText(/written by an earlier version of GAMUT.*“Later graph[^”]*”, which an earlier version/)).toBeInTheDocument())
   })
 
-  it('is not added again when My library already holds it as it is', async () => {
+  it('is not added again when My graphs already holds it as it is', async () => {
     const source = serializeCanonicalDocument(current)
     window.localStorage.setItem(LIBRARY_INDEX_KEY, JSON.stringify({ version: 1, entries: [] }))
     render(<App />)

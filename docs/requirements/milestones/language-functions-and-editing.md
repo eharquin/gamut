@@ -95,7 +95,7 @@ interface, mobile browsers and touch input
   counts its migrated graphs ([#343](https://github.com/eharquin/gamut/issues/343)).
 - **LFE-006 — Keeping a newer document:** A stored document this release
   cannot read is kept, nothing is saved over it until the graph is edited,
-  and a release that reads it adds it to My library, under DOC-014
+  and a release that reads it adds it to My graphs, under DOC-014
   ([#275](https://github.com/eharquin/gamut/issues/275)).
 - **LFE-007 — Multi-line paste:** Pasting several lines into an expression row
   makes one row per non-blank line in one undo step, with notes for lines

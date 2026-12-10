@@ -38,8 +38,9 @@ const openLibrary = () => {
 }
 const saveAs = (name: string) => {
   fireEvent.click(screen.getByRole('button', { name: /^Save( \(unsaved changes\))?$/ }))
-  fireEvent.change(within(panel()).getByRole('textbox', { name: 'Graph name' }), { target: { value: name } })
-  fireEvent.click(within(panel()).getByRole('button', { name: 'Save' }))
+  const field = screen.getByRole('textbox', { name: 'Open graph name' })
+  fireEvent.change(field, { target: { value: name } })
+  fireEvent.keyDown(field, { key: 'Enter' })
 }
 const index = () => JSON.parse(window.localStorage.getItem(LIBRARY_INDEX_KEY)!) as { entries: { name: string; folder?: string[] }[] }
 const archiveFile = (bytes: Uint8Array, name = 'library.zip') =>
@@ -77,11 +78,11 @@ describe('library archives (STORE-017, STORE-018)', () => {
     fireEvent.click(within(panel()).getByRole('button', { name: 'Close library' }))
     fireEvent.drop(document.body, { dataTransfer: { types: ['Files'], files: [archiveFile(bytes)] } })
     await waitFor(() => expect(index().entries).toHaveLength(2))
-    // Dropped while Examples is shown, the summary still appears, in My library.
+    // Dropped while Examples is shown, the summary still appears, in My graphs.
     fireEvent.click(within(panel()).getByRole('tab', { name: 'Examples' }))
     fireEvent.drop(document.body, { dataTransfer: { types: ['Files'], files: [archiveFile(bytes)] } })
     await waitFor(() => expect(index().entries).toHaveLength(3))
-    await waitFor(() => expect(within(panel()).getByRole('tab', { name: 'My library' })).toHaveAttribute('aria-selected', 'true'))
+    await waitFor(() => expect(within(panel()).getByRole('tab', { name: 'My graphs' })).toHaveAttribute('aria-selected', 'true'))
     expect(within(panel()).getByRole('group', { name: 'Library archive' })).toHaveTextContent(/^Imported 1 graph/)
     // The open graph is untouched.
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()

@@ -32,7 +32,7 @@ type Options = Readonly<{
 }>
 
 /**
- * The folder operations of My library (STORE-016): each reads the library
+ * The folder operations of My graphs (STORE-016): each reads the library
  * again before its write, as the other library writes do, and reports a
  * failure in the panel without changing the library.
  */
