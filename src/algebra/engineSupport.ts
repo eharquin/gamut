@@ -143,14 +143,23 @@ export function exponentialFromScalarSquare(
   square: OwnedMultivector,
   owned: OwnedFactory,
 ): OwnedMultivector | null {
-  if (square.coefficients.slice(1).some((coefficient) => coefficient !== 0)) return null
-  const s = square.coefficients[0]
-  const [scalarPart, ...rest] = value.coefficients
-  if (s === 0) return owned([1 + scalarPart, ...rest])
+  // In plain loops: an exponential is taken for every element of a list (#446).
+  const squared = square.coefficients
+  for (let index = 1; index < squared.length; index += 1) if (squared[index] !== 0) return null
+  const s = squared[0]
+  const coefficients = value.coefficients
+  const result = new Array<number>(coefficients.length)
+  if (s === 0) {
+    for (let index = 0; index < coefficients.length; index += 1) result[index] = coefficients[index]
+    result[0] += 1
+    return owned(result)
+  }
   const magnitude = Math.sqrt(Math.abs(s))
   const cosine = s < 0 ? Math.cos(magnitude) : Math.cosh(magnitude)
   const factor = (s < 0 ? Math.sin(magnitude) : Math.sinh(magnitude)) / magnitude
-  return owned([cosine + scalarPart * factor, ...rest.map((coefficient) => coefficient * factor)])
+  for (let index = 0; index < coefficients.length; index += 1) result[index] = coefficients[index] * factor
+  result[0] = cosine + coefficients[0] * factor
+  return owned(result)
 }
 
 /**

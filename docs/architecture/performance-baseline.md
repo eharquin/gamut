@@ -741,3 +741,63 @@ fixed in these figures.
 - **One inversion per point at every move** keeps `cga-inversion-grid` near 34 updates per second, with frequent long frames.
 - **Neither drag reaches the target of #446.** The 10 MB per update of `pga-sdf-marching` is still ahead: it measures 15.9 MB.
 
+### 9.1 After the allocation work of #446
+
+[#446](https://github.com/eharquin/gamut/issues/446) proposed packed columns
+for long lists. A sampled heap profile of the `pga-sdf-marching` drag found
+instead a set of fixed costs per element that could be removed one by one,
+which met the target of 10 MB per update without changing how lists are
+stored:
+
+| Change | Where |
+| --- | --- |
+| A plain reference to a list no longer builds a list of empty positions, one per element, that nothing reads | `evaluateDocument.ts` |
+| An engine adopts the array a product has just made instead of copying it, and indexing or a list literal shares the frozen coefficients of the value it selects | `domain/multivector.ts`, the three engines, `evaluateExpression.ts` |
+| A list freezes its elements in place, without a copy of the array | `domain/languageValue.ts` |
+| An element made from one element reads its identity's cached `[id]` | `evaluateExpression.ts` |
+| PGA classification keeps its residue and zero tests as bits, makes the ignored coefficients only for a shown value, and gives each entity its flag in place | `pga2Interpretation.ts` |
+| `classificationScale`, the exponential of a scalar square, the scalar tests (`hasNonScalarPart`) and the index validation make no temporary arrays or strings | several |
+| The name of an element of a list of lists no longer makes a pair at each step of `groups.entries()`: about 100,000 per frame on a 61 × 61 grid | `domain/languageValue.ts` |
+| The exact-key check of the canonical format compares keys without sorting two copies | `canonicalDocument.ts` |
+
+Values, identities, positions and diagnostics are unchanged: the reference
+snapshot of every example and bench graph passes unchanged.
+
+**Browser**: the before build is `main` at `96b80e7`, the after build that
+commit with these changes. Both were built and served at once, and measured
+alternately in two rounds:
+- production builds, Chromium 158 headless, stream input;
+- 8 s gestures for times, 5 s gestures for sampled allocation;
+- load average 1 to 4.
+
+| Graph | Measure | Before | After |
+| --- | --- | ---: | ---: |
+| `pga-sdf-marching` | allocated per update | 15.8–16.0 MB | **9.5–9.8 MB** |
+| | evaluate / render | 12.8 / 19.1 ms | 7.7 / 13.4 ms |
+| | updates per second | 59.0–59.5 (capped) | 59.5–59.8 (capped) |
+| `pga-point-lists` | allocated per update | 142–152 MB | 89–90 MB |
+| | evaluate / render | 61 / 100 ms | 46 / 80 ms |
+| | updates per second | 5.2 | 5.7–5.8 |
+| `cga-circle-lists` | allocated per update | 132–133 MB | 114–116 MB |
+| `cga-inversion-grid` | allocated per update | 30 MB | 26–27 MB |
+| `cga-versor-chain` | allocated per update | 22–22.5 MB | 18 MB |
+
+**Headless, with garbage collection**: the same frames outside the browser
+(`bench/pipeline.ts`: evaluation, scene, unsaved-changes check, and
+serialization), two runs each, collections observed with
+`PerformanceObserver`:
+
+| Graph | Measure | Before | After |
+| --- | --- | ---: | ---: |
+| `pga-sdf-marching` (300 frames) | time per frame | 15.0–16.0 ms | 10.7–11.5 ms |
+| | allocated per frame | 21.0 MB | 13.2 MB |
+| | collections per frame, their time | 1.37, 1.2–1.3 ms | 0.88, 0.9–1.0 ms |
+| `pga-point-lists` (60 frames) | time per frame | 70–72 ms | 60 ms |
+| | allocated per frame | 143 MB | 89 MB |
+| | collections per frame, their time | 9.3, 10.9–11.2 ms | 5.5, 7.6 ms |
+| | longest major collection | 5.8–8.2 ms | 5.6–6.2 ms |
+
+Packed columns were not needed for the target. They remain the way to lower
+the cost of the longest lists further: what each element still allocates at
+each operation is mostly its list element, its value and its identity.
+

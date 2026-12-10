@@ -26,7 +26,7 @@ release accepted after a manual check on Windows and on macOS with Safari
 | C2D-006 — Visualization and manipulation | — | Drawing and dragging fixtures (#500, #501); deployed workflow on both platforms | Pending |
 | C2D-007 — Switching algebra | — | Tests in both directions: shared and missing symbols, and the message that `^` and `&` swap roles between PGA(2) and CGA(2) (#502) | Pending |
 | C2D-008 — Examples | Seven CGA(2) examples written with `n0` and `ninf`, every named row checked against Kingdon 3.3.1 (#503, [values below](#example-values)) | Deployed check: the seven examples in the library, in the CGA(2) folder | Pending |
-| C2D-009 — Packed columns | — | Acceptance of #446: values unchanged, figures before and after, allocation of a drag | Pending |
+| C2D-009 — Packed columns | #446: the drag of `O` on `pga-sdf-marching` allocates 9.5–9.8 MB per update (15.8–16.0 before, target 10); values, identities, positions and diagnostics unchanged (reference snapshot); figures before and after in [performance baseline §9.1](../architecture/performance-baseline.md#91-after-the-allocation-work-of-446) | Deployed check | Pending |
 | C2D-010 — Document compatibility | — | CGA(2) canonical round trip; earlier documents unchanged | Pending |
 | C2D-011 — Manual acceptance | — | The check below on both platforms, accessibility checklist included (#494) | Pending |
 | C2D-012 — Design feedback | — | Requirements confirmed, revised, or removed by the third algebra | Pending |

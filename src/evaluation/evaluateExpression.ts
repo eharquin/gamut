@@ -1,6 +1,6 @@
 import { AlgebraOperationError, type AlgebraEngine } from '../algebra/algebraEngine'
 import { permutedBlade } from '../domain/algebraBasis'
-import { ownedMultivector, type OwnedMultivector } from '../domain/multivector'
+import { hasNonScalarPart, sharedMultivector, type OwnedMultivector } from '../domain/multivector'
 import type { SourceSpan } from '../domain/diagnostic'
 import {
   ElementIdentity,
@@ -175,7 +175,7 @@ function evaluateExpressionUnchecked(
         )
       }
       // A copy, so that no row takes over the identity of the registered value.
-      return ownedMultivector(constant.coefficients, constant.basis)
+      return sharedMultivector(constant)
     }
     case 'reference':
       if (!resolveReference) {
@@ -200,7 +200,7 @@ function evaluateExpressionUnchecked(
         // A copy, so that the list never takes over the identity of the value
         // it names: that identity would then depend on the order in which
         // rows are evaluated, and a reused row would keep another's (#392).
-        const copy = ownedMultivector(value.coefficients, value.basis)
+        const copy = sharedMultivector(value)
         const construction = outerConstruction(value)
         if (construction) retainOuterConstruction(copy, construction)
         elements.push({
@@ -239,13 +239,13 @@ function evaluateExpressionUnchecked(
           indexElement.value, object.elements.length, expression.index, position,
         )
         const selected = object.elements[index]
-        const value = ownedMultivector(selected.value.coefficients, selected.value.basis)
+        const value = sharedMultivector(selected.value)
         const construction = outerConstruction(selected.value)
         if (construction) retainOuterConstruction(value, construction)
         return {
           id: new ElementIdentity(owner, position, [indexElement.id, selected.id]),
           value,
-          sources: [selected.id],
+          sources: selected.id.alone(),
         }
       }))
     }
@@ -440,7 +440,7 @@ function scalarMultivectorBoundary(
   expression: CoreExpressionNode,
   label: string,
 ): number {
-  if (value.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
+  if (hasNonScalarPart(value)) {
     throw new ExpressionEvaluationError(
       'ALG_DOMAIN', `${label} must be scalar.`, expression.origin,
     )
@@ -467,24 +467,25 @@ export function validatedListIndex(
   expression: CoreExpressionNode,
   position?: number,
 ): number {
-  const positionPrefix = position === undefined ? '' : `Index-list element ${position}: `
-  if (value.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
+  // The prefix is written only into a diagnostic, not for every index (#446).
+  const prefix = () => position === undefined ? '' : `Index-list element ${position}: `
+  if (hasNonScalarPart(value)) {
     throw new ExpressionEvaluationError(
-      'ALG_DOMAIN', `${positionPrefix}A list index must be scalar.`, expression.origin,
+      'ALG_DOMAIN', `${prefix()}A list index must be scalar.`, expression.origin,
     )
   }
   const index = value.coefficients[0]
   if (!Number.isInteger(index) || index < 0) {
     throw new ExpressionEvaluationError(
       'LANG_INDEX_DOMAIN',
-      `${positionPrefix}A list index must be a non-negative integer.`,
+      `${prefix()}A list index must be a non-negative integer.`,
       expression.origin,
     )
   }
   if (index >= length) {
     throw new ExpressionEvaluationError(
       'LANG_INDEX_RANGE',
-      `${positionPrefix}List index ${index} is out of range for ${length} elements.`,
+      `${prefix()}List index ${index} is out of range for ${length} elements.`,
       expression.origin,
     )
   }
@@ -496,12 +497,12 @@ function scalarModulo(
   right: OwnedMultivector,
   engine: AlgebraEngine,
 ): OwnedMultivector {
-  if (left.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
+  if (hasNonScalarPart(left)) {
     throw new AlgebraOperationError(
       'ALG_DOMAIN', 'The left operand of modulo must be scalar.',
     )
   }
-  if (right.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
+  if (hasNonScalarPart(right)) {
     throw new AlgebraOperationError(
       'ALG_DOMAIN', 'The right operand of modulo must be scalar.',
     )
@@ -544,7 +545,7 @@ function transformedConstruction(
 
 /** A pure grade-zero comparison operand, or a domain error naming its side. */
 function comparisonOperand(value: OwnedMultivector, side: 'left' | 'right'): number {
-  if (value.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
+  if (hasNonScalarPart(value)) {
     throw new AlgebraOperationError('ALG_DOMAIN', `The ${side} operand of a comparison must be scalar.`)
   }
   return value.coefficients[0]
@@ -565,7 +566,7 @@ function compared(operator: ComparisonOperator, left: number, right: number): bo
 /** The condition of `if` as a truth value: a scalar is true when it is not zero. */
 function conditionTruth(value: OwnedMultivector, expression: CoreExpressionNode, position?: number): boolean {
   const prefix = position === undefined ? '' : `Condition element ${position}: `
-  if (value.coefficients.slice(1).some((coefficient) => coefficient !== 0)) {
+  if (hasNonScalarPart(value)) {
     throw new ExpressionEvaluationError(
       'ALG_DOMAIN', `${prefix}The condition of “if” must be scalar.`, expression.origin,
     )
@@ -625,7 +626,7 @@ function evaluateConditional(
     const value = element?.value ?? selected as OwnedMultivector
     // A copy, so that the list never takes over the identity of the value it
     // selects, which may be another item's (as in a gather).
-    const copy = ownedMultivector(value.coefficients, value.basis)
+    const copy = sharedMultivector(value)
     const construction = outerConstruction(value)
     if (construction) retainOuterConstruction(copy, construction)
     const sources = element ? [element.id] : valueLineage(value)
@@ -711,7 +712,7 @@ function evaluateIterate(
     // A copy, so that a state never takes over the identity of the value it
     // came from, such as the initial item; it keeps that value's lineage, so
     // a positioned vector stays at its position.
-    const value = ownedMultivector(state.coefficients, state.basis)
+    const value = sharedMultivector(state)
     const construction = outerConstruction(state)
     if (construction) retainOuterConstruction(value, construction)
     const lineage = valueLineage(state)
@@ -848,7 +849,7 @@ function evaluateMap(
   chargeElements(budget, total, expression)
   /** A copy keeping the lineage of the value it came from, as in `iterate`. */
   const element = (id: ElementIdentity, value: OwnedMultivector, sources?: readonly ElementIdentity[]) => {
-    const copy = ownedMultivector(value.coefficients, value.basis)
+    const copy = sharedMultivector(value)
     const construction = outerConstruction(value)
     if (construction) retainOuterConstruction(copy, construction)
     const lineage = sources ?? valueLineage(value)
@@ -900,7 +901,7 @@ function indexListOfLists(
   const owner = `${scope}:gather:${expression.origin.start}:${expression.origin.end}`
   return ownedList(
     selected.flatMap(({ position, indexId, elements }) => elements.map((chosen) => {
-      const value = ownedMultivector(chosen.value.coefficients, chosen.value.basis)
+      const value = sharedMultivector(chosen.value)
       const construction = outerConstruction(chosen.value)
       if (construction) retainOuterConstruction(value, construction)
       return {
@@ -960,7 +961,7 @@ function reduceList(
   }
   // The first element is copied, so that a one-element list never returns
   // the element itself with its identity: `sum([V])` is not an alias of `V`.
-  const first = ownedMultivector(values[0].coefficients, values[0].basis)
+  const first = sharedMultivector(values[0])
   const result = values.slice(1).reduce((accumulated, next) => reduction.combine(engine, accumulated, next), first)
   // A reduction that selects an element, as `max` does, gives that element
   // with its identity; another result keeps the elements' lineage.
@@ -1104,15 +1105,14 @@ function binary(
         leftElement?.value ?? left as OwnedMultivector,
         rightElement?.value ?? right as OwnedMultivector,
       )
+      // One element's identity reads `[id]` from its cache (#446).
       const participating = leftElement && rightElement
-        ? [leftElement.id, rightElement.id]
-        : [(leftElement ?? rightElement)!.id]
+        ? leftElement.id === rightElement.id ? null : [leftElement.id, rightElement.id]
+        : (leftElement ?? rightElement)!.id.alone()
       elements.push({
-        id: new ElementIdentity(owner, null, participating),
+        id: new ElementIdentity(owner, null, participating ?? [leftElement!.id, rightElement!.id]),
         value: result,
-        sources: participating.length === 2 && participating[0] === participating[1]
-          ? [participating[0]]
-          : participating,
+        sources: participating ?? leftElement!.id.alone(),
       })
     } catch (error) {
       if (error instanceof AlgebraOperationError) {

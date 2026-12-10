@@ -1,4 +1,4 @@
-import { ownedMultivector, type OwnedMultivector } from '../domain/multivector'
+import { adoptedMultivector, ownedMultivector, type OwnedMultivector } from '../domain/multivector'
 import { AlgebraOperationError, type AlgebraEngine } from './algebraEngine'
 import { classifyCga2, naturalDivisor } from './cga2Classification'
 import {
@@ -35,7 +35,11 @@ export { CGA_2D_BASIS } from './cga2Products'
 
 function finiteOwned(coefficients: readonly number[]): OwnedMultivector {
   try {
-    return ownedMultivector(coefficients, CGA_2D_BASIS)
+    // The engine's operations pass arrays they have just made: those are
+    // adopted without a copy, and a frozen one, held by a value, is copied (#446).
+    return Array.isArray(coefficients) && !Object.isFrozen(coefficients)
+      ? adoptedMultivector(coefficients as number[], CGA_2D_BASIS)
+      : ownedMultivector(coefficients, CGA_2D_BASIS)
   } catch (error) {
     if (error instanceof RangeError) {
       throw new AlgebraOperationError('ALG_NON_FINITE', 'The operation produced a non-finite coefficient.')

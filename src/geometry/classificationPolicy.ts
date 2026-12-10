@@ -12,7 +12,11 @@ export type ClassificationPolicy = Readonly<{
 
 /** The magnitude-relative scale input for a classification decision. */
 export function classificationScale(coefficients: readonly number[]): number {
-  return Math.max(...coefficients.map(Math.abs))
+  // `Math.max(...coefficients.map(Math.abs))`, without its two arrays: every
+  // element of a list is classified (#446).
+  let scale = -Infinity
+  for (const coefficient of coefficients) scale = Math.max(scale, Math.abs(coefficient))
+  return scale
 }
 
 /** epsilon = absoluteFloor + relativeTerm * scale. */

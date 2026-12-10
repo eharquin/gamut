@@ -110,10 +110,13 @@ function record(value: unknown, path: string, keys: readonly string[]): Record<s
   if (value === null || typeof value !== 'object' || Array.isArray(value))
     fail('DOCUMENT_SCHEMA', path + ' must be an object.')
   const result = value as Record<string, unknown>
-  const actual = Object.keys(result).sort()
-  const expected = [...keys].sort()
-  if (actual.length !== expected.length || actual.some((key, index) => key !== expected[index]))
-    fail('DOCUMENT_UNKNOWN_FIELD', path + ' must contain exactly: ' + expected.join(', ') + '.')
+  // The same keys, as many and each present, which two sorted copies told
+  // at a cost on every record of every save and comparison (#446); the
+  // sorted list is written only into the diagnostic.
+  let count = 0
+  for (const key in result) if (Object.hasOwn(result, key)) count += 1
+  if (count !== keys.length || !keys.every((key) => Object.hasOwn(result, key)))
+    fail('DOCUMENT_UNKNOWN_FIELD', path + ' must contain exactly: ' + [...keys].sort().join(', ') + '.')
   return result
 }
 
