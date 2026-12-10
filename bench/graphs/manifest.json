@@ -98,6 +98,48 @@
         "row": "a",
         "frames": 24
       }
+    },
+    {
+      "file": "cga-circle-lists.gamut.json",
+      "purpose": "CGA(2): 400 circles made by map, their 400 meets with a fixed circle (real or imaginary pairs), and 4,000 points inverted in it, all moved by one slider.",
+      "inspiredBy": null,
+      "algebra": "org.multivector.cga",
+      "rows": 10,
+      "annotations": 0,
+      "folders": 0,
+      "gesture": {
+        "kind": "slider",
+        "row": "phase",
+        "frames": 24
+      }
+    },
+    {
+      "file": "cga-inversion-grid.gamut.json",
+      "purpose": "CGA(2): a 41 × 41 grid of points and its 82 grid lines inverted in a circle whose centre is dragged: 1,681 point and 82 line inversions per move.",
+      "inspiredBy": null,
+      "algebra": "org.multivector.cga",
+      "rows": 12,
+      "annotations": 0,
+      "folders": 0,
+      "gesture": {
+        "kind": "drag",
+        "row": "C",
+        "frames": 24
+      }
+    },
+    {
+      "file": "cga-versor-chain.gamut.json",
+      "purpose": "CGA(2): a chain of 200 points moved by a versor that turns, translates and dilates, 100 circles through three consecutive points and their meets with a line, dragged by its root.",
+      "inspiredBy": null,
+      "algebra": "org.multivector.cga",
+      "rows": 403,
+      "annotations": 0,
+      "folders": 0,
+      "gesture": {
+        "kind": "drag",
+        "row": "P0",
+        "frames": 24
+      }
     }
   ]
 }
