@@ -3446,10 +3446,10 @@ describe('expression reference docked in the expression panel', () => {
 
 describe('expression reference of a PGA(2) document', () => {
   it('shows the PGA expressions category, constructors, blades, norms, and motor functions, and no VGA-only syntax', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
     fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Switch' }))
     const { band, reference } = openReference()
 
     expect(band).not.toHaveTextContent('PGA · 2D')
@@ -4966,6 +4966,9 @@ describe('NoViz calculator mode (#55)', () => {
     const switchTo = (current: string, index: number) => {
       fireEvent.click(screen.getByRole('button', { name: `${algebraTitle(current)}. Change algebra` }))
       fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[index])
+      // The question of the application, when the switch asks one (#582).
+      const confirm = screen.queryByRole('button', { name: 'Switch' })
+      if (confirm) fireEvent.click(confirm)
     }
     const undo = () => fireEvent.click(screen.getByRole('button', { name: 'Undo document change' }))
     const redo = () => fireEvent.click(screen.getByRole('button', { name: 'Redo document change' }))
@@ -4975,7 +4978,6 @@ describe('NoViz calculator mode (#55)', () => {
     }
 
     it('keeps the visualizer of each algebra after a view change on the canvas', () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
       render(<App />)
       switchTo('VGA', 1)
       fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
@@ -4987,7 +4989,6 @@ describe('NoViz calculator mode (#55)', () => {
     })
 
     it('shows the canvas of the algebra undo or redo lands on after NoViz', () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
       render(<App />)
       switchTo('VGA', 1)
       fireEvent.click(screen.getByRole('button', { name: 'Hide canvas (NoViz calculator)' }))
@@ -5001,7 +5002,6 @@ describe('NoViz calculator mode (#55)', () => {
     })
 
     it('does not bring back the visualizer kept for another algebra', () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
       render(<App />)
       fireEvent.click(screen.getByRole('button', { name: 'Hide canvas (NoViz calculator)' }))
       switchTo('VGA', 1)
@@ -5218,16 +5218,21 @@ describe('local library of named graphs (#212)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
       fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
     }
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const confirm = vi.spyOn(window, 'confirm')
     switchToPga()
-    expect(confirm).toHaveBeenCalledOnce()
-    // One question; its expression is valid in both algebras, so it only names the save (#509).
-    expect(confirm.mock.calls[0][0]).toBe('“Two algebras” is saved in My graphs as a VGA graph; saving it then stores it as a PGA graph.\n\nSwitch to PGA? One undo switches back.')
+    // A dialog of the application, not the browser's (#582), with one question:
+    // its expression is valid in both algebras, so it only names the save (#509).
+    expect(confirm).not.toHaveBeenCalled()
+    const dialog = screen.getByRole('alertdialog', { name: 'Switch to PGA?' })
+    expect(dialog).toHaveAccessibleDescription('“Two algebras” is saved in My graphs as a VGA graph; saving it then stores it as a PGA graph. Switch to PGA? One undo switches back.')
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
     expect(saveButton()).toHaveAccessibleName('Save')
 
-    confirm.mockReturnValue(true)
     switchToPga()
+    fireEvent.click(screen.getByRole('button', { name: 'Switch' }))
     expect(screen.getByRole('button', { name: 'Projective Geometric Algebra. Change algebra' })).toBeInTheDocument()
     expect(source()).toHaveValue('A = (1, 1)')
     expect(saveButton()).toHaveAccessibleName('Save (unsaved changes)')
@@ -5241,19 +5246,21 @@ describe('local library of named graphs (#212)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' }))
       fireEvent.click(within(screen.getByRole('menu')).getAllByRole('menuitemradio')[1])
     }
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     switchToPga()
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(confirm.mock.calls[0][0]).toBe('1 expression is not valid in PGA and will show an error:\n• V = vector(1, 2)\n\nSwitch to PGA anyway? One undo switches back.')
-    // Cancel keeps the algebra.
+    const dialog = screen.getByRole('alertdialog', { name: 'Switch to PGA?' })
+    expect(within(dialog).getByText('1 expression is not valid in PGA and will show an error:')).toBeInTheDocument()
+    expect(within(dialog).getByRole('listitem')).toHaveTextContent('V = vector(1, 2)')
+    expect(within(dialog).getByText('Switch to PGA anyway? One undo switches back.')).toBeInTheDocument()
+    // Escape cancels and keeps the algebra.
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Vector Geometric Algebra. Change algebra' })).toBeInTheDocument()
 
-    confirm.mockReturnValue(true)
     switchToPga()
+    fireEvent.click(screen.getByRole('button', { name: 'Switch' }))
     expect(screen.getByRole('button', { name: 'Projective Geometric Algebra. Change algebra' })).toBeInTheDocument()
     expect(source()).toHaveValue('V = vector(1, 2)')
     expect(screen.getByText('PGA selected; the expressions were kept, 1 of them in error.')).toBeInTheDocument()
-    confirm.mockRestore()
   })
 
   it('saves the open graph with Ctrl/Cmd+S, as the Save button does', () => {

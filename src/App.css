@@ -142,6 +142,22 @@
   line-height: 1.5;
 }
 
+.discard-confirm-question {
+  display: grid;
+  gap: 6px;
+}
+
+.discard-confirm-question ul {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  font-size: 0.8125rem;
+}
+
+.discard-confirm-question code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+
 .discard-confirm-actions {
   display: flex;
   flex-wrap: wrap;
