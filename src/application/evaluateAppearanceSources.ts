@@ -2,6 +2,7 @@ import type { AlgebraEngine } from '../algebra/algebraEngine'
 import type { ExpressionAppearance, ExpressionDocument } from '../document/expressionDocument'
 import type { EvaluatedDocumentItem } from './evaluateDocument'
 import type { AnyInterpretation } from '../geometry/interpretation'
+import { type FrameDisplay } from '../presentation/displayFrame'
 import { formatDisplayValue } from '../presentation/formatNumber'
 import { scalarSourceEvaluator, valueSourceEvaluator, type ScalarSourceMessages } from './evaluateScalarControl'
 import { isLabelTemplate, resolveLabelTemplate, type LabelTextResult } from './labelTemplate'
@@ -141,6 +142,8 @@ export function evaluateAppearanceSources(
   engine: AlgebraEngine,
   /** The active interpretation, whose residue a hidden-residue display omits from labels, or `null` for none. */
   interpretation: AnyInterpretation | null,
+  /** The display frame values inserted in labels are written in, or `null` for the canonical basis (ALG-038). */
+  frame: FrameDisplay | null = null,
 ): ReadonlyMap<string, ItemAppearanceSources> {
   const results = new Map<string, ItemAppearanceSources>()
   if (!document.items.some((item) => hasSource(document.appearance[item.id]))) return results
@@ -170,7 +173,7 @@ export function evaluateAppearanceSources(
       },
       label: isLabelTemplate(appearance!.label ?? '')
         ? resolveLabelTemplate(appearance!.label!, evaluateValue,
-          (value) => formatDisplayValue(value, decimalPlaces, residue))
+          (value) => formatDisplayValue(value, decimalPlaces, residue, frame))
         : null,
     })
   }

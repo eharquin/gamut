@@ -96,7 +96,9 @@ import { selectDroppedDocument } from './document/droppedDocument'
 import { MIGRATION_NOTICE_MS, migrationNotice } from './document/migrationNotice'
 import { createSceneLink, decodeSceneFragment, hasSceneFragment, SHARE_URL_WARNING_LENGTH } from './document/sceneLink'
 import { hasGistFragment, openGistFragment, type GistContent } from './document/gistLink'
-import { formatDisplayNumber } from './presentation/formatNumber'
+import { formatDisplayNumber, formatDisplayValue, MAX_DECIMAL_PLACES } from './presentation/formatNumber'
+import { chosenFrameDisplay } from './presentation/displayFrame'
+import { evaluateSource } from './application/evaluateSource'
 import { evaluateScalarControl } from './application/evaluateScalarControl'
 import { DEFAULT_APPEARANCE_SOURCES, evaluateAppearanceSources } from './application/evaluateAppearanceSources'
 import { CanvasBackground } from './visualization/CanvasBackground'
@@ -236,6 +238,32 @@ function persistAccent(accent: InterfaceAccent): void {
     else window.localStorage.setItem(ACCENT_STORAGE_KEY, accent)
   } catch {
     // The accent still applies for this visit when browser storage is unavailable.
+  }
+}
+
+/**
+ * Per-browser preference: the display frame chosen for each algebra that
+ * declares several (ALG-038), by algebra identifier. It is a reading
+ * preference: a document and its links hold the same values for every reader.
+ */
+const DISPLAY_FRAME_STORAGE_KEY = 'gamut.displayFrames'
+
+function restoredDisplayFrames(): Readonly<Record<string, string>> {
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(DISPLAY_FRAME_STORAGE_KEY) ?? '{}')
+    if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return {}
+    return Object.fromEntries(Object.entries(stored).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+  } catch {
+    return {}
+  }
+}
+
+function persistDisplayFrames(frames: Readonly<Record<string, string>>): void {
+  try {
+    if (Object.keys(frames).length === 0) window.localStorage.removeItem(DISPLAY_FRAME_STORAGE_KEY)
+    else window.localStorage.setItem(DISPLAY_FRAME_STORAGE_KEY, JSON.stringify(frames))
+  } catch {
+    // The frame still applies for this visit when browser storage is unavailable.
   }
 }
 
@@ -569,6 +597,34 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     setAccent(next)
     if (!ephemeral) persistAccent(next)
   }
+  const [displayFrames, setDisplayFrames] = useState<Readonly<Record<string, string>>>(() => temporary ? {} : restoredDisplayFrames())
+  const changeDisplayFrame = (frameId: string) => {
+    const algebraId = algebraDefinition.algebraId
+    const next = { ...displayFrames, [algebraId]: frameId }
+    // The default frame is stored as no choice, so that a later default applies.
+    if (frameId === algebraDefinition.displayFrames?.defaultId) delete next[algebraId]
+    setDisplayFrames(next)
+    if (!ephemeral) persistDisplayFrames(next)
+  }
+  // Values are written in the chosen frame, or as always without one (ALG-038).
+  const displayFrame = useMemo(
+    () => chosenFrameDisplay(algebraDefinition.displayFrames, displayFrames[algebraDefinition.algebraId] ?? null, engine.basis),
+    [algebraDefinition, displayFrames, engine],
+  )
+  /**
+   * The result of a reference example, canonical text, rewritten in the
+   * chosen frame: it is read again as source and written in the frame.
+   */
+  const referenceResult = useMemo(() => {
+    if (!displayFrame) return undefined
+    const context = { engine, interpretation: OPAQUE_INTERPRETATION }
+    return (inspection: string) => {
+      const state = evaluateSource(inspection, context)
+      return state.status === 'valid' && (state.valueType === 'single' || state.valueType === 'list')
+        ? formatDisplayValue(state.value, MAX_DECIMAL_PLACES, null, displayFrame)
+        : inspection
+    }
+  }, [displayFrame, engine])
   const [performanceMonitor, setPerformanceMonitor] = useState(() => !temporary && restoredPerformanceMonitor())
   const changePerformanceMonitor = (shown: boolean) => {
     setPerformanceMonitor(shown)
@@ -861,8 +917,8 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     return appearance === expressionDoc.appearance ? expressionDoc : { ...expressionDoc, appearance }
   }, [expressionDoc, rowKinds])
   const appearanceSources = useMemo(
-    () => evaluateAppearanceSources(drawnDocument, evaluatedItems, engine, interpretation),
-    [evaluatedItems, drawnDocument, engine, interpretation],
+    () => evaluateAppearanceSources(drawnDocument, evaluatedItems, engine, interpretation, displayFrame),
+    [evaluatedItems, drawnDocument, engine, interpretation, displayFrame],
   )
 
   const playback = useScalarPlayback({
@@ -1735,6 +1791,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     copyLink: () => void copyScene(),
     changeTheme: setTheme,
     changeAccent,
+    changeDisplayFrame,
     changePerformanceMonitor,
     showProject: () => {
       if (!libraryOpen) toggleLibrary()
@@ -1766,6 +1823,10 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
         sharing={sharing}
         theme={theme}
         accent={accent}
+        displayFrames={(algebraDefinition.displayFrames?.frames.length ?? 0) > 1 ? {
+          choices: algebraDefinition.displayFrames!.frames.map(({ id, label }) => ({ id, label })),
+          value: displayFrames[algebraDefinition.algebraId] ?? algebraDefinition.displayFrames!.defaultId,
+        } : null}
         performanceMonitor={performanceMonitor}
         renderingSettings={!noViz}
         project={headerProject}
@@ -1887,6 +1948,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
                   style: overwrite.style ? folderName(overwrite.style.path) : undefined,
                 }}
                 appearanceSources={appearanceSources.get(entry.item.id) ?? DEFAULT_APPEARANCE_SOURCES}
+                displayFrame={displayFrame}
                 engine={engine}
                 interpretation={interpretation}
                 display={rowDisplay}
@@ -1957,6 +2019,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
               algebraTopics={algebraDefinition.algebraReference}
               canAdd={expressionDoc.items.length < MAX_EXPRESSION_ITEMS}
               onAdd={addReferenceExample}
+              formatResult={referenceResult}
               onClose={closeReference}
             />}
           </section>

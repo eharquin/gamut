@@ -15,6 +15,7 @@ import type {
   ExpressionItem,
 } from '../document/expressionDocument'
 import { appearanceKind, type AnyInterpretation } from '../geometry/interpretation'
+import { type FrameDisplay } from '../presentation/displayFrame'
 import { colorRowChoices, colorRowLookup } from '../application/colorRows'
 import { colorRowSource } from '../application/colorSpace'
 import { colorComponents, cssColor, cssColorStrip, inspectColor, type ColorFunctionName, type OwnedColor } from '../domain/color'
@@ -160,6 +161,8 @@ type ExpressionRowProps = Readonly<{
   engine: AlgebraEngine
   interpretation: AnyInterpretation
   display: ExpressionDocument['view']['display']
+  /** The display frame values are written in, or `null` for the canonical basis (ALG-038). */
+  displayFrame?: FrameDisplay | null
   /** The document has no visualizer: appearance is kept but dormant. */
   noViz: boolean
   /** A drag on the canvas can move the object: its row offers to hold it in place. */
@@ -196,6 +199,7 @@ export function ExpressionRow({
   engine,
   interpretation,
   display,
+  displayFrame = null,
   noViz,
   draggableAvailable,
   reducedMotion,
@@ -389,7 +393,7 @@ export function ExpressionRow({
   // Only a value shown is formatted (#390): a hidden value, or a collapsed
   // panel, which hides values too, formats nothing.
   const displayedValue = evaluation?.status === 'valid' && display.valuesVisible
-    ? formatDisplayValue(evaluation.value, display.decimalPlaces, residue)
+    ? formatDisplayValue(evaluation.value, display.decimalPlaces, residue, displayFrame)
     : ''
   // A value cut short at the end of its line shows in full on hover. A long
   // one, such as a list of hundreds of points, gets its title on hover only,
@@ -772,6 +776,7 @@ export function ExpressionRow({
                         element.value,
                         display.decimalPlaces,
                         residue,
+                        displayFrame,
                       )}</code>
                     ) : (
                       <span className="visually-hidden">Value hidden</span>
