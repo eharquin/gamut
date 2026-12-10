@@ -10,6 +10,7 @@ import { createPga2Engine } from './pgaEngine'
 export const PGA_DEFINITION: AlgebraDefinition = Object.freeze({
   algebraId: 'org.multivector.pga',
   badge: 'PGA · 2D',
+  outerProduct: 'meet',
   definitionVersion: 1,
   conventionVersions: [1],
   capabilities: new Set([

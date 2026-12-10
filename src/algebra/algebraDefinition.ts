@@ -64,6 +64,13 @@ export type AlgebraDefinition = Readonly<{
   info(parameters: AlgebraParameters): AlgebraInfo
   /** The display frames of an algebra that declares more than its canonical basis (ALG-038). */
   displayFrames?: DisplayFrames
+  /**
+   * What the outer product `^` does between the algebra's geometric objects,
+   * `&` doing the other: `meet` in plane-based PGA, where `^` intersects,
+   * `join` in CGA, where it joins points (CGA-018). A switch between two
+   * algebras that differ says so.
+   */
+  outerProduct?: 'join' | 'meet'
   standardInterpretationId: string
   standardVisualizerId: string
   /**

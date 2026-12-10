@@ -12,6 +12,7 @@ import { createCga2Engine } from './cgaEngine'
 export const CGA_DEFINITION: AlgebraDefinition = Object.freeze({
   algebraId: 'org.multivector.cga',
   badge: 'CGA · 2D',
+  outerProduct: 'join',
   definitionVersion: 1,
   conventionVersions: [1],
   capabilities: new Set([
