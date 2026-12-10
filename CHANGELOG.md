@@ -7,6 +7,50 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+Planned as 0.7.0, a release candidate awaiting its manual acceptance (#494).
+Release notes: [docs/releases/0.7.0.md](docs/releases/0.7.0.md).
+
+### Added
+
+- **Conformal geometric algebra CGA(2)** (#495), the third algebra, in the
+  algebra menu, under CGA convention version 1 (#497):
+  - its language (#499): the constants `n0` and `ninf`, the blades `e1` to
+    `e1234`, `ps`, the constructors `point(x, y)`, `circle(x, y, r)` and
+    `line(a, b, c)`, and `(x, y)` as a point;
+  - its drawing (#500): points, point pairs, flat points and tangents as
+    markers, circles, clipped lines, imaginary circles and pairs dashed;
+  - its drags (#501): points, circles by centre and radius, and lines;
+  - its values in the null frame `n0, e1, e2, ninf` or the diagonal frame,
+    chosen in **Settings › Values › Basis** (#557);
+  - the switch from and to it, which keeps the points and names what the
+    other algebra lacks, and says that `^` and `&` swap roles between PGA and
+    CGA (#502);
+  - seven examples in a **CGA(2)** folder of the library, checked against
+    Kingdon (#503);
+  - an engine that replays 140 reference values computed with Kingdon
+    (#498).
+
+- Three CGA(2) bench graphs and the 0.7.0 performance baseline (#581).
+
+### Changed
+
+- The question before an algebra switch is a dialog of the application, not
+  the browser's (#582).
+
+- The first point created on the canvas takes the place of the empty row of a
+  new graph, and a new empty row follows it (#584).
+
+- A gesture allocates less per list element: 9.5–9.8 MB per update on the
+  drag of `pga-sdf-marching`, against 15.8–16.0 MB (#446).
+
+### Fixed
+
+- A gesture over a graph that maps a function of the moving value no longer
+  keeps every earlier frame in memory (#579).
+
+- The separators of the expression panel all show at a fractional browser
+  zoom (#583).
+
 ## 0.6.8 - 2026-12-10
 
 Release notes: [docs/releases/0.6.8.md](docs/releases/0.6.8.md); tag
