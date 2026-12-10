@@ -47,6 +47,8 @@
   --background: #f8f8f8;
   --surface: #ffffff;
   --surface-hover: #f0f0f0;
+  /* --surface-hover over --surface, translucent: a row painted over its neighbour never hides its separator (#583). */
+  --row-hover: rgb(0 0 0 / 5.9%);
   --surface-active: rgb(0 0 0 / 7%);
   --surface-soft: #f8f8f8;
   /* The ground under the cards of the expression panel, a step below a folder's header. */
@@ -107,6 +109,7 @@ body {
   --background: #1b1b1b;
   --surface: #242424;
   --surface-hover: #2e2e2e;
+  --row-hover: rgb(255 255 255 / 4.6%);
   --surface-active: rgb(255 255 255 / 9%);
   --surface-soft: #202020;
   --cards-ground: #161616;
@@ -150,6 +153,7 @@ body {
     --background: #1b1b1b;
     --surface: #242424;
     --surface-hover: #2e2e2e;
+    --row-hover: rgb(255 255 255 / 4.6%);
     --surface-active: rgb(255 255 255 / 9%);
     --surface-soft: #202020;
     --cards-ground: #161616;

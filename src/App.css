@@ -766,7 +766,10 @@ h2 {
      and the subtle color then all but vanishes on every other row (#583). */
   border-bottom: 1px solid var(--border);
   border-radius: 0;
-  background: var(--surface);
+  /* Transparent over the panel's surface, and translucent when hovered or
+     focused: rows fall at fractional positions, and an opaque row rounded one
+     pixel up painted over the separator of the row above it, at any zoom (#583). */
+  background: transparent;
   transition: background 120ms ease, border-color 120ms ease;
   position: relative;
 }
@@ -1274,7 +1277,7 @@ h2 {
 }
 
 .expression-item:hover {
-  background: var(--surface-hover);
+  background: var(--row-hover);
 }
 
 .expression-item.has-error {
