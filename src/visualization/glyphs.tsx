@@ -482,6 +482,52 @@ export function PointListMarkersGlyph({
   </g>
 }
 
+export type VectorListGlyphProps = Readonly<{
+  /** The list item, whose elements these vectors are. */
+  id: string
+  segments: readonly SegmentLayout[]
+  color: string
+  scale: number
+  strokeStyle?: StrokeStyle
+  /** Shaft width in reference pixels; `null` keeps the default 4 screen pixels. */
+  strokeWidth?: number | null
+  /** The vectors' size, as a point's size; `null` keeps the default. */
+  pointSize?: number | null
+  /** The list's name and the number of vectors, for assistive technology. */
+  accessibleName: string
+}>
+
+const hundredth = (value: number) => Math.round(value * 100) / 100
+
+/**
+ * The vectors of a long list that cannot be dragged or labelled one by one,
+ * as two paths, the shafts and the arrowheads, instead of three nodes per
+ * vector (#600). Each subpath has the geometry of `OrientedSegmentGlyph`,
+ * rounded to a hundredth of a pixel. A dash pattern restarts at each
+ * subpath, as it does on each separate shaft.
+ */
+export function VectorListGlyph({
+  id, segments, color, scale, strokeStyle = 'solid', strokeWidth = null, pointSize = null, accessibleName,
+}: VectorListGlyphProps) {
+  const sizeFactor = segmentSizeFactor(pointSize, strokeWidth)
+  const sized = pointSize !== null || strokeWidth !== null
+  const shaftWidth = sized ? DEFAULT_STROKE_WIDTHS.segment * sizeFactor : null
+  const shaft = strokeOverride(strokeStyle, shaftWidth === null ? null : shaftWidth * scale, 4)
+  let shafts = ''
+  let heads = ''
+  for (const { start, shaftEnd, arrowHead } of segments) {
+    shafts += `M${hundredth(start.x)} ${hundredth(start.y)}L${hundredth(shaftEnd.x)} ${hundredth(shaftEnd.y)}`
+    if (arrowHead) {
+      const [tip, left, right] = arrowHead
+      heads += `M${hundredth(tip.x)} ${hundredth(tip.y)}L${hundredth(left.x)} ${hundredth(left.y)}L${hundredth(right.x)} ${hundredth(right.y)}Z`
+    }
+  }
+  return <g style={{ color }} role="img" aria-label={accessibleName} data-list-id={id}>
+    <path className="vector vector-list-shafts" d={shafts} strokeWidth={4 * scale} style={shaft} aria-hidden="true" />
+    {heads && <path className="vector-arrowhead" d={heads} aria-hidden="true" />}
+  </g>
+}
+
 export type PointListConnectionGlyphProps = Readonly<{
   path: string
   color: string

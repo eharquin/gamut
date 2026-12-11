@@ -422,6 +422,8 @@ export type SegmentLayout = Readonly<{
   end: Point2d
   shaftEnd: Point2d
   arrowPoints: string | null
+  /** The arrowhead's tip and two barbs, or null when the vector is too short for one. */
+  arrowHead: readonly [Point2d, Point2d, Point2d] | null
 }>
 
 /** Screen-space geometry of an oriented segment: shaft inset and arrowhead. */
@@ -443,17 +445,17 @@ export function layoutOrientedSegment(
   const shaftEnd = length > 0
     ? { x: end.x - shaftInset * dx / length, y: end.y - shaftInset * dy / length }
     : end
+  const arrowHead = arrowVisible ? [
+    end,
+    { x: end.x - headLength * Math.cos(angle - headAngle), y: end.y - headLength * Math.sin(angle - headAngle) },
+    { x: end.x - headLength * Math.cos(angle + headAngle), y: end.y - headLength * Math.sin(angle + headAngle) },
+  ] as const : null
   return {
     start,
     end,
     shaftEnd,
-    arrowPoints: arrowVisible ? [
-      `${end.x},${end.y}`,
-      `${end.x - headLength * Math.cos(angle - headAngle)},${
-        end.y - headLength * Math.sin(angle - headAngle)}`,
-      `${end.x - headLength * Math.cos(angle + headAngle)},${
-        end.y - headLength * Math.sin(angle + headAngle)}`,
-    ].join(' ') : null,
+    arrowPoints: arrowHead && arrowHead.map(({ x, y }) => `${x},${y}`).join(' '),
+    arrowHead,
   }
 }
 
