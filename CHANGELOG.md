@@ -51,6 +51,9 @@ Release notes: [docs/releases/0.7.0.md](docs/releases/0.7.0.md).
 - The separators of the expression panel all show at a fractional browser
   zoom (#583).
 
+- A press on the blank parts of a row, such as the gap between the handle and
+  the field of an empty row, edits the row, with the caret at the end (#593).
+
 ## 0.6.8 - 2026-12-10
 
 Release notes: [docs/releases/0.6.8.md](docs/releases/0.6.8.md); tag

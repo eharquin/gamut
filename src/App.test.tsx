@@ -2780,6 +2780,48 @@ describe('VGA 2D vertical slice', () => {
     expect(row).not.toContainElement(document.activeElement as HTMLElement)
   })
 
+  it('edits a row from a press on its blank parts, and leaves its controls their own actions (#593)', () => {
+    render(<App />)
+    const first = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 1' })
+    first.blur()
+    const rowOf = (element: HTMLElement) => element.closest('article')!
+    // The gap of an empty row, between the handle and the field.
+    const gap = rowOf(first).querySelector<HTMLElement>('.expression-actions')!
+    expect(fireEvent.mouseDown(gap)).toBe(false)
+    expect(first).toHaveFocus()
+
+    // A filled row: the caret goes to the end of its text.
+    fireEvent.change(first, { target: { value: 'A = vector(1, 2)' } })
+    first.blur()
+    fireEvent.mouseDown(rowOf(first))
+    expect(first).toHaveFocus()
+    expect([first.selectionStart, first.selectionEnd]).toEqual([16, 16])
+
+    // A note too.
+    addExpression()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Expression 2' }), { target: { value: '"A note' } })
+    const note = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Comment 2' })
+    note.blur()
+    fireEvent.mouseDown(rowOf(note))
+    expect(note).toHaveFocus()
+
+    // A control keeps its own press, and so does the text of the value.
+    first.blur()
+    const swatch = screen.getByRole('button', { name: 'Open Vector menu for A' })
+    fireEvent.mouseDown(swatch)
+    expect(first).not.toHaveFocus()
+    fireEvent.click(swatch)
+    expect(screen.getByRole('dialog', { name: 'Vector' })).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    first.blur()
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: /^Reorder A/ }))).toBe(true)
+    expect(fireEvent.mouseDown(rowOf(first).querySelector<HTMLElement>('.expression-feedback')!)).toBe(true)
+    expect(first).not.toHaveFocus()
+    // Another button than the main one does nothing.
+    expect(fireEvent.mouseDown(rowOf(first), { button: 2 })).toBe(true)
+    expect(first).not.toHaveFocus()
+  })
+
   it('plays the slider with the pointer without focusing the row', () => {
     render(<App />)
     const source = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 1' })
