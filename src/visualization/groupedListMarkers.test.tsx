@@ -7,7 +7,7 @@ import { PGA_2D_INTERPRETATION } from '../geometry/pga2Interpretation'
 import type { HandleController } from './glyphs'
 import { collectRenderedPrimitives } from './layout'
 import { PointShape } from './PointShape'
-import { GROUPED_POINT_LIST_MINIMUM, pointShapePath } from './pointShapePath'
+import { GROUPED_LIST_MINIMUM, pointShapePath } from './pointShapePath'
 import { SceneGlyphs, type GlyphMovability } from './SceneGlyphs'
 import { layoutScene, ownerOf, type SceneLayout } from './sceneLayout'
 import type { Viewport2d } from './viewport'
@@ -47,7 +47,7 @@ const numbers = (text: string) => [...text.matchAll(/-?\d+(\.\d+)?/g)].map(([val
 
 describe('the markers of a long point list, as one path (#394)', () => {
   it('draws a list of plain markers as one named path, one subpath per point', () => {
-    const count = GROUPED_POINT_LIST_MINIMUM + 15
+    const count = GROUPED_LIST_MINIMUM + 15
     const html = markup(sceneOf([['a', 'A = point(1, 1)'], ['s', listOf(count)]]))
     const paths = [...html.matchAll(/<path[^>]*class="point-marker point-list-markers"[^>]*>/g)]
     expect(paths).toHaveLength(1)
@@ -59,7 +59,7 @@ describe('the markers of a long point list, as one path (#394)', () => {
   })
 
   it('draws one path per color of a list colored element by element (#415)', () => {
-    const count = GROUPED_POINT_LIST_MINIMUM * 2
+    const count = GROUPED_LIST_MINIMUM * 2
     const html = markup(sceneOf([
       ['i', `i = [0...${count - 1}]`],
       ['k', `K = rgb(if(i < ${count / 2}, 1, 0), 0, if(i < ${count / 2}, 0, 1))`],
@@ -73,19 +73,19 @@ describe('the markers of a long point list, as one path (#394)', () => {
   })
 
   it('keeps a node and an accessible name per point in a shorter list', () => {
-    const html = markup(sceneOf([['s', listOf(GROUPED_POINT_LIST_MINIMUM - 1)]]))
+    const html = markup(sceneOf([['s', listOf(GROUPED_LIST_MINIMUM - 1)]]))
     expect(html).not.toContain('point-list-markers')
     expect(html).toContain('aria-label="S[0]"')
   })
 
   it('keeps separate markers for a translucent list, whose overlaps darken', () => {
-    const scene = sceneOf([['s', listOf(GROUPED_POINT_LIST_MINIMUM + 1)]])
+    const scene = sceneOf([['s', listOf(GROUPED_LIST_MINIMUM + 1)]])
     const translucent = { ...scene, points: scene.points.map((point) => ({ ...point, opacity: 0.5 })) }
     expect(markup(translucent)).not.toContain('point-list-markers')
   })
 
   it('draws nothing for a list whose markers are hidden', () => {
-    const scene = sceneOf([['s', listOf(GROUPED_POINT_LIST_MINIMUM + 1)]])
+    const scene = sceneOf([['s', listOf(GROUPED_LIST_MINIMUM + 1)]])
     const hidden = { ...scene, points: scene.points.map((point) => ({ ...point, markerVisible: false })) }
     const html = markup(hidden)
     expect(html).not.toContain('point-list-markers')
@@ -95,12 +95,12 @@ describe('the markers of a long point list, as one path (#394)', () => {
   it('draws the list where its first point was, among the other points', () => {
     const html = markup(sceneOf([
       ['a', 'A = point(1, 1)'],
-      ['s', listOf(GROUPED_POINT_LIST_MINIMUM)],
+      ['s', listOf(GROUPED_LIST_MINIMUM)],
       ['b', 'B = point(2, 1)'],
     ]))
     const order = [...html.matchAll(/aria-label="(A|B|S, \d+ points)"/g)].map(([, name]) => name)
     expect(order.filter((name, index) => order.indexOf(name) === index))
-      .toEqual(['A', `S, ${GROUPED_POINT_LIST_MINIMUM} points`, 'B'])
+      .toEqual(['A', `S, ${GROUPED_LIST_MINIMUM} points`, 'B'])
   })
 })
 

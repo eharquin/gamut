@@ -499,12 +499,26 @@ export type VectorListGlyphProps = Readonly<{
 
 const hundredth = (value: number) => Math.round(value * 100) / 100
 
+/** The points rounded to a hundredth of a pixel, or `null` when one coordinate is not finite once rounded. */
+function roundedPoints(points: readonly Readonly<{ x: number; y: number }>[]): readonly string[] | null {
+  const rounded: string[] = []
+  for (const { x, y } of points) {
+    const rx = hundredth(x)
+    const ry = hundredth(y)
+    if (!Number.isFinite(rx) || !Number.isFinite(ry)) return null
+    rounded.push(`${rx} ${ry}`)
+  }
+  return rounded
+}
+
 /**
  * The vectors of a long list that cannot be dragged or labelled one by one,
  * as two paths, the shafts and the arrowheads, instead of three nodes per
  * vector (#600). Each subpath has the geometry of `OrientedSegmentGlyph`,
  * rounded to a hundredth of a pixel. A dash pattern restarts at each
- * subpath, as it does on each separate shaft.
+ * subpath, as it does on each separate shaft. A path is drawn only up to its
+ * first coordinate that is not a number, so a vector whose coordinates
+ * overflow once rounded is left out, and not the vectors after it.
  */
 export function VectorListGlyph({
   id, segments, color, scale, strokeStyle = 'solid', strokeWidth = null, pointSize = null, accessibleName,
@@ -516,11 +530,11 @@ export function VectorListGlyph({
   let shafts = ''
   let heads = ''
   for (const { start, shaftEnd, arrowHead } of segments) {
-    shafts += `M${hundredth(start.x)} ${hundredth(start.y)}L${hundredth(shaftEnd.x)} ${hundredth(shaftEnd.y)}`
-    if (arrowHead) {
-      const [tip, left, right] = arrowHead
-      heads += `M${hundredth(tip.x)} ${hundredth(tip.y)}L${hundredth(left.x)} ${hundredth(left.y)}L${hundredth(right.x)} ${hundredth(right.y)}Z`
-    }
+    const shaftPoints = roundedPoints([start, shaftEnd])
+    const headPoints = arrowHead ? roundedPoints(arrowHead) : []
+    if (shaftPoints === null || headPoints === null) continue
+    shafts += `M${shaftPoints[0]}L${shaftPoints[1]}`
+    if (headPoints.length === 3) heads += `M${headPoints[0]}L${headPoints[1]}L${headPoints[2]}Z`
   }
   return <g style={{ color }} role="img" aria-label={accessibleName} data-list-id={id}>
     <path className="vector vector-list-shafts" d={shafts} strokeWidth={4 * scale} style={shaft} aria-hidden="true" />

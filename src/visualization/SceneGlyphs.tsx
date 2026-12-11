@@ -16,7 +16,7 @@ import {
 } from './glyphs'
 import type { PlacedLabel } from './labels'
 import { layoutLineSelection, layoutPointListConnection, layoutPointListFill, lineOrientationTicks, orientationTickSpacing } from './layout'
-import { GROUPED_POINT_LIST_MINIMUM } from './pointShapePath'
+import { GROUPED_LIST_MINIMUM } from './pointShapePath'
 import { ownerOf, type SceneLayout } from './sceneLayout'
 import type { Viewport2d } from './viewport'
 
@@ -275,7 +275,11 @@ export function SceneGlyphs({
 
 type ScenePoint = SceneLayout['points'][number]
 
-/** An element of a list, which carries no handle and no label, at the default opacity. */
+/**
+ * An element of a list, which carries no handle and no label, at the default
+ * opacity. List elements cannot be dragged (`movability.present` is false for
+ * them): if they ever could, grouping them would drop their handles.
+ */
 const plainListElement = (entry: Readonly<{ id: string; ownerId: string; opacity: number | null }>) =>
   entry.ownerId !== entry.id && (entry.opacity === null || entry.opacity === undefined || entry.opacity === 1)
 
@@ -290,7 +294,7 @@ const groupsCache = new WeakMap<readonly Groupable[], ReadonlyMap<number, ListGr
 /**
  * For the element at `index` of a layer: the group it starts, `'skip'` if an
  * earlier element already drew its group, or null if it is drawn on its own.
- * A list is grouped from `GROUPED_POINT_LIST_MINIMUM` plain elements, points
+ * A list is grouped from `GROUPED_LIST_MINIMUM` plain elements, points
  * (#394) and vectors (#600) alike; a list colored element by element (#415)
  * has one group per color. The groups of a layer are computed once.
  */
@@ -305,7 +309,7 @@ function groupOf<E extends Groupable>(entries: readonly E[], index: number, plai
     const byIndex = new Map<number, ListGroup<E> | 'skip'>()
     const colorsOf = new Map<string, number>()
     entries.forEach((entry, at) => {
-      if (!plain(entry) || (counts.get(entry.ownerId) ?? 0) < GROUPED_POINT_LIST_MINIMUM) return
+      if (!plain(entry) || (counts.get(entry.ownerId) ?? 0) < GROUPED_LIST_MINIMUM) return
       const groupKey = `${entry.ownerId}\u0000${entry.color}`
       const group = starts.get(groupKey)
       if (group) {
