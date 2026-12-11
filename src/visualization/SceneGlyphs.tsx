@@ -11,11 +11,12 @@ import {
   PointMarkerGlyph,
   PointPairGlyph,
   UnboundedLineGlyph,
+  VectorListGlyph,
   type HandleController,
 } from './glyphs'
 import type { PlacedLabel } from './labels'
 import { layoutLineSelection, layoutPointListConnection, layoutPointListFill, lineOrientationTicks, orientationTickSpacing } from './layout'
-import { GROUPED_POINT_LIST_MINIMUM } from './pointShapePath'
+import { GROUPED_LIST_MINIMUM } from './pointShapePath'
 import { ownerOf, type SceneLayout } from './sceneLayout'
 import type { Viewport2d } from './viewport'
 
@@ -63,9 +64,26 @@ export function SceneGlyphs({
   const tickSpacing = orientationTickSpacing(scene.lines)
   return <>{
       raiseSelectedGlyphs([
-        ...scene.vectors.map(({ id, primitive, entity, layout, color, strokeStyle, strokeWidth, pointSize, opacity, labelOpacity }) => {
+        ...scene.vectors.flatMap((entry, index) => {
+          const { id, primitive, entity, layout, color, strokeStyle, strokeWidth, pointSize, opacity, labelOpacity } = entry
+          // A long list's plain vectors are two paths, drawn where its first vector was (#600).
+          const group = groupOf(scene.vectors, index, plainListElement)
+          if (group === 'skip') return []
+          if (group) {
+            return [<VectorListGlyph
+              key={`${group.key}:vectors`}
+              id={group.ownerId}
+              segments={group.members.map((member) => member.layout)}
+              color={color}
+              scale={scale}
+              strokeStyle={strokeStyle}
+              strokeWidth={strokeWidth}
+              pointSize={pointSize}
+              accessibleName={`${listName(primitive.accessibleName)}, ${group.members.length} vectors`}
+            />]
+          }
           const present = movability.present(id)
-          return <OrientedSegmentGlyph
+          return [<OrientedSegmentGlyph
             key={id}
             id={id}
             primitive={primitive}
@@ -82,7 +100,7 @@ export function SceneGlyphs({
             pointSize={pointSize}
             opacity={opacity}
             labelOpacity={labelOpacity}
-          />
+          />]
         }),
         ...scene.areas.map(({ id, primitive, entity, layout, color, borderVisible, orientationVisible, strokeStyle, strokeWidth, opacity, labelOpacity }) => {
           const present = movability.present(id)
@@ -218,18 +236,18 @@ export function SceneGlyphs({
         ...scene.points.flatMap((entry, index) => {
           const { id, primitive, entity, point, color, markerVisible, opacity, labelOpacity, pointStyle, pointSize } = entry
           // A long list's plain markers are one path, drawn where its first point was.
-          const group = groupOf(scene.points, index)
+          const group = groupOf(scene.points, index, plainListMarker)
           if (group === 'skip') return []
           if (group) {
             return [<PointListMarkersGlyph
               key={`${group.key}:markers`}
               id={group.ownerId}
-              points={group.points}
+              points={group.members.map((member) => member.point)}
               color={color}
               scale={scale}
               pointStyle={pointStyle}
               pointSize={pointSize}
-              accessibleName={`${listName(primitive.accessibleName)}, ${group.points.length} points`}
+              accessibleName={`${listName(primitive.accessibleName)}, ${group.members.length} points`}
             />]
           }
           const present = movability.present(id)
@@ -257,57 +275,57 @@ export function SceneGlyphs({
 
 type ScenePoint = SceneLayout['points'][number]
 
-const plainListMarker = (entry: ScenePoint) =>
-  entry.ownerId !== entry.id && entry.markerVisible !== false &&
-  (entry.opacity === null || entry.opacity === undefined || entry.opacity === 1)
+/**
+ * An element of a list, which carries no handle and no label, at the default
+ * opacity. List elements cannot be dragged (`movability.present` is false for
+ * them): if they ever could, grouping them would drop their handles.
+ */
+const plainListElement = (entry: Readonly<{ id: string; ownerId: string; opacity: number | null }>) =>
+  entry.ownerId !== entry.id && (entry.opacity === null || entry.opacity === undefined || entry.opacity === 1)
 
-const groupCache = new WeakMap<readonly ScenePoint[], ReadonlySet<string>>()
+/** A plain list element whose marker is shown: separate translucent markers darken where they overlap, one path does not. */
+const plainListMarker = (entry: ScenePoint) => plainListElement(entry) && entry.markerVisible !== false
 
-/** The lists whose points are drawn as one path, by owner. */
-function groupedOwners(points: readonly ScenePoint[]): ReadonlySet<string> {
-  const cached = groupCache.get(points)
-  if (cached) return cached
-  const counts = new Map<string, number>()
-  for (const entry of points) {
-    if (plainListMarker(entry)) counts.set(entry.ownerId, (counts.get(entry.ownerId) ?? 0) + 1)
-  }
-  const owners = new Set([...counts].flatMap(([owner, count]) => count >= GROUPED_POINT_LIST_MINIMUM ? [owner] : []))
-  groupCache.set(points, owners)
-  return owners
-}
+type Groupable = Readonly<{ id: string; ownerId: string; color: string }>
+type ListGroup<E> = Readonly<{ ownerId: string; key: string; members: readonly E[] }>
 
-const groupsCache = new WeakMap<readonly ScenePoint[], ReadonlyMap<number, Readonly<{ ownerId: string; key: string; points: readonly Point2d[] }> | 'skip'>>()
+const groupsCache = new WeakMap<readonly Groupable[], ReadonlyMap<number, ListGroup<Groupable> | 'skip'>>()
 
 /**
- * For the point at `index`: the group it starts, `'skip'` if an earlier
- * point already drew its group, or null if it is drawn on its own. A list
- * colored element by element (#415) has one group per color.
+ * For the element at `index` of a layer: the group it starts, `'skip'` if an
+ * earlier element already drew its group, or null if it is drawn on its own.
+ * A list is grouped from `GROUPED_LIST_MINIMUM` plain elements, points
+ * (#394) and vectors (#600) alike; a list colored element by element (#415)
+ * has one group per color. The groups of a layer are computed once.
  */
-function groupOf(points: readonly ScenePoint[], index: number) {
-  let groups = groupsCache.get(points)
+function groupOf<E extends Groupable>(entries: readonly E[], index: number, plain: (entry: E) => boolean): ListGroup<E> | 'skip' | null {
+  let groups = groupsCache.get(entries) as ReadonlyMap<number, ListGroup<E> | 'skip'> | undefined
   if (!groups) {
-    const owners = groupedOwners(points)
-    const starts = new Map<string, { ownerId: string; key: string; points: Point2d[] }>()
-    const byIndex = new Map<number, Readonly<{ ownerId: string; key: string; points: readonly Point2d[] }> | 'skip'>()
+    const counts = new Map<string, number>()
+    for (const entry of entries) {
+      if (plain(entry)) counts.set(entry.ownerId, (counts.get(entry.ownerId) ?? 0) + 1)
+    }
+    const starts = new Map<string, { ownerId: string; key: string; members: E[] }>()
+    const byIndex = new Map<number, ListGroup<E> | 'skip'>()
     const colorsOf = new Map<string, number>()
-    points.forEach((entry, at) => {
-      if (!plainListMarker(entry) || !owners.has(entry.ownerId)) return
+    entries.forEach((entry, at) => {
+      if (!plain(entry) || (counts.get(entry.ownerId) ?? 0) < GROUPED_LIST_MINIMUM) return
       const groupKey = `${entry.ownerId}\u0000${entry.color}`
       const group = starts.get(groupKey)
       if (group) {
-        group.points.push(entry.point)
+        group.members.push(entry)
         byIndex.set(at, 'skip')
       } else {
         // The first color of a list keeps the key it always had.
         const rank = colorsOf.get(entry.ownerId) ?? 0
         colorsOf.set(entry.ownerId, rank + 1)
-        const started = { ownerId: entry.ownerId, key: rank === 0 ? entry.ownerId : `${entry.ownerId}:${rank}`, points: [entry.point] }
+        const started = { ownerId: entry.ownerId, key: rank === 0 ? entry.ownerId : `${entry.ownerId}:${rank}`, members: [entry] }
         starts.set(groupKey, started)
         byIndex.set(at, started)
       }
     })
     groups = byIndex
-    groupsCache.set(points, groups)
+    groupsCache.set(entries, groups)
   }
   return groups.get(index) ?? null
 }

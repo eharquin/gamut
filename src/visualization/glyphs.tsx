@@ -482,6 +482,66 @@ export function PointListMarkersGlyph({
   </g>
 }
 
+export type VectorListGlyphProps = Readonly<{
+  /** The list item, whose elements these vectors are. */
+  id: string
+  segments: readonly SegmentLayout[]
+  color: string
+  scale: number
+  strokeStyle?: StrokeStyle
+  /** Shaft width in reference pixels; `null` keeps the default 4 screen pixels. */
+  strokeWidth?: number | null
+  /** The vectors' size, as a point's size; `null` keeps the default. */
+  pointSize?: number | null
+  /** The list's name and the number of vectors, for assistive technology. */
+  accessibleName: string
+}>
+
+const hundredth = (value: number) => Math.round(value * 100) / 100
+
+/** The points rounded to a hundredth of a pixel, or `null` when one coordinate is not finite once rounded. */
+function roundedPoints(points: readonly Readonly<{ x: number; y: number }>[]): readonly string[] | null {
+  const rounded: string[] = []
+  for (const { x, y } of points) {
+    const rx = hundredth(x)
+    const ry = hundredth(y)
+    if (!Number.isFinite(rx) || !Number.isFinite(ry)) return null
+    rounded.push(`${rx} ${ry}`)
+  }
+  return rounded
+}
+
+/**
+ * The vectors of a long list that cannot be dragged or labelled one by one,
+ * as two paths, the shafts and the arrowheads, instead of three nodes per
+ * vector (#600). Each subpath has the geometry of `OrientedSegmentGlyph`,
+ * rounded to a hundredth of a pixel. A dash pattern restarts at each
+ * subpath, as it does on each separate shaft. A path is drawn only up to its
+ * first coordinate that is not a number, so a vector whose coordinates
+ * overflow once rounded is left out, and not the vectors after it.
+ */
+export function VectorListGlyph({
+  id, segments, color, scale, strokeStyle = 'solid', strokeWidth = null, pointSize = null, accessibleName,
+}: VectorListGlyphProps) {
+  const sizeFactor = segmentSizeFactor(pointSize, strokeWidth)
+  const sized = pointSize !== null || strokeWidth !== null
+  const shaftWidth = sized ? DEFAULT_STROKE_WIDTHS.segment * sizeFactor : null
+  const shaft = strokeOverride(strokeStyle, shaftWidth === null ? null : shaftWidth * scale, 4)
+  let shafts = ''
+  let heads = ''
+  for (const { start, shaftEnd, arrowHead } of segments) {
+    const shaftPoints = roundedPoints([start, shaftEnd])
+    const headPoints = arrowHead ? roundedPoints(arrowHead) : []
+    if (shaftPoints === null || headPoints === null) continue
+    shafts += `M${shaftPoints[0]}L${shaftPoints[1]}`
+    if (headPoints.length === 3) heads += `M${headPoints[0]}L${headPoints[1]}L${headPoints[2]}Z`
+  }
+  return <g style={{ color }} role="img" aria-label={accessibleName} data-list-id={id}>
+    <path className="vector vector-list-shafts" d={shafts} strokeWidth={4 * scale} style={shaft} aria-hidden="true" />
+    {heads && <path className="vector-arrowhead" d={heads} aria-hidden="true" />}
+  </g>
+}
+
 export type PointListConnectionGlyphProps = Readonly<{
   path: string
   color: string

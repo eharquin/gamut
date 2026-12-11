@@ -40,10 +40,11 @@ export function pointShapePath(pointStyle: PointStyle, x: number, y: number, r: 
 }
 
 /**
- * A list draws its points as one path (#394) from this many shown points,
- * when they are plain markers: list elements, which carry no handle or label,
- * with the marker shown and no opacity, since separate translucent markers
- * darken where they overlap and one path does not. A shorter list keeps a
- * node per point, with each point's accessible name.
+ * A list draws its points as one path (#394), and its vectors as two (#600),
+ * from this many shown elements, when they are plain: list elements, which
+ * carry no handle or label, with no opacity, since separate translucent
+ * glyphs darken where they overlap and one path does not, and for points the
+ * marker shown. A shorter list keeps a node per element, with each element's
+ * accessible name.
  */
-export const GROUPED_POINT_LIST_MINIMUM = 65
+export const GROUPED_LIST_MINIMUM = 65

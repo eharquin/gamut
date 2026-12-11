@@ -43,6 +43,10 @@ Release notes: [docs/releases/0.7.0.md](docs/releases/0.7.0.md).
 - A gesture allocates less per list element: 9.5–9.8 MB per update on the
   drag of `pga-sdf-marching`, against 15.8–16.0 MB (#446).
 
+- The vectors of a list of 65 or more plain vectors are drawn as two SVG
+  paths, the shafts and the heads, instead of three nodes per vector (#600):
+  the slow WebKit layout of a long vector list (#597) is about halved.
+
 ### Fixed
 
 - A gesture over a graph that maps a function of the moving value no longer

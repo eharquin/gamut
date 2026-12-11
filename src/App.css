@@ -4182,6 +4182,11 @@ code {
   vector-effect: non-scaling-stroke;
 }
 
+/* The shafts of a long vector list are one path (#600): its subpaths enclose no area, and it is kept unfilled all the same. */
+.vector-list-shafts {
+  fill: none;
+}
+
 .vector.is-head-hovered {
   stroke-width: 5;
 }

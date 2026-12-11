@@ -103,7 +103,8 @@ const controller: HandleController = {
 }
 const segment = {
   start: { x: 0, y: 0 }, end: { x: 100, y: 0 }, shaftEnd: { x: 88, y: 0 }, arrowPoints: '100,0 88,7 88,-7',
-}
+  arrowHead: [{ x: 100, y: 0 }, { x: 88, y: 7 }, { x: 88, y: -7 }],
+} as const
 const vector = (props: Partial<Parameters<typeof OrientedSegmentGlyph>[0]> = {}) => renderToStaticMarkup(<svg>
   <OrientedSegmentGlyph id="v" primitive={{ kind: 'oriented-segment', start: { x: 0, y: 0 }, end: { x: 2, y: 0 }, accessibleName: 'V' }}
     layout={segment} color="#E8A000" label={null} scale={1.5} itemPresent={false} headMovable={false}
