@@ -28,6 +28,17 @@ describe('appearance settings as key: value lines (#491)', () => {
       .toEqual(['orientationVisible: false'])
     expect(appearanceLines({ primitiveStyles: { lines: { orientationVisible: true }, points: { fill: true } } }, DEFAULTS, byId))
       .toEqual(['primitiveStyles.points.fill: true', 'primitiveStyles.lines.orientationVisible: true'])
+    // Read back from a graph, every setting is written: an orientation equal to
+    // its kind's default is not a setting of the lines (#594).
+    expect(appearanceLines({ orientationVisible: true, primitiveStyles: { lines: { orientationVisible: false } } }, DEFAULTS, byId))
+      .toEqual([])
+    // For a list of lines, whose kind draws no orientation, a row orientation
+    // turned on carries to its lines, and lines turned on alone are written.
+    const LINES = { ...DEFAULTS, orientationVisible: false, linesOrientationVisible: false }
+    expect(appearanceLines({ orientationVisible: true, primitiveStyles: { lines: { orientationVisible: true } } }, LINES, byId))
+      .toEqual(['orientationVisible: true'])
+    expect(appearanceLines({ orientationVisible: false, primitiveStyles: { lines: { orientationVisible: true } } }, LINES, byId))
+      .toEqual(['primitiveStyles.lines.orientationVisible: true'])
     // Without a color of its kind, as for a folder, a stored color is written.
     expect(appearanceLines({ style: 'blue-4' }, { ...DEFAULTS, style: null }, byId)).toEqual(['style: blue-4'])
   })

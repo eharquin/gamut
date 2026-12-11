@@ -51,6 +51,10 @@ Release notes: [docs/releases/0.7.0.md](docs/releases/0.7.0.md).
 - The separators of the expression panel all show at a fractional browser
   zoom (#583).
 
+- In the Text style of the panel, a point, a slider or any row with one value
+  read back from a graph no longer shows a
+  `primitiveStyles.lines.orientationVisible` line (#594).
+
 ## 0.6.8 - 2026-12-10
 
 Release notes: [docs/releases/0.6.8.md](docs/releases/0.6.8.md); tag

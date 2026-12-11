@@ -83,6 +83,47 @@ describe('the Text style of the expression panel (#491)', () => {
     expect(field()).toHaveValue(TEXT)
   })
 
+  it('shows no setting line for rows read back from a graph with their defaults (#594)', () => {
+    const document = expressionDocument(
+      [
+        { id: 't', source: 't = 0.1', control: { mode: 'slider', minimumSource: '', maximumSource: '', stepSource: '', animation: null } },
+        { id: 'v', source: 'V = vector(1, 2)' },
+        { id: 's', source: 's = 3' },
+      ],
+      {},
+      { id: 'defaults', title: 'Defaults' },
+    )
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light', {
+      t: defaultStyleForKind('Scalar'), v: defaultStyleForKind('Vector'), s: defaultStyleForKind('Scalar'),
+    })))
+    render(<App />)
+    panelStyle('text')
+    expect(field().value).not.toContain('primitiveStyles')
+    expect(field().value).not.toContain('orientationVisible')
+  })
+
+  it('keeps the orientation of a list of lines in the text, read back from a graph (#594)', () => {
+    const pga = (orientation: boolean) => toCanonicalDocument({
+      ...expressionDocument(
+        [{ id: 'l', source: 'L = [line(1, 0, 0), line(0, 1, 0)]' }, { id: 'p', source: 'P = point(1, 2)' }],
+        { l: { primitiveStyles: { lines: { orientationVisible: orientation } } } },
+        { id: 'lines', title: 'Lines' },
+      ),
+      algebra: { algebraId: 'org.multivector.pga', definitionVersion: 1, conventionVersion: 1, parameters: {} },
+      interpretation: { interpretationId: 'org.multivector.pga-2d', interpretationVersion: 1 },
+    }, 'light', undefined, { l: { item: true, lines: orientation }, p: { item: true, lines: false } })
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(pga(true)))
+    render(<App />)
+    panelStyle('text')
+    expect(field().value.split('\n').filter((line) => line.includes('orientationVisible')))
+      .toEqual(['  primitiveStyles.lines.orientationVisible: true'])
+    cleanup()
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(pga(false)))
+    render(<App />)
+    panelStyle('text')
+    expect(field().value).not.toContain('orientationVisible')
+  })
+
   it('lists each invalid line with its message and changes nothing', () => {
     open()
     panelStyle('text')
