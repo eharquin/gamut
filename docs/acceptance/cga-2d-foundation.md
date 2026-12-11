@@ -6,7 +6,8 @@
 - **Status:** Pending
 
 This record tracks the evidence required to accept release 0.7.0, the first
-release accepted after a manual check on Windows and on macOS with Safari
+release accepted after a manual check on Windows, with WebKit (Epiphany on
+Linux, no Mac being available) and with Firefox
 ([project workflow §7](../project-workflow.md#7-accept-a-release-and-deprecate-the-earlier-ones)):
 - Automated evidence is recorded as each issue lands.
 - A criterion stays pending until its manual evidence on the deployed build is

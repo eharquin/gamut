@@ -105,9 +105,14 @@ release notes say so.
 
 From 0.7.0, a release is accepted after a manual check of its changes and of
 the main workflow (write expressions, drag points, save and reopen a graph,
-share a link) on the deployed build:
-- on Windows;
-- on macOS, with Safari.
+share a link) on the deployed build, in the three browser engines:
+- Chromium, on Windows;
+- WebKit: Safari on macOS, or, without a Mac, Epiphany (WebKitGTK) on
+  Linux, as for 0.7.0;
+- Firefox (Gecko).
+
+Epiphany shares the engine of Safari, not its version nor macOS: a defect
+that only Safari shows is fixed when it is reported.
 
 The check is recorded in the release's acceptance issue. Once it passes, the
 release notes of the previous release are changed to **Deprecated**. The
