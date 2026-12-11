@@ -1,6 +1,6 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import { UNKEPT_STORED_DOCUMENT } from '../application/restoreActiveDocument'
-import { toCanonicalDocument, type ThemeMode } from '../document/canonicalDocument'
+import { toCanonicalDocument } from '../document/canonicalDocument'
 import { browserDocumentStorage, keepUnreadableDocument } from '../document/documentStorage'
 import { sameContentButViewport, type ExpressionDocument } from '../document/expressionDocument'
 
@@ -19,9 +19,8 @@ export type AutosaveOptions = Readonly<{
   holdStored: 'until-edit' | null
   /** A temporary session writes nothing. */
   ephemeral: boolean
-  theme: ThemeMode
-  resolvedStyles: Parameters<typeof toCanonicalDocument>[2]
-  resolvedOrientation: Parameters<typeof toCanonicalDocument>[3]
+  resolvedStyles: Parameters<typeof toCanonicalDocument>[1]
+  resolvedOrientation: Parameters<typeof toCanonicalDocument>[2]
   /**
    * Whether a continuous gesture or a playback is in progress: a drag, a held
    * key, a playing slider (#387). Its changes are written when it ends, when
@@ -49,7 +48,6 @@ export function useAutosave({
   initialDocument,
   holdStored: initialHold,
   ephemeral,
-  theme,
   resolvedStyles,
   resolvedOrientation,
   gestureActive,
@@ -88,7 +86,7 @@ export function useAutosave({
       return
     }
     try {
-      browserDocumentStorage(window.localStorage).save(toCanonicalDocument(document, theme, resolvedStyles, resolvedOrientation))
+      browserDocumentStorage(window.localStorage).save(toCanonicalDocument(document, resolvedStyles, resolvedOrientation))
       written.current = document
       // Only a change schedules a render (#368).
       const shown = diagnostic.current
@@ -123,7 +121,7 @@ export function useAutosave({
     }
     pending.current = expressionDoc
     if (timer.current === null) timer.current = setTimeout(() => flush.current(), AUTOSAVE_INTERVAL_MS)
-  }, [expressionDoc, gestureActive, resolvedStyles, resolvedOrientation, theme, enabled, initialDocument, setDocumentDiagnostic])
+  }, [expressionDoc, gestureActive, resolvedStyles, resolvedOrientation, enabled, initialDocument, setDocumentDiagnostic])
   // A hidden page, a closed tab or an unmounted editor writes what is pending.
   useEffect(() => {
     if (!enabled) return

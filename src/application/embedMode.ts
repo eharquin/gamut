@@ -5,7 +5,11 @@
  * ignored.
  */
 export type EmbedOptions = Readonly<{
-  /** `theme=light|dark` overrides the document theme for this view only. */
+  /**
+   * `theme=light|dark` sets the theme of this view. Without it, embed mode,
+   * which reads no storage, opens in the default light theme: a graph stores
+   * no theme (#595).
+   */
   theme: 'light' | 'dark' | null
   /** `lock=1` opens with the viewport locked: objects stay draggable. */
   viewportLocked: boolean

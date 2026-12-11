@@ -18,7 +18,7 @@ describe('the performance baseline graphs (#367)', () => {
       [...BENCH_GRAPHS.map(({ name }) => `${name}.gamut.json`), 'manifest.json'].sort())
     for (const { name, document } of BENCH_GRAPHS) {
       expect(readFileSync(join(GRAPHS, `${name}.gamut.json`), 'utf8'), `${name}: run npm run bench:graphs`)
-        .toBe(`${serializeCanonicalDocument(toCanonicalDocument(document, 'system'))}\n`)
+        .toBe(`${serializeCanonicalDocument(toCanonicalDocument(document))}\n`)
     }
     expect(JSON.parse(readFileSync(join(GRAPHS, 'manifest.json'), 'utf8'))).toEqual(graphManifest())
   })

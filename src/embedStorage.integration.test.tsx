@@ -9,7 +9,7 @@ import { encodeSceneFragment } from './document/sceneLink'
 
 const shared = toCanonicalDocument(expressionDocument([
   { id: 'shared-vector', source: 'V = vector(2, 1)' },
-], {}, { id: 'shared-document', title: 'Spy scene' }), 'light')
+], {}, { id: 'shared-document', title: 'Spy scene' }))
 
 type Spies = { get: ReturnType<typeof vi.spyOn>; set: ReturnType<typeof vi.spyOn>; remove: ReturnType<typeof vi.spyOn>; key: ReturnType<typeof vi.spyOn> }
 let spies: Spies

@@ -9,7 +9,7 @@ import { expressionDocument } from './document/expressionDocument'
 
 const graph = toCanonicalDocument(expressionDocument([
   { id: 'a', source: 'A = vector(1, 2)' },
-], {}, { id: 'stored-graph', title: 'Stored graph' }), 'light')
+], {}, { id: 'stored-graph', title: 'Stored graph' }))
 
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto)

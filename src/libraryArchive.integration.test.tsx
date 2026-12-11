@@ -100,7 +100,7 @@ describe('library archives (STORE-017, STORE-018)', () => {
   })
 
   it('keeps export but not import in a temporary shared-scene session', async () => {
-    const shared = toCanonicalDocument(expressionDocument([{ id: 'item-1', source: 'Shared = vector(3, 4)' }], {}, { id: 'shared', title: 'A shared scene' }), 'light')
+    const shared = toCanonicalDocument(expressionDocument([{ id: 'item-1', source: 'Shared = vector(3, 4)' }], {}, { id: 'shared', title: 'A shared scene' }))
     window.history.replaceState(null, '', '/' + await encodeSceneFragment(shared))
     render(<App />)
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue('Shared = vector(3, 4)'))

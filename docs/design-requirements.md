@@ -374,10 +374,13 @@ APP-006 has **Milestone** commitment and applies only to milestones that
 explicitly include configurable display settings.
 
 - **APP-006:** Document display settings shall cover numeric display precision,
-  axis labels and graduation visibility, grid visibility, object-size scaling,
-  and light, dark, or system theme. They are presentation-only and shall not change
-  mathematical values or evaluation semantics. Persistent display settings are
-  stored in view state and restored under CMD-004.
+  axis labels and graduation visibility, grid visibility, and object-size
+  scaling. They are presentation-only and shall not change mathematical values
+  or evaluation semantics. Persistent display settings are stored in view state
+  and restored under CMD-004. The light, dark, or system theme is a preference
+  of the reader, kept by the browser, not a setting of the document: opening a
+  graph never changes it, and the library draws every preview in it
+  ([#595](https://github.com/eharquin/gamut/issues/595)).
 - **APP-007:** Position support shall be an explicitly enabled interpretation
   capability. It is disabled when no visualizer is active and for entity kinds
   that do not support position. Disabling it shall preserve stored position

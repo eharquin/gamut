@@ -16,7 +16,7 @@ function open() {
     {},
     { id: 'color-row-appearance', title: 'Color row appearance' },
   )
-  window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
+  window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document)))
   vi.stubEnv('MODE', 'development')
   render(<App />)
 }
@@ -90,7 +90,7 @@ describe('a list colored by a list of colors (#415)', () => {
       {},
       { id: 'color-lists', title: 'Color lists' },
     )
-    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document)))
     vi.stubEnv('MODE', 'development')
     render(<App />)
   }

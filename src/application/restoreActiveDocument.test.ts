@@ -5,19 +5,18 @@ import { expressionDocument } from '../document/expressionDocument'
 import { HELD_STORED_DOCUMENT, restoreActiveDocument } from './restoreActiveDocument'
 
 const registry = createBuiltinAlgebraRegistry()
-const stored = toCanonicalDocument(expressionDocument([{ id: 'a', source: 'A = norm(3e1 + 4e2)' }]), 'dark')
+const stored = toCanonicalDocument(expressionDocument([{ id: 'a', source: 'A = norm(3e1 + 4e2)' }]))
 
 describe('restoring the active document (#173)', () => {
   it('finds nothing to restore', () => {
     expect(restoreActiveDocument(() => null, registry, {})).toEqual({ status: 'none' })
   })
 
-  it('restores the stored document with its theme, and no notice when it is current', () => {
+  it('restores the stored document, and no notice when it is current', () => {
     const result = restoreActiveDocument(() => stored, registry, {})
     expect(result.status).toBe('restored')
     if (result.status !== 'restored') return
     expect(result.restored.document.items[0].source).toBe('A = norm(3e1 + 4e2)')
-    expect(result.restored.theme).toBe('dark')
     expect(result.migrationNotice).toBeNull()
   })
 

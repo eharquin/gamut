@@ -9,7 +9,7 @@ import { createSceneLink, decodeSceneFragment, encodeSceneFragment, MAX_SHARE_FR
 
 const document = toCanonicalDocument(expressionDocument([
   { id: 'point', source: 'V = vector(2, 3)' },
-], {}, { id: 'scene-document', title: 'Scène ∧ Δ' }), 'dark')
+], {}, { id: 'scene-document', title: 'Scène ∧ Δ' }))
 
 function envelope(payload: Uint8Array, encoding = 'deflate-raw'): string {
   return '#scene=1.' + encoding + '.' + createHash('sha256').update(payload).digest('hex') + '.' + Buffer.from(payload).toString('base64url')
@@ -41,7 +41,7 @@ describe('self-contained scene links', () => {
       algebra: { algebraId: 'org.multivector.pga', definitionVersion: 1, conventionVersion: 1, parameters: { dimension: 2 } },
       interpretation: { interpretationId: 'org.multivector.pga-2d', interpretationVersion: 1 },
       view: { ...original.view, visualizerId: 'org.multivector.pga-2d', viewport: { kind: 'two-dimensional', centerX: -12, centerY: 7, zoom: 2.5 } },
-    }, 'light')
+    })
     expect(await decodeSceneFragment(await encodeSceneFragment(pga))).toEqual(pga)
   })
 

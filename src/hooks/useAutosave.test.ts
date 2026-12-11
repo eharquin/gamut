@@ -30,7 +30,7 @@ function setup(initialDiagnostic: string | null) {
     // Stable, as the state setter of the editor is.
     const setDocumentDiagnostic = useCallback((next: SetStateAction<string | null>) => { updates.count += 1; setState(next) }, [])
     useAutosave({
-      document, initialDocument: initial, holdStored: null, ephemeral: false, theme: 'light',
+      document, initialDocument: initial, holdStored: null, ephemeral: false,
       resolvedStyles: undefined, resolvedOrientation: undefined, gestureActive, documentDiagnostic,
       setDocumentDiagnostic,
     })

@@ -17,7 +17,7 @@ import {
 } from './gistProjectEdits'
 
 const document = (id: string, title: string): CanonicalDocument =>
-  toCanonicalDocument(expressionDocument([{ id: 'item-1', source: 'A = vector(1, 0)' }], {}, { id, title }), 'light')
+  toCanonicalDocument(expressionDocument([{ id: 'item-1', source: 'A = vector(1, 0)' }], {}, { id, title }))
 const graph = (file: string, title: string, folder: string[] = []): GistGraph =>
   ({ file, name: title, folder, document: document(file.replace(/\W/g, '-'), title) })
 

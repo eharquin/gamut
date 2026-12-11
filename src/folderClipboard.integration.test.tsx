@@ -42,7 +42,7 @@ afterEach(() => {
 })
 
 function open(document: ExpressionDocument) {
-  window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
+  window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document)))
   render(<App />)
 }
 
@@ -79,7 +79,7 @@ function paste(element: HTMLElement, data: Record<string, string>) {
 /** The clipboard formats of folder `path` of a document, as Copy folder writes them. */
 function clipboardOf(document: ExpressionDocument, path: string[]) {
   const fragment = folderFragmentDocument(document, path)!
-  const { text, html } = folderClipboardData(serializeFolderFragment(toCanonicalDocument(fragment, 'light')), fragmentSources(fragment))
+  const { text, html } = folderClipboardData(serializeFolderFragment(toCanonicalDocument(fragment)), fragmentSources(fragment))
   return { 'text/plain': text, 'text/html': html }
 }
 

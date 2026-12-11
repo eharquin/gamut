@@ -27,7 +27,7 @@ release accepted after a manual check on Windows and on macOS with Safari
 | C2D-007 — Switching algebra | Tests in both directions: points of the VGA(2) and PGA(2) examples kept, missing symbols named, a declared `n0` refused with its uses, the roles of `^` and `&` stated (#573), in a dialog of the application (#587) | Deployed check | Pending |
 | C2D-008 — Examples | Seven CGA(2) examples written with `n0` and `ninf`, every named row checked against Kingdon 3.3.1 (#503, [values below](#example-values)) | Deployed check: the seven examples in the library, in the CGA(2) folder | Pending |
 | C2D-009 — Packed columns | #446: the drag of `O` on `pga-sdf-marching` allocates 9.5–9.8 MB per update (15.8–16.0 before, target 10); values, identities, positions and diagnostics unchanged (reference snapshot); figures before and after in [performance baseline §9.1](../architecture/performance-baseline.md#91-after-the-allocation-work-of-446) | Deployed check | Pending |
-| C2D-010 — Document compatibility | A CGA(2) graph with every kind of row round-trips byte for byte through the canonical format, a scene link, and the Text style, in format version 16 and language version 3 (`cgaDocumentCompatibility.test.ts`); since `v0.6.8` no example, bench graph, logo graph, or reference snapshot changed, only CGA(2) ones were added, so earlier documents reload and evaluate unchanged; a PGA(2) graph that declares `n0` and `ninf` is unchanged | — | Met |
+| C2D-010 — Document compatibility | A CGA(2) graph with every kind of row round-trips byte for byte through the canonical format, a scene link, and the Text style, in format version 17 and language version 3 (`cgaDocumentCompatibility.test.ts`); format version 17 only drops the theme, a preference of the reader (#595), and needs nothing for CGA(2); since `v0.6.8` the examples, bench graphs and logo graphs changed only by that rewrite, no reference snapshot changed, and only CGA(2) graphs were added, so earlier documents reload and evaluate unchanged; a PGA(2) graph that declares `n0` and `ninf` is unchanged | — | Met |
 | C2D-011 — Manual acceptance | — | The check below on both platforms, accessibility checklist included (#494) | Pending |
 | C2D-012 — Design feedback | [Design feedback](#design-feedback) below, proposed from the implementation evidence | Maintainer confirmation | Draft for review |
 
@@ -83,8 +83,10 @@ confirmed by the maintainer at acceptance.
   primitive kinds, drawn, labelled, described, and thumbnailed like the
   others, with no branch on an algebra (#567).
 - **Document identifiers.** The algebra, interpretation, and visualizer
-  identifiers were enough to store CGA(2) documents: format version 16 and
-  language version 3 are unchanged (C2D-010).
+  identifiers were enough to store CGA(2) documents: the language stays at
+  version 3, and the format needed no change for CGA(2). Format version 17
+  comes from another change, the theme as a preference of the reader (#595,
+  C2D-010).
 
 ### Revised
 

@@ -21,7 +21,7 @@ describe('document storage', () => {
       getItem: (key) => values.get(key) ?? null,
       setItem: (key, value) => { values.set(key, value) },
     })
-    const document = toCanonicalDocument(expressionDocument([{ id: 'a', source: '2' }]), 'system')
+    const document = toCanonicalDocument(expressionDocument([{ id: 'a', source: '2' }]))
     storage.save(document)
     expect(storage.load()).toEqual(document)
   })
@@ -36,7 +36,7 @@ describe('document storage', () => {
         stored = value
       },
     })
-    const document = toCanonicalDocument(expressionDocument([{ id: 'a', source: '2' }]), 'light')
+    const document = toCanonicalDocument(expressionDocument([{ id: 'a', source: '2' }]))
     storage.save(document)
     fail = true
     expect(() => storage.save({ ...document, metadata: { title: 'Changed', description: '' } })).toThrow()
@@ -54,7 +54,7 @@ describe('keeping a stored document this version cannot read (#275)', () => {
       removeItem: (key: string) => { values.delete(key) },
     }
   }
-  const document = toCanonicalDocument(expressionDocument([{ id: 'a', source: '2' }]), 'system')
+  const document = toCanonicalDocument(expressionDocument([{ id: 'a', source: '2' }]))
   const newer = JSON.stringify({ ...document, formatVersion: 99 })
 
   it('copies the stored text to the kept key, once', () => {

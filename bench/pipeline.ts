@@ -149,7 +149,7 @@ export function deriveScene(
 
 /** What the autosave writes after an edit: the canonical document and its JSON. */
 export function serialize(graph: LoadedGraph, document = graph.document): string {
-  return serializeCanonicalDocument(toCanonicalDocument(document, 'system'))
+  return serializeCanonicalDocument(toCanonicalDocument(document))
 }
 
 /** The document with one row's source replaced, as a drag move or a slider frame writes it. */
@@ -163,7 +163,7 @@ export function withSource(document: ExpressionDocument, name: string, source: s
 
 /** The revision a library graph was opened at, as useLibrarySession keeps it. */
 export function savedRevision(graph: LoadedGraph): CanonicalDocument {
-  return toCanonicalDocument(graph.document, 'system')
+  return toCanonicalDocument(graph.document)
 }
 
 /**
@@ -173,7 +173,7 @@ export function savedRevision(graph: LoadedGraph): CanonicalDocument {
  * A graph that is not in the library skips this.
  */
 export function unsavedChanges(document: ExpressionDocument, saved: CanonicalDocument): boolean {
-  return comparableSource(toCanonicalDocument(document, 'system')) !== comparableSource(saved)
+  return comparableSource(toCanonicalDocument(document)) !== comparableSource(saved)
 }
 
 export type FrameWork = SceneWork & Readonly<{ unsavedChanges: boolean; evaluated: readonly EvaluatedDocumentItem[] }>

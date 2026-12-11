@@ -34,7 +34,6 @@ import {
   type CanonicalDocument,
   type DocumentMigration,
   type RestoreOptions,
-  type ThemeMode,
 } from '../document/canonicalDocument'
 import { hasContent } from '../document/documentCommands'
 import { downloadBytes } from '../document/documentFile'
@@ -103,13 +102,12 @@ export type LibrarySessionOptions = Readonly<{
   /** Whether that document is the stored active document, restored. */
   restored: boolean
   document: ExpressionDocument
-  theme: ThemeMode
-  resolvedStyles: Parameters<typeof toCanonicalDocument>[2]
-  resolvedOrientation: Parameters<typeof toCanonicalDocument>[3]
+  resolvedStyles: Parameters<typeof toCanonicalDocument>[1]
+  resolvedOrientation: Parameters<typeof toCanonicalDocument>[2]
   playback: ScalarPlayback
   dispatchHistory: (action: HistoryAction) => void
-  /** Replaces the open document in the editor, with its theme and diagnostic. */
-  replaceDocument: (document: ExpressionDocument, theme: ThemeMode, diagnostic: string | null) => void
+  /** Replaces the open document in the editor, with its diagnostic; the theme stays the reader's (#595). */
+  replaceDocument: (document: ExpressionDocument, diagnostic: string | null) => void
   setDocumentDiagnostic: (diagnostic: string | null) => void
   setCopyNotice: Dispatch<SetStateAction<CopyNotice | null>>
   showMigrationNotice: (migration: DocumentMigration | null) => void
@@ -135,7 +133,6 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     initialDocument,
     restored,
     document: expressionDoc,
-    theme,
     resolvedStyles,
     resolvedOrientation,
     playback,
@@ -269,8 +266,8 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   const libraryButtonRef = useRef<HTMLButtonElement | null>(null)
   const libraryReturnFocusRef = useRef<HTMLButtonElement | null>(null)
   const currentCanonical = useMemo(
-    () => toCanonicalDocument(expressionDoc, theme, resolvedStyles, resolvedOrientation),
-    [expressionDoc, theme, resolvedStyles, resolvedOrientation],
+    () => toCanonicalDocument(expressionDoc, resolvedStyles, resolvedOrientation),
+    [expressionDoc, resolvedStyles, resolvedOrientation],
   )
   // A graph just opened is its own saved revision, as the canonical document
   // of the render that shows it, once its appearance is resolved.
@@ -514,7 +511,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     try {
       const saved = saveToLibrary(
         browserLibraryStorage(),
-        toCanonicalDocument({ ...expressionDoc, id: candidate, title: name }, theme, resolvedStyles, resolvedOrientation),
+        toCanonicalDocument({ ...expressionDoc, id: candidate, title: name }, resolvedStyles, resolvedOrientation),
         name,
         { ...libraryOptions(), boundId: ephemeral || asNew ? null : boundId },
       )
@@ -530,7 +527,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     setBoundId(id)
     // A saved graph of a project is a library graph from now on.
     setGistFile(null)
-    setSavedRevision(toCanonicalDocument({ ...expressionDoc, id, title: name }, theme, resolvedStyles, resolvedOrientation))
+    setSavedRevision(toCanonicalDocument({ ...expressionDoc, id, title: name }, resolvedStyles, resolvedOrientation))
     if (ephemeral) {
       // Reloading must reopen the saved copy, not the original shared scene.
       endTemporarySession()
@@ -578,11 +575,10 @@ export function useLibrarySession(options: LibrarySessionOptions) {
   /** Replaces the open graph, as opening a file does, and ends a temporary session. */
   const openGraph = (
     document: ExpressionDocument,
-    nextTheme: ThemeMode,
     diagnostic: string | null,
     libraryId: string | null,
   ) => {
-    replaceDocument(document, nextTheme, diagnostic)
+    replaceDocument(document, diagnostic)
     setBoundId(libraryId)
     setGistFile(null)
     setExampleRevision(null)
@@ -602,7 +598,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       const restored = fromCanonicalDocument(stored, restoreOptions)
       requireAvailableAlgebra(algebraRegistry, restored.document.algebra)
       if (!keepFormerDocument()) return
-      openGraph(restored.document, restored.theme, restored.recoveryDiagnostic, entry.id)
+      openGraph(restored.document, restored.recoveryDiagnostic, entry.id)
       // The entry stays in its stored format until it is saved; a current one withdraws an earlier notice.
       showMigrationNotice(documentMigration(stored))
     } catch (error) {
@@ -627,7 +623,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       items: [{ id: 'item-1', source: '' }],
       appearance: {},
       folders: [],
-    }, theme, null, null)
+    }, null, null)
   }
   const renameLibraryEntry = (id: string, name: string) => {
     try {
@@ -692,9 +688,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       return
     }
     if (!keepFormerDocument()) return
-    // An example stores the system theme only because a canonical document
-    // needs one; it is not a choice of its author, so the reader's theme stays.
-    openGraph(restored.document, theme, restored.recoveryDiagnostic, null)
+    openGraph(restored.document, restored.recoveryDiagnostic, null)
     showMigrationNotice(null)
     markExampleOnRender.current = true
   }
@@ -727,7 +721,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       return
     }
     if (!ephemeral && !keepFormerDocument()) return
-    replaceDocument(restored.document, restored.theme, restored.recoveryDiagnostic)
+    replaceDocument(restored.document, restored.recoveryDiagnostic)
     setBoundId(null)
     setSavedRevision(null)
     markExampleOnRender.current = true
@@ -767,7 +761,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     if (playback.anyPlaying) playback.stopAll('the project was saved')
     const openIndex = gistFile === null ? -1 : project.graphs.findIndex((graph) => graph.file === gistFile)
     const openName = expressionDoc.title.trim() || (openIndex >= 0 ? project.graphs[openIndex].name : 'Untitled graph')
-    const current = toCanonicalDocument(expressionDoc, theme, resolvedStyles, resolvedOrientation)
+    const current = toCanonicalDocument(expressionDoc, resolvedStyles, resolvedOrientation)
     let written: ReturnType<typeof importGraphsToLibrary>
     try {
       written = importGraphsToLibrary(
@@ -793,7 +787,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       if (openName !== expressionDoc.title) dispatchHistory({ type: 'update-title', title: openName })
       setBoundId(id)
       setGistFile(null)
-      setSavedRevision(toCanonicalDocument({ ...expressionDoc, id, title: openName }, theme, resolvedStyles, resolvedOrientation))
+      setSavedRevision(toCanonicalDocument({ ...expressionDoc, id, title: openName }, resolvedStyles, resolvedOrientation))
       // Reloading must reopen the saved copy, not the shared project.
       if (ephemeral) endTemporarySession()
       setDocumentDiagnostic(null)
@@ -810,7 +804,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
     const file = gistFile
     if (file === null) return
     if (playback.anyPlaying) playback.stopAll('the graph was saved')
-    const document = toCanonicalDocument(expressionDoc, theme, resolvedStyles, resolvedOrientation)
+    const document = toCanonicalDocument(expressionDoc, resolvedStyles, resolvedOrientation)
     const name = expressionDoc.title.trim() || 'Untitled graph'
     void gistProject.commit((model) => saveProjectGraph(model, file, document), () => {
       setSavedRevision(document)
@@ -834,7 +828,7 @@ export function useLibrarySession(options: LibrarySessionOptions) {
       items: [{ id: 'item-1', source: '' }],
       appearance: {},
       folders: [],
-    }, theme)
+    })
     void gistProject.commit((model) => addProjectGraph(model, document), (next) => {
       const added = next.graphs[next.graphs.length - 1]
       if (added) openGistGraph(added.file, next.graphs)

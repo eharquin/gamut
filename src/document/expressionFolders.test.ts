@@ -415,7 +415,7 @@ describe('moving folders', () => {
     expect(folderStepPlacement(document, ['E'], 'up')).toBeNull()
     // Its place survives an edit elsewhere and the canonical format.
     document = apply(document, { kind: 'update-source', itemId: 'd', source: 'd = 4' })
-    const bytes = serializeCanonicalDocument(toCanonicalDocument(document, 'light'))
+    const bytes = serializeCanonicalDocument(toCanonicalDocument(document))
     expect(layout(fromCanonicalDocument(parseCanonicalDocument(bytes)).document)).toEqual(['[E]', 'a', '[F]', '  b', '[H]', '  c', 'd'])
     // Deleting the item it shows before keeps it before the item that followed.
     expect(layout(apply(document, { kind: 'delete-item', itemId: 'a' }))).toEqual(['[E]', '[F]', '  b', '[H]', '  c', 'd'])
@@ -471,7 +471,7 @@ describe('folder appearance', () => {
     let document = apply(styled(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3', visible: false }, overwrite: FOLDER_OVERWRITE_SECTIONS })
     document = apply(document, { kind: 'rename-folder', path: ['F'], name: 'Shapes' })
     expect(document.folders?.[0]).toMatchObject({ path: ['Shapes'], overwrite: FOLDER_OVERWRITE_SECTIONS, appearance: { style: 'purple-3', visible: false } })
-    const bytes = serializeCanonicalDocument(toCanonicalDocument(document, 'light'))
+    const bytes = serializeCanonicalDocument(toCanonicalDocument(document))
     expect(serializeCanonicalDocument(parseCanonicalDocument(bytes))).toBe(bytes)
     const restored = fromCanonicalDocument(parseCanonicalDocument(bytes)).document
     expect(restored.folders?.[0]).toMatchObject({ path: ['Shapes'], overwrite: FOLDER_OVERWRITE_SECTIONS, appearance: { style: 'purple-3', visible: false, strokeStyle: 'solid' } })
@@ -485,7 +485,7 @@ describe('folder appearance', () => {
 
   it('migrates the appearance of a version 11 folder with Only label, which it never overwrites', () => {
     const document = apply(styled(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3' }, overwrite: FOLDER_OVERWRITE_SECTIONS })
-    const current = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(document, 'light'))) as Record<string, unknown>
+    const current = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(document))) as Record<string, unknown>
     const strip = (appearance: Record<string, unknown>) => {
       const { labelOnly: _only, ...rest } = appearance
       return rest
@@ -567,7 +567,7 @@ describe('folder appearance', () => {
 
     it('migrates version 13 folders, which overwrote everything or nothing, and validates the sections', () => {
       const document = apply(shaped(), { kind: 'update-folder-appearance', path: ['F'], appearance: { style: 'purple-3' }, overwrite: [...FOLDER_OVERWRITE_SECTIONS] })
-      const current = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(document, 'light'))) as Record<string, unknown>
+      const current = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(document))) as Record<string, unknown>
       expect((current.folders as Record<string, unknown>[]).map(({ overwrite }) => overwrite)).toEqual([[...FOLDER_OVERWRITE_SECTIONS], []])
       const version13 = {
         ...current,
@@ -575,7 +575,7 @@ describe('folder appearance', () => {
         folders: (current.folders as Record<string, unknown>[]).map(({ overwrite, ...folder }) => ({ ...folder, overwriteAppearance: (overwrite as unknown[]).length > 0 })),
       }
       const migrated = parseCanonicalDocument(JSON.stringify(version13))
-      expect(migrated.formatVersion).toBe(16)
+      expect(migrated.formatVersion).toBe(17)
       expect(migrated.folders.map(({ overwrite }) => overwrite)).toEqual([[...FOLDER_OVERWRITE_SECTIONS], []])
       expect(serializeCanonicalDocument(migrated)).toBe(serializeCanonicalDocument(parseCanonicalDocument(JSON.stringify(current))))
       const withSections = (overwrite: unknown) => () => parseCanonicalDocument(JSON.stringify({
@@ -594,7 +594,7 @@ describe('folder appearance', () => {
   })
 
   it('migrates version 9 folders as having no appearance of their own', () => {
-    const current = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(sample(), 'light'))) as Record<string, unknown>
+    const current = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(sample()))) as Record<string, unknown>
     const folders = (current.folders as Record<string, unknown>[]).map(({ overwrite: _o, appearance: _a, ...folder }) => folder)
     const migrated = parseCanonicalDocument(JSON.stringify({ ...current, formatVersion: 9, folders }))
     expect(migrated.folders).toEqual([
@@ -631,16 +631,16 @@ describe('folder history', () => {
   })
 
   it('counts a collapsed folder as an unsaved change', () => {
-    const saved = serializeCanonicalDocument(toCanonicalDocument(sample(), 'system'))
+    const saved = serializeCanonicalDocument(toCanonicalDocument(sample()))
     const collapsed = documentHistoryReducer(createDocumentHistory(sample()), { type: 'set-folder-collapsed', path: ['F'], collapsed: true }).present
-    expect(serializeCanonicalDocument(toCanonicalDocument(collapsed, 'system'))).not.toBe(saved)
+    expect(serializeCanonicalDocument(toCanonicalDocument(collapsed))).not.toBe(saved)
   })
 })
 
 describe('canonical folders', () => {
   it('round-trips folders, item folders, and collapsed state byte for byte', () => {
     const document = { ...sample(), folders: [{ path: ['F'], collapsed: true }, { path: ['F', 'G'], collapsed: false }] }
-    const bytes = serializeCanonicalDocument(toCanonicalDocument(document, 'system'))
+    const bytes = serializeCanonicalDocument(toCanonicalDocument(document))
     const parsed = parseCanonicalDocument(bytes)
     expect(serializeCanonicalDocument(parsed)).toBe(bytes)
     const restored = fromCanonicalDocument(parsed).document
@@ -652,20 +652,20 @@ describe('canonical folders', () => {
 
   it('carries folders and their collapsed state in a scene link', async () => {
     const document = { ...sample(), folders: [{ path: ['F'], collapsed: true }, { path: ['F', 'G'], collapsed: false }] }
-    const canonical = toCanonicalDocument(document, 'system')
+    const canonical = toCanonicalDocument(document)
     const decoded = await decodeSceneFragment(await encodeSceneFragment(canonical))
     expect(serializeCanonicalDocument(decoded)).toBe(serializeCanonicalDocument(canonical))
   })
 
   it('reads an empty item folder list as the top level', () => {
-    const canonical = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(sample(), 'system'))) as Record<string, unknown>
+    const canonical = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(sample()))) as Record<string, unknown>
     const items = canonical.items as Record<string, unknown>[]
     items[0] = { ...items[0], folder: [] }
     expect(parseCanonicalDocument(JSON.stringify(canonical)).items[0].folder).toBeUndefined()
   })
 
   it('rejects undeclared, duplicate, orphan, empty, and over-limit folders', () => {
-    const base = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(sample(), 'system'))) as Record<string, unknown>
+    const base = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(sample()))) as Record<string, unknown>
     const reject = (change: (document: Record<string, unknown>) => void, code: string) => {
       const copy = structuredClone(base)
       change(copy)
@@ -691,7 +691,7 @@ describe('canonical folders', () => {
 
   it('migrates a version 7 document without folders, in its order', () => {
     const current = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(
-      expressionDocument([{ id: 'x', source: 'x = 1' }, { id: 'y', source: 'y = x' }]), 'system'))) as Record<string, unknown>
+      expressionDocument([{ id: 'x', source: 'x = 1' }, { id: 'y', source: 'y = x' }])))) as Record<string, unknown>
     const { folders: _folders, ...version8 } = current
     const view = version8.view as Record<string, Record<string, unknown>>
     const { valuesVisible: _values, ...display } = view.display
@@ -703,7 +703,7 @@ describe('canonical folders', () => {
   })
 
   it('reads a version 8 document written before folders as having none', () => {
-    const { folders: _folders, ...earlier } = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(sample(), 'system'))) as Record<string, unknown>
+    const { folders: _folders, ...earlier } = JSON.parse(serializeCanonicalDocument(toCanonicalDocument(sample()))) as Record<string, unknown>
     const items = (earlier.items as Record<string, unknown>[]).map(({ folder: _folder, ...item }) => item)
     expect(parseCanonicalDocument(JSON.stringify({ ...earlier, formatVersion: 8, items })).folders).toEqual([])
   })

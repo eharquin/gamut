@@ -9,7 +9,7 @@ import { encodeSceneFragment } from './document/sceneLink'
 
 const shared = toCanonicalDocument(expressionDocument([
   { id: 'shared-vector', source: 'V = vector(2, 1)' },
-], {}, { id: 'shared-document', title: 'An embedded scene' }), 'light')
+], {}, { id: 'shared-document', title: 'An embedded scene' }))
 
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto)

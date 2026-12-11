@@ -18,7 +18,7 @@ function viewportDescription(): string {
 }
 
 function openStored(items: ExpressionItem[]) {
-  const stored = toCanonicalDocument(expressionDocument(items, {}, { id: 'comments' }), 'light')
+  const stored = toCanonicalDocument(expressionDocument(items, {}, { id: 'comments' }))
   window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(stored))
   vi.stubEnv('MODE', 'development')
   render(<App />)

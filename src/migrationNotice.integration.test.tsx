@@ -10,9 +10,9 @@ import { expressionDocument } from './document/expressionDocument'
 const current = toCanonicalDocument(expressionDocument([
   { id: 'a', source: 'A = 3e1 + 4e2' },
   { id: 'd', source: 'd = A.norm' },
-], {}, { id: 'old-graph', title: 'Old graph' }), 'light')
+], {}, { id: 'old-graph', title: 'Old graph' }))
 const version1 = { ...current, languageVersion: 1 } as unknown as CanonicalDocument
-const NOTICE = /written by an earlier version of GAMUT \(format 16, language 1\).*: d\./
+const NOTICE = /written by an earlier version of GAMUT \(format 17, language 1\).*: d\./
 
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto)

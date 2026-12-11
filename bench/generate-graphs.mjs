@@ -19,7 +19,7 @@ mkdirSync(directory, { recursive: true })
 // A graph removed from the definitions leaves no stale file behind.
 for (const name of readdirSync(directory).filter((file) => file.endsWith('.gamut.json'))) rmSync(directory + name)
 for (const graph of BENCH_GRAPHS) {
-  writeFileSync(`${directory}${graph.name}.gamut.json`, `${serializeCanonicalDocument(toCanonicalDocument(graph.document, 'system'))}\n`)
+  writeFileSync(`${directory}${graph.name}.gamut.json`, `${serializeCanonicalDocument(toCanonicalDocument(graph.document))}\n`)
   console.log(`${graph.name}.gamut.json: written`)
 }
 writeFileSync(`${directory}manifest.json`, `${JSON.stringify(graphManifest(), null, 2)}\n`)

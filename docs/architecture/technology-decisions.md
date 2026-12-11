@@ -53,7 +53,9 @@ the `.gamut.json` suffix and `gamut-document` fallback basename; imports remain
 filename-independent and accept historical `.multivector.json` downloads.
 Since format version 16, the lock of the canvas view is stored in the
 document (`view.viewportLocked`, #521), and `multivector.viewportLocked` is no
-longer read or written.
+longer read or written. Since format version 17, the theme goes the other way:
+it is no longer stored in the document but under the browser key
+`gamut.theme` (#595).
 
 The repository and Pages migration was decided separately in issue #193; see
 the next section.

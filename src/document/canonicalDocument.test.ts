@@ -20,7 +20,6 @@ function sample() {
       { v: { visible: false, labelVisible: true, label: 'V', style: 'yellow-4' } },
       { id: 'doc-1', title: 'Vectors', description: 'A test document' },
     ),
-    'dark',
   )
 }
 
@@ -83,10 +82,11 @@ describe('canonical document format', () => {
     expect(fromCanonicalDocument(noViz).document.view.positionEnabled).toBe(false)
   })
 
-  it('round-trips source, position, normalization, appearance, identity, and theme', () => {
+  it('round-trips source, position, normalization, appearance, and identity, and stores no theme (#595)', () => {
     const canonical = parseCanonicalDocument(serializeCanonicalDocument(sample()))
     const restored = fromCanonicalDocument(canonical)
-    expect(restored.theme).toBe('dark')
+    expect('theme' in restored).toBe(false)
+    expect('theme' in canonical.view.display).toBe(false)
     expect(restored.document).toEqual(expect.objectContaining({
       id: 'doc-1',
       title: 'Vectors',
@@ -113,14 +113,14 @@ describe('canonical document format', () => {
     expect(restored.document.items).toEqual([{
       id: 'note', kind: 'annotation', source: 'Let V be arbitrary. {not syntax}',
     }])
-    expect(serializeCanonicalDocument(toCanonicalDocument(restored.document, restored.theme)))
+    expect(serializeCanonicalDocument(toCanonicalDocument(restored.document)))
       .toBe(encoded)
   })
 
   it('exports object labels as hidden when no appearance override exists', () => {
     const document = expressionDocument([{ id: 'v', source: 'V = e1' }])
 
-    expect(toCanonicalDocument(document, 'system').appearance.v.labelVisible).toBe(false)
+    expect(toCanonicalDocument(document).appearance.v.labelVisible).toBe(false)
   })
 
   it('migrates version one appearances to borderless version three records with orientation', () => {
@@ -143,7 +143,7 @@ describe('canonical document format', () => {
       )),
     }
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(16)
+    expect(migrated.formatVersion).toBe(17)
     expect(migrated.appearance.v.borderVisible).toBe(false)
     expect(migrated.appearance.v.orientationVisible).toBe(true)
     expect(migrated.appearance.v.bivectorShape).toBe('from-vectors')
@@ -158,7 +158,7 @@ describe('canonical document format', () => {
       view: { ...current.view, display: legacyDisplay },
     }
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(16)
+    expect(migrated.formatVersion).toBe(17)
     // Preserves the pre-existing document's prior appearance: version 3 had
     // no toggle, so it always behaved as if residue were shown.
     expect(migrated.view.display.showApproximatedResidue).toBe(true)
@@ -175,7 +175,7 @@ describe('canonical document format', () => {
       })),
     }
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(16)
+    expect(migrated.formatVersion).toBe(17)
     expect(migrated.appearance.v.idealPointDisplay).toBe('vector')
     expect(migrated.appearance.v.primitiveStyles.points.connection).toBe('none')
     expect(errorCode(() => parseCanonicalDocument(JSON.stringify({
@@ -194,7 +194,7 @@ describe('canonical document format', () => {
       })),
     }
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(16)
+    expect(migrated.formatVersion).toBe(17)
     expect(migrated.appearance.v.primitiveStyles.points.connection).toBe('none')
     expect(migrated.appearance.v.primitiveStyles.points.visible).toBe(true)
     expect(errorCode(() => parseCanonicalDocument(JSON.stringify({
@@ -211,7 +211,7 @@ describe('canonical document format', () => {
         [{ id: 'p', source: 'P = [e1, e2]' }],
         { p: { visible: true, labelVisible: false, label: '', style: 'blue-4', primitiveStyles: { points: { connection, visible: false } } } },
       )
-      const encoded = serializeCanonicalDocument(toCanonicalDocument(document, 'system'))
+      const encoded = serializeCanonicalDocument(toCanonicalDocument(document))
       const restored = fromCanonicalDocument(parseCanonicalDocument(encoded))
       expect(restored.document.appearance.p.primitiveStyles?.points?.connection).toBe(connection)
       expect(restored.document.appearance.p.primitiveStyles?.points?.visible).toBe(false)
@@ -233,7 +233,7 @@ describe('canonical document format', () => {
     const legacy = version7(sample())
     expect('valuesVisible' in legacy.view.display).toBe(false)
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(16)
+    expect(migrated.formatVersion).toBe(17)
     // Version 7 had no setting, so it always showed the values.
     expect(migrated.view.display.valuesVisible).toBe(true)
     // Nothing else changes.
@@ -246,7 +246,7 @@ describe('canonical document format', () => {
     const current = toCanonicalDocument(expressionDocument([
       { id: 'a', source: 'rgb = 1' },
       { id: 'b', source: 'A = norm(e1)' },
-    ]), 'system')
+    ]))
     const version2 = parseCanonicalDocument(JSON.stringify({ ...current, languageVersion: 2 }))
     expect(version2.languageVersion).toBe(3)
     // Nothing is rewritten: a row that declares a reserved name keeps its text.
@@ -265,7 +265,7 @@ describe('canonical document format', () => {
       {
         a: { label: 'd = ${(A & B).norm}', opacitySource: 'A.inverse.norm', primitiveStyles: { points: { pointSizeSource: 'X.reverse' } } },
       },
-    ), 'system')
+    ))
     expect(current.languageVersion).toBe(3)
     const legacy = { ...current, languageVersion: 1 }
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
@@ -295,11 +295,11 @@ describe('canonical document format', () => {
     for (const valuesVisible of [true, false]) {
       const document = expressionDocument([{ id: 'v', source: 'v = e1' }])
       const hidden = { ...document, view: { ...document.view, display: { ...document.view.display, valuesVisible } } }
-      const encoded = serializeCanonicalDocument(toCanonicalDocument(hidden, 'system'))
+      const encoded = serializeCanonicalDocument(toCanonicalDocument(hidden))
       expect(encoded).toContain(`"valuesVisible":${valuesVisible}`)
       const restored = fromCanonicalDocument(parseCanonicalDocument(encoded))
       expect(restored.document.view.display.valuesVisible).toBe(valuesVisible)
-      expect(serializeCanonicalDocument(toCanonicalDocument(restored.document, restored.theme))).toBe(encoded)
+      expect(serializeCanonicalDocument(toCanonicalDocument(restored.document))).toBe(encoded)
     }
     const display = sample().view.display
     expect(errorCode(() => serializeCanonicalDocument({
@@ -317,9 +317,9 @@ describe('canonical document format', () => {
       { id: 'b', kind: 'annotation', source: '## still text # here' },
       { id: 'c', kind: 'annotation', source: 'prose without a marker' },
       { id: 'd', source: 'V = vector(2, 1)' },
-    ]), 'light'))) as Record<string, unknown>
+    ])))) as Record<string, unknown>
     const migrated = parseCanonicalDocument(JSON.stringify({ ...current, formatVersion: 8 }))
-    expect(migrated.formatVersion).toBe(16)
+    expect(migrated.formatVersion).toBe(17)
     expect(migrated.items.map(({ kind, source }) => [kind, source])).toEqual([
       ['annotation', 'Titre **gras**'],
       // Only the first # was the marker; what follows is the text version 8 showed.
@@ -339,20 +339,34 @@ describe('canonical document format', () => {
     const current = sample()
     const { viewportLocked: _locked, ...view } = current.view
     const migrated = parseCanonicalDocument(JSON.stringify({ ...current, formatVersion: 15, view }))
-    expect(migrated.formatVersion).toBe(16)
+    expect(migrated.formatVersion).toBe(17)
     expect(migrated.view.viewportLocked).toBe(false)
     expect(errorCode(() => parseCanonicalDocument(JSON.stringify({ ...current, view })))).toBe('DOCUMENT_UNKNOWN_FIELD')
 
     const locked = { ...current, view: { ...current.view, viewportLocked: true } }
     const restored = fromCanonicalDocument(parseCanonicalDocument(serializeCanonicalDocument(locked))).document
     expect(restored.view.viewportLocked).toBe(true)
-    expect(toCanonicalDocument(restored, 'system').view.viewportLocked).toBe(true)
+    expect(toCanonicalDocument(restored).view.viewportLocked).toBe(true)
     // A document that never set it is stored unlocked.
     expect(sample().view.viewportLocked).toBe(false)
   })
 
+  it('migrates version 16 documents to version 17 without their theme, a preference of the reader (#595)', () => {
+    const current = sample()
+    for (const theme of ['light', 'dark', 'system']) {
+      const legacy = { ...current, formatVersion: 16, view: { ...current.view, display: { ...current.view.display, theme } } }
+      const migrated = parseCanonicalDocument(JSON.stringify(legacy))
+      expect(migrated.formatVersion).toBe(17)
+      expect('theme' in migrated.view.display).toBe(false)
+      expect(serializeCanonicalDocument(migrated)).toBe(serializeCanonicalDocument(current))
+    }
+    // Version 17 stores no theme: one is an unknown field.
+    const withTheme = { ...current, view: { ...current.view, display: { ...current.view.display, theme: 'dark' } } }
+    expect(errorCode(() => parseCanonicalDocument(JSON.stringify(withTheme)))).toBe('DOCUMENT_UNKNOWN_FIELD')
+  })
+
   it('selects the version boundary before complete schema validation', () => {
-    expect(errorCode(() => parseCanonicalDocument('{"formatVersion":17,"future":true}'))).toBe('DOCUMENT_FORMAT_VERSION')
+    expect(errorCode(() => parseCanonicalDocument('{"formatVersion":18,"future":true}'))).toBe('DOCUMENT_FORMAT_VERSION')
   })
 
   it('rejects unknown fields and unregistered styles', () => {
@@ -401,7 +415,6 @@ describe('canonical document format', () => {
     const encoded = serializeCanonicalDocument(configured)
     expect(serializeCanonicalDocument(toCanonicalDocument(
       fromCanonicalDocument(parseCanonicalDocument(encoded)).document,
-      'dark',
     ))).toBe(encoded)
   })
 
@@ -479,7 +492,7 @@ describe('canonical document format', () => {
     expect(selected.status).toBe('applied')
     const withPoint = executeDocumentCommand(selected.document, { kind: 'update-source', itemId: 'p', source: 'P = point(1, 2)' })
     const restored = fromCanonicalDocument(
-      parseCanonicalDocument(serializeCanonicalDocument(toCanonicalDocument(withPoint.document, 'system'))),
+      parseCanonicalDocument(serializeCanonicalDocument(toCanonicalDocument(withPoint.document))),
       { visualizerAvailable: (visualizerId) => visualizerId === 'org.multivector.pga-2d' },
     )
     expect(restored.document.algebra).toEqual({
@@ -513,7 +526,7 @@ describe('canonical document format version 7', () => {
         loop: { primitiveStyles: { points: { connection: 'closed-loop', visible: true } } },
       },
       { id: 'doc-6' },
-    ), 'light')
+    ))
     return version6(current)
   }
 
@@ -521,7 +534,7 @@ describe('canonical document format version 7', () => {
     const legacy = legacyListDocument()
     expect(legacy.appearance['hidden-unconnected']).toEqual(expect.objectContaining({ pointListDisplay: 'none', pointMarkersVisible: false }))
     const migrated = parseCanonicalDocument(JSON.stringify(legacy))
-    expect(migrated.formatVersion).toBe(16)
+    expect(migrated.formatVersion).toBe(17)
     expect(migrated.items[0].normalization).toBe('natural')
     expect(migrated.appearance.plain).toEqual({
       visible: true, labelVisible: true, label: 'p', style: 'blue-4', colorItemId: null, borderVisible: false,
@@ -547,7 +560,7 @@ describe('canonical document format version 7', () => {
 
   it('migrates byte-stably: a migrated document serializes and reparses unchanged', () => {
     const encoded = serializeCanonicalDocument(parseCanonicalDocument(JSON.stringify(legacyListDocument())))
-    expect(encoded).toContain('"formatVersion":16')
+    expect(encoded).toContain('"formatVersion":17')
     expect(encoded).not.toContain('pointListDisplay')
     expect(encoded).not.toContain('pointMarkersVisible')
     expect(serializeCanonicalDocument(parseCanonicalDocument(encoded))).toBe(encoded)
@@ -562,7 +575,7 @@ describe('canonical document format version 7', () => {
       appearance: Object.fromEntries(Object.entries(current.appearance).map(([id, entry]) => [id, strip(entry as Record<string, unknown>)])),
     }
     const migrated = parseCanonicalDocument(JSON.stringify(version11))
-    expect(migrated.formatVersion).toBe(16)
+    expect(migrated.formatVersion).toBe(17)
     expect(migrated.appearance.v).toEqual(expect.objectContaining({ labelOnly: false, draggable: true, sliderInCanvas: false }))
     expect(migrated.view.display.labelsVisible).toBe(true)
     expect(migrated.appearance.v.labelAngleSource).toBe('')
@@ -582,7 +595,7 @@ describe('canonical document format version 7', () => {
     // Version 13 refuses a points block without them; the migration adds them.
     expect(() => parseCanonicalDocument(JSON.stringify({ ...version12, formatVersion: 13 }))).toThrow(/fill, fillOpacitySource/)
     const migrated = parseCanonicalDocument(JSON.stringify(version12))
-    expect(migrated.formatVersion).toBe(16)
+    expect(migrated.formatVersion).toBe(17)
     expect(migrated.appearance.v.primitiveStyles.points).toEqual(expect.objectContaining({ fill: false, fillOpacitySource: '' }))
   })
 
@@ -609,14 +622,14 @@ describe('canonical document format version 7', () => {
   it('saves a new line without orientation, and keeps a stored orientation', () => {
     const document = expressionDocument([{ id: 'new', source: 'L = line(1, 1, 0)' }, { id: 'kept', source: 'M = line(1, 0, 0)' }],
       { kept: { orientationVisible: true } })
-    const canonical = toCanonicalDocument(document, 'light', {}, { new: false, kept: false })
+    const canonical = toCanonicalDocument(document, {}, { new: false, kept: false })
     expect(canonical.appearance.new.orientationVisible).toBe(false)
     expect(canonical.appearance.new.primitiveStyles.lines.orientationVisible).toBe(false)
     expect(canonical.appearance.kept.orientationVisible).toBe(true)
   })
 
   it('places the label of a new object automatically', () => {
-    const canonical = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = e1' }]), 'system')
+    const canonical = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = e1' }]))
     expect(canonical.appearance.v.labelAnchor).toBe('auto')
     expect(canonical.appearance.v).toEqual({ ...DEFAULT_V7_APPEARANCE })
   })
@@ -632,18 +645,18 @@ describe('canonical document format version 7', () => {
       },
     } as const
     const document = expressionDocument([{ id: 'v', source: 'V = e1' }], { v: appearance })
-    const encoded = serializeCanonicalDocument(toCanonicalDocument(document, 'system'))
+    const encoded = serializeCanonicalDocument(toCanonicalDocument(document))
     const parsed = parseCanonicalDocument(encoded)
     expect(parsed.appearance.v).toEqual(expect.objectContaining(appearance))
     const restored = fromCanonicalDocument(parsed)
     expect(restored.document.appearance.v).toEqual(expect.objectContaining(appearance))
-    expect(serializeCanonicalDocument(toCanonicalDocument(restored.document, restored.theme))).toBe(encoded)
+    expect(serializeCanonicalDocument(toCanonicalDocument(restored.document))).toBe(encoded)
   })
 
   it('round-trips each enumerated value', () => {
     const roundTrip = (appearance: Parameters<typeof expressionDocument>[1]) => {
       const document = expressionDocument([{ id: 'v', source: 'V = e1' }], appearance)
-      return parseCanonicalDocument(serializeCanonicalDocument(toCanonicalDocument(document, 'system'))).appearance.v
+      return parseCanonicalDocument(serializeCanonicalDocument(toCanonicalDocument(document))).appearance.v
     }
     for (const strokeStyle of ['solid', 'dashed', 'dotted'] as const) {
       expect(roundTrip({ v: { strokeStyle } }).strokeStyle).toBe(strokeStyle)
@@ -662,7 +675,7 @@ describe('canonical document format version 7', () => {
   it('round-trips every normalization mode', () => {
     for (const normalization of ['natural', 'euclidean', 'ideal'] as const) {
       const document = expressionDocument([{ id: 'v', source: 'V = e1', normalization }])
-      const restored = fromCanonicalDocument(parseCanonicalDocument(serializeCanonicalDocument(toCanonicalDocument(document, 'system'))))
+      const restored = fromCanonicalDocument(parseCanonicalDocument(serializeCanonicalDocument(toCanonicalDocument(document))))
       expect(restored.document.items[0].normalization).toBe(normalization)
     }
     const current = sample()
@@ -754,15 +767,15 @@ describe('the orientation a list of lines is saved with (#440)', () => {
   const document = expressionDocument([{ id: 's', source: 'S = [e1, e2]' }])
 
   it('saves the lines of a new list without ticks, and the item with its own orientation', () => {
-    const stored = toCanonicalDocument(document, 'system', {}, { s: { item: true, lines: false } })
+    const stored = toCanonicalDocument(document, {}, { s: { item: true, lines: false } })
     expect(stored.appearance.s.orientationVisible).toBe(true)
     expect(stored.appearance.s.primitiveStyles.lines.orientationVisible).toBe(false)
   })
 
   it('gives the lines the stored orientation of the item, as before', () => {
     const shown = { ...document, appearance: { s: { orientationVisible: true } } }
-    const stored = toCanonicalDocument(shown, 'system', {}, { s: { item: true, lines: false } })
+    const stored = toCanonicalDocument(shown, {}, { s: { item: true, lines: false } })
     expect(stored.appearance.s.primitiveStyles.lines.orientationVisible).toBe(true)
-    expect(toCanonicalDocument(document, 'system', {}, { s: false }).appearance.s.primitiveStyles.lines.orientationVisible).toBe(false)
+    expect(toCanonicalDocument(document, {}, { s: false }).appearance.s.primitiveStyles.lines.orientationVisible).toBe(false)
   })
 })

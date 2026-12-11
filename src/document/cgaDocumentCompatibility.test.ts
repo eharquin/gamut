@@ -17,8 +17,9 @@ import { CURRENT_LANGUAGE_VERSION } from '../language/migrateLanguage'
 
 /*
  * C2D-010: a CGA(2) document goes through every way a document is stored or
- * shared, with no change of the document format (version 16) or of the
- * language (version 3) beyond the identifiers of the CGA definition.
+ * shared, with no change of the language (version 3) and none of the
+ * document format for CGA(2) beyond the identifiers of the CGA definition:
+ * format version 17 only drops the theme, a preference of the reader (#595).
  */
 
 const registry = createBuiltinAlgebraRegistry()
@@ -75,11 +76,11 @@ function evaluatedRows(document: ExpressionDocument): string[] {
 }
 
 describe('CGA(2) document compatibility (C2D-010)', () => {
-  it('round-trips a CGA(2) document through the canonical format, byte for byte, in format version 16', () => {
+  it('round-trips a CGA(2) document through the canonical format, byte for byte, in format version 17', () => {
     const document = cgaGraph()
-    const canonical = toCanonicalDocument(document, 'light')
+    const canonical = toCanonicalDocument(document)
     expect(canonical.formatVersion).toBe(CURRENT_FORMAT_VERSION)
-    expect(CURRENT_FORMAT_VERSION).toBe(16)
+    expect(CURRENT_FORMAT_VERSION).toBe(17)
     expect(canonical.languageVersion).toBe(CURRENT_LANGUAGE_VERSION)
     expect(CURRENT_LANGUAGE_VERSION).toBe(3)
     expect(canonical.algebra).toEqual(CGA.algebra)
@@ -88,14 +89,14 @@ describe('CGA(2) document compatibility (C2D-010)', () => {
     const restored = fromCanonicalDocument(parseCanonicalDocument(text), restoreOptions)
     expect(restored.recoveryDiagnostic).toBeNull()
     expect(restored.document.view.visualizerId).toBe(CGA.visualizerId)
-    expect(serializeCanonicalDocument(toCanonicalDocument(restored.document, 'light'))).toBe(text)
+    expect(serializeCanonicalDocument(toCanonicalDocument(restored.document))).toBe(text)
     // Every row evaluates as before, n0 and ninf included.
     expect(evaluatedRows(restored.document)).toEqual(evaluatedRows(document))
     expect(evaluatedRows(document).some((row) => /LANG_|ALG_/.test(row))).toBe(false)
   })
 
   it('round-trips through a scene link', async () => {
-    const canonical = toCanonicalDocument(cgaGraph(), 'dark')
+    const canonical = toCanonicalDocument(cgaGraph())
     const link = await createSceneLink(canonical, 'https://example.org/gamut/')
     const decoded = await decodeSceneFragment(new URL(link).hash)
     expect(serializeCanonicalDocument(decoded)).toBe(serializeCanonicalDocument(canonical))
@@ -135,7 +136,7 @@ describe('CGA(2) document compatibility (C2D-010)', () => {
       algebra: { algebraId: 'org.multivector.pga', definitionVersion: 1, conventionVersion: 1, parameters: { dimension: 2 } },
       interpretation: { interpretationId: 'org.multivector.pga-2d', interpretationVersion: 1 },
     }
-    const text = serializeCanonicalDocument(toCanonicalDocument(pga, 'light'))
+    const text = serializeCanonicalDocument(toCanonicalDocument(pga))
     const restored = fromCanonicalDocument(parseCanonicalDocument(text), restoreOptions).document
     expect(evaluatedRows(restored)).toEqual(evaluatedRows(pga))
     expect(evaluatedRows(restored).every((row) => !/LANG_|ALG_/.test(row))).toBe(true)
