@@ -23,8 +23,9 @@ fields:
 4. Payload bytes as canonical, unpadded base64url, with no whitespace.
 
 The payload is the complete canonical JSON, including document and item
-identities, algebra, interpretation, sources, controls, appearance, viewport,
-and theme. JSON property order is canonicalized before compression. Equivalent
+identities, algebra, interpretation, sources, controls, appearance, and
+viewport. Since format version 17 a document holds no theme: a link opens in
+the reader's theme ([#595](https://github.com/eharquin/gamut/issues/595)). JSON property order is canonicalized before compression. Equivalent
 documents produce the same link in a given browser implementation. Different
 conforming DEFLATE implementations may produce different valid compressed
 bytes; document identity is defined by the decoded canonical JSON.
@@ -39,7 +40,7 @@ it does not authenticate the author, so the document is still untrusted input.
 
 Unknown fragment options are ignored. The display options of
 [embed mode](#embed-mode) (`embed`, `theme`, `lock`, `bg`) are read next to `scene`
-and never change the canonical document, whose theme is preserved.
+and never change the canonical document.
 
 ## Validation and limits
 
@@ -70,8 +71,9 @@ document, with the status message of the document format specification
 On initial navigation to a scene link, decode and validate before mounting the
 editor. A valid shared scene never reads the active document, the viewport-lock
 preference, or the collapsed-panel preference, and never writes browser storage, even during editing, import,
-theme changes, or viewport manipulation. It therefore works with blocked or
-partitioned storage. Edits do not rewrite the URL; copying another link
+theme changes, or viewport manipulation. It reads no preference either, so
+it opens in the default light theme, since a link holds no theme (#595). It
+therefore works with blocked or partitioned storage. Edits do not rewrite the URL; copying another link
 captures the current edits. Reloading the original URL reopens its original
 scene.
 
@@ -419,7 +421,7 @@ fragment overrides the detection:
 |---|---|
 | `embed=1` | Forces embed mode outside a frame, for testing in a tab. |
 | `embed=0` | Turns embed mode off inside a frame: the full editor opens. |
-| `theme=light` or `theme=dark` | Overrides the document theme for this view; the document is unchanged. |
+| `theme=light` or `theme=dark` | Sets the theme of this view. Without it, embed mode, which reads no preference, opens in the default light theme. The document is unchanged. |
 | `lock=1` | Opens with the viewport locked: no pan or zoom by pointer, wheel, or keyboard, and no zoom controls, while objects stay draggable. |
 | `bg=transparent` or `bg=rrggbb` / `bg=rgb` | Paints the page and the canvas without a background, or in that color, given as hexadecimal digits without `#`; any other value is ignored. Grid, axes, labels, and objects keep the theme colors. |
 

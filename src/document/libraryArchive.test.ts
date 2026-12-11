@@ -40,7 +40,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 function graph(id: string, title: string, source = 'a = 1'): CanonicalDocument {
-  return toCanonicalDocument(expressionDocument([{ id: 'item-1', source }], {}, { id, title }), 'light')
+  return toCanonicalDocument(expressionDocument([{ id: 'item-1', source }], {}, { id, title }))
 }
 
 const encoder = new TextEncoder()

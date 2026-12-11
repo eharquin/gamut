@@ -24,7 +24,7 @@ afterEach(() => {
 })
 
 function open(document: ExpressionDocument) {
-  window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
+  window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document)))
   render(<App />)
 }
 

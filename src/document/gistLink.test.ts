@@ -16,7 +16,7 @@ const ID = 'aa5a315d61ae9438b18d'
 const REVISION = '57a7f021a713b1c5a6a199b54cc514735d2d462f'
 
 function graph(title: string, id = title.toLowerCase().replace(/\W+/g, '-')): CanonicalDocument {
-  return toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = vector(2, 3)' }], {}, { id, title }), 'light')
+  return toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = vector(2, 3)' }], {}, { id, title }))
 }
 const source = (document: CanonicalDocument) => serializeCanonicalDocument(document)
 

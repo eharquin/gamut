@@ -30,7 +30,7 @@ afterEach(() => {
 describe('rows of declared functions (#340)', () => {
   it('shows the signature, with no value, swatch or drag control, and the calls their values', async () => {
     const document = expressionDocument(SOURCES.map((source, index) => ({ id: `item-${index}`, source })))
-    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document)))
     render(<App />)
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue(SOURCES[0]))
 

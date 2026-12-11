@@ -11,7 +11,6 @@ describe('the logo graphs', () => {
       const example = logoExample(scheme)!
       expect(example).not.toBeNull()
       expect(example.document.view.display).toMatchObject({
-        theme: scheme,
         gridVisible: true,
         axisLabelsVisible: true,
         graduationsVisible: true,

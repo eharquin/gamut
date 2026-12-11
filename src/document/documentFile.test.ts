@@ -15,7 +15,7 @@ describe('document files', () => {
   it('reads a document file into its canonical form', async () => {
     const canonical = toCanonicalDocument(expressionDocument([
       { id: 'point', source: 'V = vector(2, 3)' },
-    ], {}, { id: 'file-document', title: 'File' }), 'dark')
+    ], {}, { id: 'file-document', title: 'File' }))
     const file = new Blob([serializeCanonicalDocument(canonical)])
     expect(await readDocumentFile(file)).toEqual(canonical)
     await expect(readDocumentFile(new Blob(['not json']))).rejects.toBeInstanceOf(DocumentFormatError)

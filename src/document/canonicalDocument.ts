@@ -27,8 +27,12 @@ import {
 export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
 export const MAX_SOURCE_LENGTH = 65_536
 export const MAX_MIGRATION_STEPS = 32
+/**
+ * The theme of the interface, a preference of the person and not of a graph:
+ * since format version 17 no document stores it (#595).
+ */
 export type ThemeMode = 'system' | 'light' | 'dark'
-export const CURRENT_FORMAT_VERSION = 16
+export const CURRENT_FORMAT_VERSION = 17
 export type CanonicalPrimitiveStyles = Readonly<{ points: PointPrimitiveStyle; lines: LinePrimitiveStyle }>
 export type CanonicalAppearance = Readonly<{
   visible: boolean
@@ -78,7 +82,7 @@ export type CanonicalDocument = Readonly<{
     /** Whether the canvas view is locked against panning and zooming (#521). */
     viewportLocked: boolean
     viewport: CanonicalViewport
-    display: Readonly<{ decimalPlaces: number; axisLabelsVisible: boolean; graduationsVisible: boolean; gridVisible: boolean; objectScale: number; showApproximatedResidue: boolean; valuesVisible: boolean; labelsVisible: boolean; theme: ThemeMode }>
+    display: Readonly<{ decimalPlaces: number; axisLabelsVisible: boolean; graduationsVisible: boolean; gridVisible: boolean; objectScale: number; showApproximatedResidue: boolean; valuesVisible: boolean; labelsVisible: boolean }>
   }>
 }>
 
@@ -291,6 +295,12 @@ export function parseCanonicalDocument(source: string): CanonicalDocument {
     })
   }
   return document
+}
+
+/** A copy of `record` without `key`. */
+function withoutKey(record: Record<string, unknown>, key: string): Record<string, unknown> {
+  const { [key]: _dropped, ...rest } = record
+  return rest
 }
 
 /**
@@ -542,6 +552,22 @@ export function migrateDocument(value: unknown): unknown {
         ...document,
         formatVersion: 16,
         view: view !== null && typeof view === 'object' && !Array.isArray(view) ? { ...view, viewportLocked: false } : view,
+      }
+      continue
+    }
+    if (version === 16) {
+      // The theme was a setting of each graph; it is a preference of the
+      // person (#595), so the theme a version 16 document stores is dropped.
+      const view = document.view
+      const display = view !== null && typeof view === 'object' && !Array.isArray(view)
+        ? (view as Record<string, unknown>).display
+        : undefined
+      current = {
+        ...document,
+        formatVersion: 17,
+        view: display !== null && typeof display === 'object' && !Array.isArray(display)
+          ? { ...view as Record<string, unknown>, display: withoutKey(display as Record<string, unknown>, 'theme') }
+          : view,
       }
       continue
     }
@@ -879,12 +905,10 @@ export function validateCanonicalDocument(value: unknown): CanonicalDocument {
   } else {
     fail('DOCUMENT_VIEWPORT', 'view.viewport.kind must be “none” or “two-dimensional”.')
   }
-  const display = record(view.display, 'view.display', ['decimalPlaces', 'axisLabelsVisible', 'graduationsVisible', 'gridVisible', 'objectScale', 'showApproximatedResidue', 'valuesVisible', 'labelsVisible', 'theme'])
+  const display = record(view.display, 'view.display', ['decimalPlaces', 'axisLabelsVisible', 'graduationsVisible', 'gridVisible', 'objectScale', 'showApproximatedResidue', 'valuesVisible', 'labelsVisible'])
   const decimalPlaces = finite(display.decimalPlaces, 'view.display.decimalPlaces')
   if (!Number.isInteger(decimalPlaces) || decimalPlaces < 0 || decimalPlaces > 15)
     fail('DOCUMENT_SCHEMA', 'decimalPlaces must be an integer from 0 through 15.')
-  if (!['light', 'dark', 'system'].includes(display.theme as string))
-    fail('DOCUMENT_SCHEMA', 'view.display.theme is invalid.')
   return {
     id: text(root.id, 'document.id', true), formatVersion: CURRENT_FORMAT_VERSION,
     languageVersion: languageVersion(root.languageVersion),
@@ -897,7 +921,7 @@ export function validateCanonicalDocument(value: unknown): CanonicalDocument {
       positionEnabled: truth(view.positionEnabled, 'view.positionEnabled'),
       viewportLocked: truth(view.viewportLocked, 'view.viewportLocked'),
       viewport,
-      display: { decimalPlaces, axisLabelsVisible: truth(display.axisLabelsVisible, 'view.display.axisLabelsVisible'), graduationsVisible: truth(display.graduationsVisible, 'view.display.graduationsVisible'), gridVisible: truth(display.gridVisible, 'view.display.gridVisible'), objectScale: finite(display.objectScale, 'view.display.objectScale', true), showApproximatedResidue: truth(display.showApproximatedResidue, 'view.display.showApproximatedResidue'), valuesVisible: truth(display.valuesVisible, 'view.display.valuesVisible'), labelsVisible: truth(display.labelsVisible, 'view.display.labelsVisible'), theme: display.theme as ThemeMode },
+      display: { decimalPlaces, axisLabelsVisible: truth(display.axisLabelsVisible, 'view.display.axisLabelsVisible'), graduationsVisible: truth(display.graduationsVisible, 'view.display.graduationsVisible'), gridVisible: truth(display.gridVisible, 'view.display.gridVisible'), objectScale: finite(display.objectScale, 'view.display.objectScale', true), showApproximatedResidue: truth(display.showApproximatedResidue, 'view.display.showApproximatedResidue'), valuesVisible: truth(display.valuesVisible, 'view.display.valuesVisible'), labelsVisible: truth(display.labelsVisible, 'view.display.labelsVisible') },
     },
   }
 }
@@ -1016,7 +1040,6 @@ function canonicalAppearance(stored: ExpressionAppearance | undefined, style?: s
 
 export function toCanonicalDocument(
   document: ExpressionDocument,
-  theme: ThemeMode,
   resolvedStyles: Readonly<Record<string, string>> = {},
   /** Orientation of items that store none, from their kind: a new line starts without it. */
   resolvedOrientation: Readonly<Record<string, ResolvedOrientation>> = {},
@@ -1045,14 +1068,13 @@ export function toCanonicalDocument(
     view: {
       ...document.view,
       viewportLocked: document.view.viewportLocked ?? false,
-      display: { ...document.view.display, theme },
+      display: document.view.display,
     },
   })
 }
 
 export type RestoredCanonicalDocument = Readonly<{
   document: ExpressionDocument
-  theme: ThemeMode
   recoveryDiagnostic: string | null
 }>
 
@@ -1074,7 +1096,7 @@ export function fromCanonicalDocument(
     ...(item.control === null ? {} : { control: item.control }),
     ...(item.folder === undefined ? {} : { folder: item.folder }),
   }))
-  const { theme, ...display } = document.view.display
+  const { display } = document.view
   return {
     document: {
       id: document.id,
@@ -1095,7 +1117,6 @@ export function fromCanonicalDocument(
         ...(before !== null ? { before } : {}),
       })),
     },
-    theme,
     recoveryDiagnostic: document.view.viewport.kind === 'none' && document.view.visualizerId === null
       ? null
       : document.view.viewport.kind === 'two-dimensional' &&

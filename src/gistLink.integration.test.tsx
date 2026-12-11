@@ -14,7 +14,7 @@ const ID = 'aa5a315d61ae9438b18d'
 const REVISION = '57a7f021a713b1c5a6a199b54cc514735d2d462f'
 
 const graph = (id: string, title: string, source: string): CanonicalDocument =>
-  toCanonicalDocument(expressionDocument([{ id: 'item-1', source }], {}, { id, title }), 'light')
+  toCanonicalDocument(expressionDocument([{ id: 'item-1', source }], {}, { id, title }))
 const one = graph('step-one', 'Step one', 'A = vector(1, 0)')
 const two = graph('step-two', 'Step two', 'B = vector(0, 2)')
 const three = graph('step-three', 'Step three', 'C = vector(3, 3)')

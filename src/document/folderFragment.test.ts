@@ -42,7 +42,7 @@ function source(): ExpressionDocument {
 function copied(document: ExpressionDocument, path: readonly string[]): string {
   const fragment = folderFragmentDocument(document, path)
   if (!fragment) throw new Error('no folder')
-  return serializeFolderFragment(toCanonicalDocument(fragment, 'system'))
+  return serializeFolderFragment(toCanonicalDocument(fragment))
 }
 
 function target(): ExpressionDocument {
@@ -271,7 +271,7 @@ describe('row fragments (#465)', () => {
     folders: [{ path: ['F'], collapsed: false }],
   })
   const copiedRow = (document: ExpressionDocument, itemId: string) =>
-    serializeRowFragment(toCanonicalDocument(rowFragmentDocument(document, itemId)!, 'system'))
+    serializeRowFragment(toCanonicalDocument(rowFragmentDocument(document, itemId)!))
   const read = (text: string) => {
     const parsed = parseFragment(text)
     if (parsed.kind !== 'row') throw new Error('not a row')

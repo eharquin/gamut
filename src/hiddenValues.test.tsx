@@ -26,7 +26,7 @@ function graph(valuesVisible: boolean): CanonicalDocument {
   return toCanonicalDocument({
     ...document,
     view: { ...document.view, display: { ...document.view.display, valuesVisible } },
-  }, 'light')
+  })
 }
 
 function row(index: number): HTMLElement {

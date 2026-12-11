@@ -85,7 +85,7 @@ import {
   type ThemeMode,
 } from './document/canonicalDocument'
 import { documentFileDiagnostic, downloadDocumentFile, readDocumentFile } from './document/documentFile'
-import { browserDocumentStorage } from './document/documentStorage'
+import { ACTIVE_DOCUMENT_KEY, browserDocumentStorage } from './document/documentStorage'
 import { LibraryPanel } from './components/LibraryPanel'
 import { SceneThumbnail } from './components/SceneThumbnail'
 import { prepareSceneThumbnails } from './components/sceneThumbnailDrawing'
@@ -274,6 +274,43 @@ function persistDisplayFrames(frames: Readonly<Record<string, string>>): void {
   }
 }
 
+/**
+ * Per-browser preference: the theme of the interface (#595). A graph stores
+ * no theme since format version 17; a first visit opens light (#536).
+ */
+const THEME_STORAGE_KEY = 'gamut.theme'
+const DEFAULT_THEME: ThemeMode = 'light'
+
+const isThemeMode = (value: unknown): value is ThemeMode =>
+  value === 'light' || value === 'dark' || value === 'system'
+
+/**
+ * The stored theme. Up to format version 16 the theme lived only in the
+ * autosaved active document: while no preference is stored, the theme that
+ * document holds is taken, so that nobody loses theirs.
+ */
+function restoredTheme(): Readonly<{ theme: ThemeMode; stored: boolean }> {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
+    if (isThemeMode(stored)) return { theme: stored, stored: true }
+    const active: unknown = JSON.parse(window.localStorage.getItem(ACTIVE_DOCUMENT_KEY) ?? 'null')
+    const former = (active as { view?: { display?: { theme?: unknown } } } | null)?.view?.display?.theme
+    return { theme: isThemeMode(former) ? former : DEFAULT_THEME, stored: false }
+  } catch {
+    return { theme: DEFAULT_THEME, stored: false }
+  }
+}
+
+function persistTheme(theme: ThemeMode): void {
+  try {
+    // Always written, even the default: an absent preference would let the
+    // theme of a document saved by an earlier version come back.
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+  } catch {
+    // The theme still applies for this visit when browser storage is unavailable.
+  }
+}
+
 /** Per-browser preference: whether the performance monitor is shown over the canvas. */
 const PERFORMANCE_MONITOR_STORAGE_KEY = 'gamut.performanceMonitor'
 
@@ -392,8 +429,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       document: import.meta.env.MODE === 'test'
         ? expressionDocument([{ id: 'item-1', source: 'vector(2, 1)' }])
         : firstRunDocument(),
-      // A first visit opens in the light theme; Settings › Theme changes it (#536).
-      theme: 'light' as ThemeMode,
       diagnostic: (sceneDiagnostic ?? null) as string | null,
     }
     if (import.meta.env.MODE === 'test' || embed !== null) return fallback
@@ -498,7 +533,21 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const [expandedListIds, setExpandedListIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   )
-  const [theme, setTheme] = useState<ThemeMode>(embed?.theme ?? initial.theme)
+  // The theme is the reader's (#595). A temporary session reads no storage,
+  // as for the accent: embed mode takes its `theme` option, and a shared scene
+  // or gist opens in the default theme.
+  const [initialTheme] = useState(() => temporary
+    ? { theme: embed?.theme ?? DEFAULT_THEME, stored: true }
+    : restoredTheme())
+  const [theme, setTheme] = useState<ThemeMode>(initialTheme.theme)
+  useEffect(() => {
+    // The theme of a document saved by an earlier version becomes the preference once.
+    if (!initialTheme.stored && !temporary) persistTheme(initialTheme.theme)
+  }, [initialTheme, temporary])
+  const changeTheme = (next: ThemeMode) => {
+    setTheme(next)
+    if (!ephemeral) persistTheme(next)
+  }
   const [documentDiagnostic, setDocumentDiagnostic] = useState<string | null>(
     initial.diagnostic,
   )
@@ -981,7 +1030,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const notifyStatus = useCallback((message: string, durationMs: number) => setCopyNotice({ message, durationMs }), [])
   const folderClipboard = useFolderClipboard({
     document: expressionDoc,
-    toCanonical: (fragment) => toCanonicalDocument(fragment, theme, resolvedStyles, resolvedOrientation),
+    toCanonical: (fragment) => toCanonicalDocument(fragment, resolvedStyles, resolvedOrientation),
     executeCommand,
     newItemIds: (count) => {
       const taken = new Set(expressionDoc.items.map((item) => item.id))
@@ -1028,7 +1077,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     initialDocument: initial.document,
     holdStored: 'holdStored' in initial ? initial.holdStored : null,
     ephemeral,
-    theme,
     resolvedStyles,
     resolvedOrientation,
     // A drag, a held key or a playing slider keeps a history transaction open (#387).
@@ -1255,7 +1303,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
       dispatchHistory({ type: 'replace', document: imported.document })
       // An imported graph is not a library graph, even with a library identity.
       librarySession.unbind()
-      setTheme(imported.theme)
       setAppearanceItemId(null)
       setExpandedListIds(new Set())
       viewportCreatedItemIds.current.clear()
@@ -1327,7 +1374,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     setShareResult(null)
     setCopyNotice(null)
     try {
-      const url = await createSceneLink(toCanonicalDocument(expressionDoc, theme, resolvedStyles, resolvedOrientation), new URL(import.meta.env.BASE_URL, window.location.href).href)
+      const url = await createSceneLink(toCanonicalDocument(expressionDoc, resolvedStyles, resolvedOrientation), new URL(import.meta.env.BASE_URL, window.location.href).href)
       let copied = false
       try { await navigator.clipboard.writeText(url); copied = true } catch { /* The selectable text remains available when clipboard access is blocked. */ }
       const warning = url.length > SHARE_URL_WARNING_LENGTH
@@ -1343,10 +1390,9 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   }
 
   /** The editor's part of opening another graph; the library session does the rest. */
-  const replaceDocument = (document: ExpressionDocument, nextTheme: ThemeMode, diagnostic: string | null) => {
+  const replaceDocument = (document: ExpressionDocument, diagnostic: string | null) => {
     if (playback.anyPlaying) playback.stopAll()
     dispatchHistory({ type: 'replace', document })
-    setTheme(nextTheme)
     setAppearanceItemId(null)
     setExpandedListIds(new Set())
     viewportCreatedItemIds.current.clear()
@@ -1366,7 +1412,6 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     initialDocument: initial.document,
     restored: 'restored' in initial,
     document: expressionDoc,
-    theme,
     resolvedStyles,
     resolvedOrientation,
     playback,
@@ -1448,7 +1493,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
   const exportDocument = () => {
     try {
       downloadDocumentFile(
-        toCanonicalDocument(expressionDoc, theme, resolvedStyles, resolvedOrientation),
+        toCanonicalDocument(expressionDoc, resolvedStyles, resolvedOrientation),
         expressionDoc.title,
       )
       setDocumentDiagnostic(null)
@@ -1823,7 +1868,7 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     toggleLibrary,
     importFile: importDocumentFile,
     copyLink: () => void copyScene(),
-    changeTheme: setTheme,
+    changeTheme,
     changeAccent,
     changeDisplayFrame,
     changePerformanceMonitor,

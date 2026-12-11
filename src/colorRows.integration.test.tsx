@@ -14,7 +14,7 @@ function open(valuesVisible = true) {
   window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument({
     ...document,
     view: { ...document.view, display: { ...document.view.display, valuesVisible } },
-  }, 'light')))
+  })))
   vi.stubEnv('MODE', 'development')
   render(<App />)
 }
@@ -182,7 +182,7 @@ describe('a list of colors in the expression panel (#415)', () => {
       {},
       { id: 'color-lists', title: 'Color lists' },
     )
-    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document)))
     vi.stubEnv('MODE', 'development')
     render(<App />)
   }

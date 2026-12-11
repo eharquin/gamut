@@ -22,7 +22,7 @@ vi.mock('./document/documentLibrary', async (importOriginal) => {
 
 const graph = toCanonicalDocument(expressionDocument([
   { id: 'a', source: 'A = vector(1, 2)' },
-], {}, { id: 'stored-graph', title: 'Stored graph' }), 'light')
+], {}, { id: 'stored-graph', title: 'Stored graph' }))
 
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto)
@@ -60,7 +60,7 @@ describe('the unsaved-changes check of a library graph (#386)', () => {
 
 describe('a graph stored without an expression row (#475)', () => {
   it('opens with one empty expression row, and is not marked as changed', async () => {
-    const empty = toCanonicalDocument(expressionDocument([], {}, { id: 'empty-graph', title: 'Empty graph' }), 'light')
+    const empty = toCanonicalDocument(expressionDocument([], {}, { id: 'empty-graph', title: 'Empty graph' }))
     window.localStorage.clear()
     saveToLibrary(window.localStorage, empty, 'Empty graph', { boundId: null, createId: () => empty.id })
     window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(empty))

@@ -10,10 +10,10 @@ import { decodeSceneFragment, encodeSceneFragment } from './document/sceneLink'
 
 const shared = toCanonicalDocument(expressionDocument([
   { id: 'shared-vector', source: 'Shared = vector(3, 4)' },
-], {}, { id: 'shared-document', title: 'A shared scene' }), 'dark')
+], {}, { id: 'shared-document', title: 'A shared scene' }))
 const saved = toCanonicalDocument(expressionDocument([
   { id: 'saved-vector', source: 'Saved = vector(8, 9)' },
-], {}, { id: 'saved-document' }), 'light')
+], {}, { id: 'saved-document' }))
 
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto)
@@ -53,7 +53,9 @@ describe('scene sharing in the application', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Expression 1' }), { target: { value: 'Shared = vector(6, 7)' } })
     fireEvent.click(screen.getByRole('button', { name: 'Canvas options' }))
     fireEvent.click(screen.getByRole('switch', { name: 'Lock viewport' }))
-    expect(document.documentElement.dataset.theme).toBe('dark')
+    // A link carries no theme (#595), and a temporary session reads no
+    // preference: it opens in the default theme.
+    expect(document.documentElement.dataset.theme).toBe('light')
     expect(storage).not.toHaveBeenCalled()
     expect(window.location.hash).toBe(fragment)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -178,7 +180,7 @@ describe('scene sharing in the application', () => {
     it(`keeps the former active document in the library before ${action} replaces it (#212)`, async () => {
       const source = serializeCanonicalDocument(saved)
       window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, source)
-      const other = toCanonicalDocument(expressionDocument([{ id: 'item-1', source: 'Other = vector(0, 2)' }], {}, { id: 'other', title: 'Other' }), 'light')
+      const other = toCanonicalDocument(expressionDocument([{ id: 'item-1', source: 'Other = vector(0, 2)' }], {}, { id: 'other', title: 'Other' }))
       if (action === 'Open') window.localStorage.setItem('gamut.library.v1.document.other', serializeCanonicalDocument(other))
       await openSharedScene()
       const menu = () => screen.getByRole('region', { name: 'Library' })
@@ -228,7 +230,7 @@ describe('scene sharing in the application', () => {
     await openSharedScene(5000)
     const bytes = new TextEncoder().encode(serializeCanonicalDocument(toCanonicalDocument(expressionDocument(
       [{ id: 'dropped-vector', source: 'Dropped = vector(1, 1)' }], {}, { id: 'dropped-document' },
-    ), 'light')))
+    ))))
     const file = { name: 'dropped.gamut.json', type: 'application/json', arrayBuffer: async () => bytes.slice().buffer } as unknown as File
     // The window's drop listener is installed by an effect that may run after
     // the scene is displayed. A dragged file shows the drop overlay only once
@@ -293,7 +295,7 @@ describe('scene sharing in the application', () => {
     const description = Array.from({ length: 12_000 }, () => Math.floor(random() * 36).toString(36)).join('')
     const large = toCanonicalDocument(expressionDocument([
       { id: 'v', source: 'V = vector(2, 1)' },
-    ], {}, { id: 'large-document', description }), 'dark')
+    ], {}, { id: 'large-document', description }))
     window.history.replaceState(null, '', '/' + await encodeSceneFragment(large))
     render(<App />)
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue(large.items[0].source))

@@ -43,6 +43,13 @@ Release notes: [docs/releases/0.7.0.md](docs/releases/0.7.0.md).
 - A gesture allocates less per list element: 9.5–9.8 MB per update on the
   drag of `pga-sdf-marching`, against 15.8–16.0 MB (#446).
 
+- The theme is a preference of the reader, kept by the browser, and no longer
+  a setting of each graph: opening a graph, a link or an example never changes
+  it, and the library draws every preview in it (#595, reverses #568). Format
+  version 17 drops `view.display.theme`; earlier graphs open as before, and the
+  theme of the graph autosaved by an earlier version becomes the preference
+  once.
+
 ### Fixed
 
 - A gesture over a graph that maps a function of the moving value no longer

@@ -25,7 +25,7 @@ function open() {
   )
   // Saved as the editor saves it, with the color of each object's kind.
   const style = defaultStyleForKind('Vector')
-  window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light', { v: style, w: style })))
+  window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, { v: style, w: style })))
   render(<App />)
 }
 

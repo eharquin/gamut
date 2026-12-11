@@ -9,7 +9,7 @@ import { expressionDocument } from './document/expressionDocument'
 
 const current = toCanonicalDocument(expressionDocument([
   { id: 'a', source: 'A = 3e1 + 4e2' },
-], {}, { id: 'later-graph', title: 'Later graph' }), 'light')
+], {}, { id: 'later-graph', title: 'Later graph' }))
 // A document as a later version writes it: a format this version refuses.
 const newer = JSON.stringify({ ...current, formatVersion: 99 })
 

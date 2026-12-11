@@ -42,7 +42,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 function graph(id: string, title: string, source = 'vector(1, 2)'): CanonicalDocument {
-  return toCanonicalDocument(expressionDocument([{ id: 'item-1', source }], {}, { id, title }), 'light')
+  return toCanonicalDocument(expressionDocument([{ id: 'item-1', source }], {}, { id, title }))
 }
 
 const NOW = '2026-11-09T10:00:00.000Z'
@@ -237,14 +237,14 @@ describe('local library (#212)', () => {
   it('ignores empty expression rows when telling unsaved changes (#475)', () => {
     const saved = graph('a', 'A')
     const withEmptyRow = toCanonicalDocument(expressionDocument(
-      [{ id: 'item-1', source: 'vector(1, 2)' }, { id: 'item-2', source: '  ' }], {}, { id: 'a', title: 'A' }), 'light')
+      [{ id: 'item-1', source: 'vector(1, 2)' }, { id: 'item-2', source: '  ' }], {}, { id: 'a', title: 'A' }))
     expect(comparableSource(withEmptyRow)).toBe(comparableSource(saved))
     // An empty row with a position, or an empty comment, is not ignored.
     const positioned = toCanonicalDocument(expressionDocument(
-      [{ id: 'item-1', source: 'vector(1, 2)' }, { id: 'item-2', source: '', positionSource: '(1, 0)' }], {}, { id: 'a', title: 'A' }), 'light')
+      [{ id: 'item-1', source: 'vector(1, 2)' }, { id: 'item-2', source: '', positionSource: '(1, 0)' }], {}, { id: 'a', title: 'A' }))
     expect(comparableSource(positioned)).not.toBe(comparableSource(saved))
     const comment = toCanonicalDocument(expressionDocument(
-      [{ id: 'item-1', source: 'vector(1, 2)' }, { id: 'item-2', kind: 'annotation', source: '' }], {}, { id: 'a', title: 'A' }), 'light')
+      [{ id: 'item-1', source: 'vector(1, 2)' }, { id: 'item-2', kind: 'annotation', source: '' }], {}, { id: 'a', title: 'A' }))
     expect(comparableSource(comment)).not.toBe(comparableSource(saved))
   })
 

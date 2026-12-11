@@ -38,9 +38,11 @@ required field described in section 2.2. A common list record applies to every
 rendered element. Natural normalization
 is modeled by the canonical nullable `normalization` field on an expression
 item. It changes the value seen by dependent expressions without rewriting
-source and remains separate from appearance and numeric controls. The current
-theme selector updates display tokens immediately and populates and restores
-canonical `ViewState.display.theme`.
+source and remains separate from appearance and numeric controls. The theme
+selector updates display tokens immediately. The theme is a preference of the
+browser (`gamut.theme`), not of a graph: since format version 17 no document
+stores it, and opening a graph never changes it
+([#595](https://github.com/eharquin/gamut/issues/595)).
 
 The current document operations include an atomic clear transition. It replaces
 `items` with an empty array and `appearance` with an empty object while retaining
@@ -61,7 +63,7 @@ file that is not JSON (`DOCUMENT_DROP_TYPE`) is rejected before any file is
 read and leaves the open document unchanged; a drag that carries no file is
 left to the page. One `.zip` file is a library archive and takes the path of
 **Import library** instead (STORE-018). Appearance, natural
-normalization, source, position source, document identity, metadata, and theme
+normalization, source, position source, document identity, and metadata
 round-trip through that boundary. Numeric-control records are validated and
 preserved through the nullable `control` field and drive scalar controls without
 serializing evaluated bounds, transient slider state, or active playback state.
@@ -486,12 +488,13 @@ step.
 `graduationsVisible`, `gridVisible`, `objectScale`,
 `showApproximatedResidue`, and `theme` in format versions 4 through 7,
 additionally `valuesVisible` from format version 8, and `labelsVisible` from
-format version 12.
+format version 12. Format version 17 removes `theme`.
 `decimalPlaces` is an integer from 0 through 15 and defaults to 4 for new
 documents. It controls presentation only: trailing zeroes are omitted, negative
 zero is displayed as zero, and a non-zero magnitude that would round to zero is
-shown in scientific notation. `objectScale` is finite and positive, the
-visibility fields are booleans, and `theme` is `light`, `dark`, or `system`.
+shown in scientific notation. `objectScale` is finite and positive, and the
+visibility fields are booleans. Up to format version 16, `theme` is `light`,
+`dark`, or `system`.
 `showApproximatedResidue` is a boolean, `false` for new documents: when it is
 `false`, a printed value omits the coefficients that the classification
 tolerance of the document's interpretation treats as residue (VGA-INT-005,
@@ -682,6 +685,7 @@ previous one; the implementation records the migrations in
 | 14 | `Folder.overwriteAppearance` becomes `Folder.overwrite`, the list of sections the folder overwrites on its items (section 2.4, [#376](https://github.com/eharquin/gamut/issues/376)): its color and opacity, and the settings of points, ideal points, vectors, lines and bivectors on the items of that kind. The migration writes every section for `true` and none for `false`, so version 13 folders draw as before. |
 | 15 | `Appearance.colorItemId`, `null` or the item identity of a color row whose color replaces `style` ([#416](https://github.com/eharquin/gamut/issues/416)); it is part of a folder's `color` section. The migration sets `colorItemId: null` in every item and folder appearance, so version 14 objects keep the color of their style. A version 15 document is newer than release 0.5.0, which keeps it unopened (section 4). |
 | 16 | `ViewState.viewportLocked`, the lock of the canvas view, which was a preference of the browser ([#521](https://github.com/eharquin/gamut/issues/521)). The migration sets `viewportLocked: false`, so version 15 graphs open unlocked. |
+| 17 | `ViewState.display.theme` is removed: the theme is a preference of the reader, kept by the browser under `gamut.theme`, and opening a graph never changes it ([#595](https://github.com/eharquin/gamut/issues/595)). The migration drops the field, the one field a migration discards on purpose. So that nobody loses a theme, the application takes the theme of the autosaved active document of an earlier version as the preference, once, while none is stored. A link, a file or a library graph of an earlier version opens in the reader's theme. |
 
 When the reader opens a document written in an earlier format or language
 version, by importing or dropping a file, from the library, by a scene link,
@@ -858,7 +862,7 @@ with its appearance ([#465](https://github.com/eharquin/gamut/issues/465)):
 {
   "gamutFragment": 1,
   "kind": "row",
-  "document": { "formatVersion": 16, "languageVersion": 3, "...": "..." }
+  "document": { "formatVersion": 17, "languageVersion": 3, "...": "..." }
 }
 ```
 

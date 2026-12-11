@@ -100,20 +100,20 @@ describe('an object colored by a color row (#416)', () => {
 
 describe('color rows in format 15 (#416)', () => {
   it('stores the color row of an appearance, and null without one', () => {
-    const stored = toCanonicalDocument(document(), 'system')
-    expect(stored.formatVersion).toBe(16)
+    const stored = toCanonicalDocument(document())
+    expect(stored.formatVersion).toBe(17)
     expect(stored.appearance.e.colorItemId).toBe('c')
     expect(stored.appearance.t.colorItemId).toBeNull()
     expect(parseCanonicalDocument(serializeCanonicalDocument(stored))).toEqual(stored)
   })
 
   it('keeps a color row that no longer exists, which falls back at evaluation', () => {
-    const stored = toCanonicalDocument(document('gone'), 'system')
+    const stored = toCanonicalDocument(document('gone'))
     expect(parseCanonicalDocument(serializeCanonicalDocument(stored)).appearance.e.colorItemId).toBe('gone')
   })
 
   it('refuses an empty or non-text color row', () => {
-    const stored = toCanonicalDocument(document(), 'system')
+    const stored = toCanonicalDocument(document())
     for (const colorItemId of ['', 3, true]) {
       const json = JSON.stringify({ ...stored, appearance: { ...stored.appearance, e: { ...stored.appearance.e, colorItemId } } })
       expect(() => parseCanonicalDocument(json)).toThrow(DocumentFormatError)
@@ -125,7 +125,7 @@ describe('color rows in format 15 (#416)', () => {
       ...document(null),
       folders: [{ path: ['F'], collapsed: false, appearance: { style: 'blue-2' }, overwrite: [] }],
       items: document(null).items.map((item) => item.id === 'e' ? { ...item, folder: ['F'] } : item),
-    }, 'system')
+    })
     const strip = (appearance: Record<string, unknown>) => {
       const { colorItemId: _row, ...rest } = appearance
       return rest
@@ -157,7 +157,7 @@ describe('copying a folder with color rows (#416)', () => {
 
   it('follows a color row copied with the folder, and drops one left behind', () => {
     const fragment = folderFragmentDocument(folderDocument(), ['F'])!
-    const text = serializeFolderFragment(toCanonicalDocument(fragment, 'system'))
+    const text = serializeFolderFragment(toCanonicalDocument(fragment))
     const { document: parsed } = parseFolderFragment(text)
     const pasted = pasteFolderFragment(expressionDocument([{ id: 'x', source: 'x = 1' }]), parsed, null, ['n1', 'n2', 'n3'])
     if (pasted.status !== 'applied') throw new Error(pasted.reason)

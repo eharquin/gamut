@@ -276,7 +276,7 @@ describe('VGA 2D vertical slice', () => {
       [{ id: 'legacy-vector', source: 'Legacy = vector(4, 2)' }],
       {},
       { id: 'multivector-0.1.0-export', title: 'Historical export' },
-    ), 'dark')
+    ))
     const historical = {
       ...current,
       formatVersion: 4,
@@ -830,7 +830,7 @@ describe('VGA 2D vertical slice', () => {
 
       // A graph saved unlocked opens unlocked, and one saved locked opens locked.
       const graph = (viewportLocked: boolean, id: string) => {
-        const stored = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = vector(1, 2)' }], {}, { id }), 'light')
+        const stored = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = vector(1, 2)' }], {}, { id }))
         return new File([serializeCanonicalDocument({ ...stored, view: { ...stored.view, viewportLocked } })], `${id}.gamut.json`, { type: 'application/json' })
       }
       fireEvent.change(screen.getByLabelText('Import document file'), { target: { files: [graph(false, 'open')] } })
@@ -2853,6 +2853,36 @@ describe('VGA 2D vertical slice', () => {
     expect(document.documentElement).toHaveAttribute('data-theme', 'system')
   })
 
+  it('keeps the theme as a preference of the browser, not of the graph (#595)', () => {
+    const { unmount } = render(<App />)
+    openSettings()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), { target: { value: 'dark' } })
+    expect(window.localStorage.getItem('gamut.theme')).toBe('dark')
+    unmount()
+    render(<App />)
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+  })
+
+  it('takes once, as the preference, the theme a graph saved by an earlier version holds (#595)', () => {
+    const current = toCanonicalDocument(expressionDocument([{ id: 'a', source: 'A = vector(1, 2)' }]))
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, JSON.stringify({
+      ...current, formatVersion: 16, view: { ...current.view, display: { ...current.view.display, theme: 'dark' } },
+    }))
+    render(<App />)
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    expect(window.localStorage.getItem('gamut.theme')).toBe('dark')
+  })
+
+  it('keeps a light preference over the theme a former graph holds (#595)', () => {
+    window.localStorage.setItem('gamut.theme', 'light')
+    const current = toCanonicalDocument(expressionDocument([{ id: 'a', source: 'A = vector(1, 2)' }]))
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, JSON.stringify({
+      ...current, formatVersion: 16, view: { ...current.view, display: { ...current.view.display, theme: 'dark' } },
+    }))
+    render(<App />)
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+  })
+
   it('switches VGA normalization from the row button, without a menu or rewriting the expression', () => {
     render(<App />)
     const expression = screen.getByRole('textbox', { name: 'Expression 1' })
@@ -3482,7 +3512,7 @@ describe('opening a document by dropping a file onto the window', () => {
   }
   const droppedDocument = () => JSON.stringify(toCanonicalDocument(expressionDocument(
     [{ id: 'dropped-vector', source: 'Dropped = vector(5, 6)' }], {}, { id: 'dropped-document', title: 'Dropped' },
-  ), 'dark'))
+  )))
   const fileTransfer = (files: File[]) => ({ types: ['Files'], files, dropEffect: 'none' })
   const overlay = () => screen.queryByText('Drop a JSON document to open it, or a library .zip to import it')
 
@@ -4552,7 +4582,7 @@ describe('documents whose positions are turned off', () => {
     const document = expressionDocument([
       { id: 'v', source: 'V = vector(2, 1)', ...(positionSource ? { positionSource } : {}) },
     ], {}, { id: 'positions-off' })
-    const stored = toCanonicalDocument({ ...document, view: { ...document.view, positionEnabled: false } }, 'light')
+    const stored = toCanonicalDocument({ ...document, view: { ...document.view, positionEnabled: false } })
     window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(stored))
     vi.stubEnv('MODE', 'development')
     render(<App />)
@@ -4641,7 +4671,7 @@ describe('normalization chosen from the expression row (#185)', () => {
   it('reads a forced mode stored in a VGA document as auto', () => {
     const stored = toCanonicalDocument(expressionDocument([
       { id: 'v', source: 'V = vector(3, 4)', normalization: 'ideal' },
-    ], {}, { id: 'imported-vga' }), 'light')
+    ], {}, { id: 'imported-vga' }))
     window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(stored))
     vi.stubEnv('MODE', 'development')
     render(<App />)
@@ -4746,7 +4776,7 @@ describe('collapsing the expression panel (#234)', () => {
     }
     const canonical = (id: string, source: string) => toCanonicalDocument(expressionDocument(
       [{ id: 'v', source }], {}, { id },
-    ), 'light')
+    ))
     const withoutCanvas = canonical('no-canvas', 'Calc = vector(5, 6)')
     const drop = (contents: object) => fireEvent.drop(document.body, {
       dataTransfer: { types: ['Files'], files: [documentFile(JSON.stringify(contents))], dropEffect: 'none' },
@@ -4858,7 +4888,7 @@ describe('NoViz calculator mode (#55)', () => {
   it('opens a stored NoViz document as a calculator and shows the canvas at the default view', () => {
     const stored = toCanonicalDocument(expressionDocument([
       { id: 'v', source: 'V = vector(2, 1)', positionSource: '(1, 1)' },
-    ], {}, { id: 'noviz' }), 'light')
+    ], {}, { id: 'noviz' }))
     window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument({
       ...stored,
       view: { ...stored.view, visualizerId: null, positionEnabled: false, viewport: { kind: 'none' } },
@@ -4897,7 +4927,7 @@ describe('NoViz calculator mode (#55)', () => {
   ])('offers Show canvas for a stored document with %s', (_case, view, document) => {
     const stored = toCanonicalDocument(expressionDocument([
       { id: 'v', source: 'V = vector(2, 1)' },
-    ], {}, { id: 'undisplayable' }), 'light')
+    ], {}, { id: 'undisplayable' }))
     window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument({
       ...stored, ...document, view: { ...stored.view, ...view } as typeof stored.view,
     }))
@@ -4916,7 +4946,7 @@ describe('NoViz calculator mode (#55)', () => {
   })
 
   it('keeps the stored centre and zoom of a document that only lacks its visualizer', () => {
-    const stored = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = vector(2, 1)' }], {}, { id: 'zoomed' }), 'light')
+    const stored = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = vector(2, 1)' }], {}, { id: 'zoomed' }))
     window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument({
       ...stored, view: { ...stored.view, visualizerId: null, viewport: { kind: 'two-dimensional', centerX: 1, centerY: 2, zoom: 144 } },
     }))
@@ -4927,7 +4957,7 @@ describe('NoViz calculator mode (#55)', () => {
   })
 
   it('takes the standard interpretation in an undoable step when the stored one is unavailable', () => {
-    const stored = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = vector(2, 1)' }], {}, { id: 'unknown-interpretation' }), 'light')
+    const stored = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'V = vector(2, 1)' }], {}, { id: 'unknown-interpretation' }))
     window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument({
       ...stored, interpretation: { interpretationId: 'org.example.unknown', interpretationVersion: 1 },
     }))
@@ -4947,7 +4977,7 @@ describe('NoViz calculator mode (#55)', () => {
     expect(screen.getByRole('textbox', { name: 'Zoom level' })).not.toHaveValue('100%')
     fireEvent.click(screen.getByRole('button', { name: 'Hide canvas (NoViz calculator)' }))
 
-    const opened = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'Opened = vector(3, 4)' }], {}, { id: 'opened' }), 'light')
+    const opened = toCanonicalDocument(expressionDocument([{ id: 'v', source: 'Opened = vector(3, 4)' }], {}, { id: 'opened' }))
     const bytes = new TextEncoder().encode(JSON.stringify({
       ...opened, view: { ...opened.view, visualizerId: null, positionEnabled: false, viewport: { kind: 'none' } },
     }))
@@ -5460,7 +5490,7 @@ describe('local library of named graphs (#212)', () => {
   it('never overwrites a library graph that only shares the identity of the open document', () => {
     const saved = toCanonicalDocument(expressionDocument(
       [{ id: 'item-1', source: 'Saved = vector(1, 1)' }], {}, { id: 'local-document', title: 'Saved default' },
-    ), 'light')
+    ))
     window.localStorage.setItem('gamut.library.v1', JSON.stringify({ version: 1, entries: [
       { id: 'local-document', name: 'Saved default', algebraId: 'org.multivector.vga', createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z' },
     ] }))
@@ -5486,12 +5516,12 @@ describe('local library of named graphs (#212)', () => {
   it('lists the former active document without writing, and migrates it at the first write', () => {
     const active = toCanonicalDocument(expressionDocument(
       [{ id: 'item-1', source: 'V = vector(2, 1)' }], {}, { id: 'former', title: 'Former scene' },
-    ), 'light')
+    ))
     const pga = toCanonicalDocument({
       ...expressionDocument([{ id: 'item-1', source: 'P = point(1, 2)' }], {}, { id: 'pga-graph', title: 'Points' }),
       algebra: { algebraId: 'org.multivector.pga', definitionVersion: 1, conventionVersion: 1, parameters: {} },
       interpretation: { interpretationId: 'org.multivector.pga-2d', interpretationVersion: 1 },
-    }, 'light')
+    })
     window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(active))
     window.localStorage.setItem('gamut.library.v1.document.pga-graph', serializeCanonicalDocument(pga))
     vi.stubEnv('MODE', 'development')
@@ -5527,7 +5557,7 @@ describe('local library of named graphs (#212)', () => {
     render(<App />)
     saveAs('Mine')
     const menu = openLibrary()
-    const other = toCanonicalDocument(expressionDocument([{ id: 'item-1', source: 'vector(0, 3)' }], {}, { id: 'other-tab', title: 'Other tab' }), 'light')
+    const other = toCanonicalDocument(expressionDocument([{ id: 'item-1', source: 'vector(0, 3)' }], {}, { id: 'other-tab', title: 'Other tab' }))
     window.localStorage.setItem('gamut.library.v1.document.other-tab', serializeCanonicalDocument(other))
     window.localStorage.setItem('gamut.library.v1', JSON.stringify({ version: 1, entries: [
       ...index(),

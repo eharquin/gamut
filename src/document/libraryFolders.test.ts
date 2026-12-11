@@ -38,7 +38,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 function graph(id: string, title: string): CanonicalDocument {
-  return toCanonicalDocument(expressionDocument([{ id: 'item-1', source: 'vector(1, 2)' }], {}, { id, title }), 'light')
+  return toCanonicalDocument(expressionDocument([{ id: 'item-1', source: 'vector(1, 2)' }], {}, { id, title }))
 }
 
 const NOW = '2026-11-12T10:00:00.000Z'

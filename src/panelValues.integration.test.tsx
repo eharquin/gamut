@@ -27,7 +27,7 @@ function store(valuesVisible: boolean) {
   window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument({
     ...document,
     view: { ...document.view, display: { ...document.view.display, valuesVisible } },
-  }, 'light')))
+  })))
   vi.stubEnv('MODE', 'development')
 }
 
@@ -62,7 +62,7 @@ describe('the panel formats only the values it shows (#390)', () => {
       {},
       { id: 'long-value', title: 'Long value' },
     )
-    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document, 'light')))
+    window.localStorage.setItem(ACTIVE_DOCUMENT_KEY, serializeCanonicalDocument(toCanonicalDocument(document)))
     vi.stubEnv('MODE', 'development')
     render(<App />)
     const output = window.document.querySelector('.expression-feedback output') as HTMLOutputElement
