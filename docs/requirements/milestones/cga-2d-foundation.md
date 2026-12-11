@@ -27,7 +27,8 @@ it the means to read its values:
 - **Packed columns.** Long lists of numbers and points are stored as packed
   columns ([#446](https://github.com/eharquin/gamut/issues/446)).
 - **Acceptance by hand.** 0.7.0 is the first release accepted after a manual
-  check on Windows and on macOS with Safari
+  check on Windows, with WebKit (Epiphany on Linux, no Mac being available)
+  and with Firefox
   ([project workflow §7](../../project-workflow.md#7-accept-a-release-and-deprecate-the-earlier-ones)).
   The check also covers the changes of 0.6.7 and 0.6.8, which were accepted
   as published.
@@ -108,7 +109,8 @@ upside-down CGA(2) with points of grade 3
   0.6.8 and 0.7.0, the required workflow above, and the manual accessibility
   checklist of the 2D workflow, with mouse, trackpad and keyboard, are
   checked on the
-  deployed build on Windows and on macOS with Safari
+  deployed build on Windows, with WebKit (Epiphany on Linux, no Mac being
+  available) and with Firefox
   ([#494](https://github.com/eharquin/gamut/issues/494)), and the platforms and
   browser versions are recorded.
 - **C2D-012 — Design feedback:** The acceptance record identifies which
