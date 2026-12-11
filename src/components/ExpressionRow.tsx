@@ -187,6 +187,12 @@ type ExpressionRowProps = Readonly<{
  * appearance and normalization controls, the value or diagnostics, the scalar
  * slider with playback and interval, the list inspection, and the position.
  */
+/** The parts of a row that hold no control and no text: a press there edits the row (#593). */
+const ROW_BLANK_PARTS = [
+  '.expression-input-row', '.expression-actions', '.expression-action-spacer',
+  '.expression-status-pastille', '.expression-body', '.expression-editor-row',
+].join(', ')
+
 export function ExpressionRow({
   entry: { item, position, evaluation, positionEvaluation },
   index,
@@ -538,6 +544,18 @@ export function ExpressionRow({
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget))
           blurRow(item.id)
+      }}
+      onMouseDown={(event) => {
+        // A press on the blank parts of the row, not on one of its controls or
+        // its text, goes to the row's editor, with the caret at the end (#593).
+        if (event.button !== 0 || !(event.target instanceof Element)) return
+        if (event.target !== event.currentTarget && !event.target.matches(ROW_BLANK_PARTS)) return
+        const editor = inputRefs.current.get(item.id)
+        if (!editor) return
+        event.preventDefault()
+        editor.focus()
+        editor.setSelectionRange(editor.value.length, editor.value.length)
+        rememberEditorFocus(editor)
       }}
       onPointerEnter={() => hoverRow(item.id)}
       onPointerLeave={() => leaveRow(item.id)}
