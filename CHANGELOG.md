@@ -51,6 +51,10 @@ Release notes: [docs/releases/0.7.0.md](docs/releases/0.7.0.md).
 - The separators of the expression panel all show at a fractional browser
   zoom (#583).
 
+- A slider dragged and released off it frees the interval it held during the
+  drag, and the drag is one history step: the slider of the row and the one on
+  the canvas no longer show different intervals after a typed value (#599).
+
 ## 0.6.8 - 2026-12-10
 
 Release notes: [docs/releases/0.6.8.md](docs/releases/0.6.8.md); tag
