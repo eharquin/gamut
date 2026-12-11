@@ -1928,6 +1928,38 @@ describe('VGA 2D vertical slice', () => {
       expect(source).toHaveValue('t = -40')
     })
 
+    it('gives the canvas slider and the row slider the same derived interval after a typed value (#599)', () => {
+      const sliders = sliderRows('t = 1')
+      const canvas = () => within(sliders).getByRole('slider', { name: 'Canvas slider for t' })
+      const row = () => screen.getAllByRole('slider').find((slider) => !sliders.contains(slider))!
+      expect([canvas().getAttribute('max'), row().getAttribute('max')]).toEqual(['10', '10'])
+      // A press on the row slider released outside it, as at the end of a drag
+      // that leaves the slider: the slider no longer holds its interval.
+      fireEvent.pointerDown(row())
+      fireEvent.pointerUp(document.body)
+      fireEvent.click(within(sliders).getByRole('button', { name: 'Value of t, 1. Edit' }))
+      const field = within(sliders).getByRole('textbox', { name: 'Value of t' })
+      fireEvent.change(field, { target: { value: '100' } })
+      fireEvent.keyDown(field, { key: 'Enter' })
+      expect(screen.getByRole('textbox', { name: 'Expression 1' })).toHaveValue('t = 100')
+      expect([canvas().getAttribute('max'), row().getAttribute('max')]).toEqual(['100', '100'])
+      expect([canvas().getAttribute('min'), row().getAttribute('min')]).toEqual(['-10', '-10'])
+    })
+
+    it('ends a drag of a slider released off it, as one history step (#599)', () => {
+      render(<App />)
+      const source = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression 1' })
+      fireEvent.change(source, { target: { value: 't = 1' } })
+      const slider = screen.getByRole('slider', { name: 'Value for t' })
+      fireEvent.pointerDown(slider)
+      fireEvent.change(slider, { target: { value: '3' } })
+      fireEvent.change(slider, { target: { value: '4' } })
+      fireEvent.pointerUp(document.body)
+      expect(source).toHaveValue('t = 4')
+      undo()
+      expect(source).toHaveValue('t = 1')
+    })
+
     it('takes a slider off the canvas with its ×, and undo puts it back (#479)', async () => {
       const sliders = sliderRows('t = 1', 'u = 2')
       fireEvent.click(within(sliders).getByRole('button', { name: 'Remove the slider of t from the canvas' }))

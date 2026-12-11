@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { ScalarControlEvaluation } from '../application/evaluateScalarControl'
 import { snapToControlBounds } from '../application/scalarPlayback'
 import { DEFAULT_SCALAR_ANIMATION, type ScalarPlayback } from '../hooks/useScalarPlayback'
@@ -57,8 +57,11 @@ export function ScalarSliderControl({
   const inCanvas = placement === 'canvas'
   const scalarName = declaredName(item.source) ?? `Scalar ${position}`
   // Bounds derived from the value would move under the pointer: a drag keeps
-  // the interval it started with.
-  const heldBounds = useRef<Pick<ScalarControlEvaluation, 'minimum' | 'maximum' | 'step'> | null>(null)
+  // the interval it started with, until the press ends, wherever the pointer
+  // is released (#599).
+  const [heldBounds, setHeldBounds] = useState<Pick<ScalarControlEvaluation, 'minimum' | 'maximum' | 'step'> | null>(null)
+  const pressEnd = useRef<(() => void) | null>(null)
+  useEffect(() => () => pressEnd.current?.(), [])
   const derived = Object.values(controlEvaluation.fields)
     .some((field) => field.status === 'valid' && field.derived)
   // A playback keeps the derived interval it started with, as the playback itself does.
@@ -67,7 +70,7 @@ export function ScalarSliderControl({
   else playedBounds.current ??= {
     minimum: controlEvaluation.minimum, maximum: controlEvaluation.maximum, step: controlEvaluation.step,
   }
-  const bounds = heldBounds.current ?? playedBounds.current ?? controlEvaluation
+  const bounds = heldBounds ?? playedBounds.current ?? controlEvaluation
   const playbackParameters = effectiveControl.mode === 'slider' &&
     controlEvaluation.status === 'valid'
     ? {
@@ -122,20 +125,30 @@ export function ScalarSliderControl({
             // Played with the pointer, the slider does not focus its row: the
             // row keeps its look and its interval stays hidden (see App.css).
             event.currentTarget.dataset.pointerFocus = ''
-            if (derived) heldBounds.current = {
+            // A second pointer joins the press under way.
+            if (pressEnd.current) return
+            setHeldBounds(derived ? {
               minimum: controlEvaluation.minimum,
               maximum: controlEvaluation.maximum,
               step: controlEvaluation.step,
-            }
+            } : null)
             dispatchHistory({ type: 'begin-transaction' })
-          }}
-          onPointerUp={() => {
-            heldBounds.current = null
-            dispatchHistory({ type: 'commit-transaction' })
-          }}
-          onPointerCancel={() => {
-            heldBounds.current = null
-            dispatchHistory({ type: 'cancel-transaction' })
+            // The press ends where the pointer is released, on the slider or
+            // off it: the window hears it in its capture phase.
+            const finish = (type: 'commit-transaction' | 'cancel-transaction') => {
+              pressEnd.current?.()
+              setHeldBounds(null)
+              dispatchHistory({ type })
+            }
+            const up = () => finish('commit-transaction')
+            const cancel = () => finish('cancel-transaction')
+            window.addEventListener('pointerup', up, true)
+            window.addEventListener('pointercancel', cancel, true)
+            pressEnd.current = () => {
+              window.removeEventListener('pointerup', up, true)
+              window.removeEventListener('pointercancel', cancel, true)
+              pressEnd.current = null
+            }
           }}
           onBlur={(event) => {
             delete event.currentTarget.dataset.pointerFocus
