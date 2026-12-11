@@ -21,9 +21,9 @@ describe('the logo graphs', () => {
       })
     })
 
-    it(`sizes the ${scheme} one with object_size, which draws it at the former object scale 2 (#528)`, () => {
+    it(`sizes the ${scheme} one with object_size, at 1 as any other graph (#528, #596)`, () => {
       const { document } = fromCanonicalDocument(logoExample(scheme)!.document, { visualizerAvailable: () => true })
-      expect(document.items.map((item) => item.source)).toContain('object_size = 2')
+      expect(document.items.map((item) => item.source)).toContain('object_size = 1')
       const sizes = Object.values(document.appearance).flatMap((appearance) => [
         appearance?.pointSizeSource, appearance?.strokeWidthSource,
         appearance?.primitiveStyles?.points?.pointSizeSource, appearance?.primitiveStyles?.points?.strokeWidthSource,

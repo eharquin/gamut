@@ -43,6 +43,9 @@ Release notes: [docs/releases/0.7.0.md](docs/releases/0.7.0.md).
 - A gesture allocates less per list element: 9.5–9.8 MB per update on the
   drag of `pga-sdf-marching`, against 15.8–16.0 MB (#446).
 
+- The logo graphs open with `object_size = 1`, at the object size of any
+  other graph (#596).
+
 ### Fixed
 
 - A gesture over a graph that maps a function of the moving value no longer
