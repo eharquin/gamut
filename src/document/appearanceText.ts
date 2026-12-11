@@ -17,8 +17,12 @@ export type AppearanceTextDefaults = Readonly<{
   /** The color of the kind; null where none is implied, as for a folder. */
   style: string | null
   orientationVisible: boolean
-  /** The orientation of a list's lines, when neither it nor the row's orientation is set. */
-  linesOrientationVisible: boolean
+  /**
+   * The orientation of a list's lines, when neither it nor the row's
+   * orientation is set; `null` for a row with one value, which draws no list's
+   * lines, so that their orientation is never written (#594).
+   */
+  linesOrientationVisible: boolean | null
 }>
 
 /** How the value of a `key: value` line is read: a stored value, or why it cannot be one. */
@@ -105,7 +109,14 @@ function defaultOf(field: Field, stored: ExpressionAppearance, defaults: Appeara
     case 'style': return defaults.style ?? undefined
     case 'color-row': return null
     case 'orientation': return defaults.orientationVisible
-    case 'lines-orientation': return stored.orientationVisible ?? defaults.linesOrientationVisible
+    // A list's lines default to the item's orientation when it is set
+    // (document format §2.2.2). The canonical format writes every setting, so
+    // an orientation equal to its kind's default counts as not set (#594).
+    case 'lines-orientation':
+      if (defaults.linesOrientationVisible === null) return valueAt(stored, LINES + 'orientationVisible')
+      return stored.orientationVisible !== undefined && stored.orientationVisible !== defaults.orientationVisible
+        ? stored.orientationVisible
+        : defaults.linesOrientationVisible
   }
 }
 

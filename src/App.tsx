@@ -1790,7 +1790,12 @@ function Editor({ sharedDocument, sceneDiagnostic, sharedMigrationNotice = null,
     defaultsOf: (item) => {
       const kind = rowKinds.get(item.id) ?? 'Object'
       const resolved = resolveItemAppearance(undefined, kind, null)
-      return { style: defaultStyleForKind(kind), orientationVisible: resolved.orientationVisible, linesOrientationVisible: resolved.linesOrientationVisible }
+      return {
+        style: defaultStyleForKind(kind),
+        orientationVisible: resolved.orientationVisible,
+        // A row with one value draws no list's lines (#594).
+        linesOrientationVisible: rowKinds.has(item.id) ? null : resolved.linesOrientationVisible,
+      }
     },
   }
   const rowErrors = new Map(evaluatedItems.flatMap(({ item, evaluation }) =>
